@@ -8,7 +8,7 @@ Abacaxy = "o sistema operacional do gestor de tráfego". Tagline: **"Menos cliqu
 
 - **Cores:** verde principal `#A3E635` · amarelo `#FFD23F` · preto principal `#0B0F14` · cinza escuro `#161B22` · branco `#FFFFFF` · roxo secundário `#7C3AED`. **Fundo escuro é o preferencial.**
 - **Tipografia:** Satoshi Bold (logo), General Sans Semibold (títulos), Inter Regular (corpo). Satoshi e General Sans não estão no Google Fonts — o site usa **Inter** (Google Fonts) para corpo e títulos, com fallbacks de sistema. Não usar Montserrat aqui (é a fonte do Dobra da Página).
-- **Mascote: Caxy (com Y)** — abacaxi 3D de moletom preto, headset e óculos com `</>` verde. Arquivo `caxy.png`, usado no dashboard e na página de vendas.
+- **Mascote: Caxy (com Y)** — abacaxi 3D de moletom preto, headset e óculos com `</>` verde. Imagem embutida como data URI no dashboard e na página de vendas (upload binário não é suportado pelas ferramentas do GitHub).
 - **Tom de voz:** inteligente e estratégico, direto e objetivo, próximo e parceiro, moderno e inovador, confiante e leve.
 
 ## O app (site estático)
@@ -17,7 +17,7 @@ Abacaxy = "o sistema operacional do gestor de tráfego". Tagline: **"Menos cliqu
 |---|---|
 | `index.html` | Dashboard principal: KPIs, metas com progresso, status dos 4 canais, próximos passos e links reais |
 | `vendas.html` | Página de vendas do kit Caxy (hero, dor, o que inclui, o que não inclui, para quem é, preço a definir, FAQ) |
-| `caxy.png` | Imagem do mascote Caxy |
+| — | Imagem do mascote Caxy embutida como data URI nos HTMLs (as ferramentas do GitHub não aceitam upload de arquivo binário) |
 | `README.md` | Este arquivo |
 
 ## Como abrir
