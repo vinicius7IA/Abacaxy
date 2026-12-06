@@ -119,7 +119,7 @@ O Abacaxy é o sistema operacional do gestor de tráfego — e a central onde vi
 - **Descartada:** árvore de dinheiro — guardada em `logo-1080-arvore.png`.
 - Regra: nunca esticar, nunca trocar as cores, nunca colocar texto dentro do ícone.
 - **Marca-d'água:** `~/workspace/marcas-dagua/explicando-financas-150.png` (150×150) — logo oficial diminuída.
-- **Banner:** `~/workspace/explicando-financas/identidade/banner-2560x1440.png` (2560×1440). **Em atualização:** a versão atual ainda usa a identidade antiga — está sendo refeita com a logo EF dourada + “VÍDEO TODO DIA”. Versão anterior guardada em `banner-2560x1440-v1.png`.
+- **Banner:** `~/workspace/explicando-financas/identidade/banner-2560x1440.png` (2560×1440), faixa preta+amarelo. **Direção mudada 06/12 13:24 (Vinícius):** ele gostou da versão da **PLANTA (árvore de dinheiro)** — quer ela em **3D**, com o nome do canal grande e **MAIS COLORIDA** (o dourado ficou dourado demais). A v2 com a planta em 3D está sendo feita. Versão anterior guardada em `banner-2560x1440-v1.png`.
 
 ### Cores
 
