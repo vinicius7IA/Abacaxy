@@ -1,0 +1,39 @@
+{
+  "plataformas": [
+    {
+      "id": "shopee",
+      "nome": "Shopee",
+      "status": "ativo",
+      "links_ativos": 30,
+      "vendas_brl": 0,
+      "comissoes_brl": 0,
+      "regra": "Sempre priorizar os produtos com as MAIORES comissões",
+      "pendencias": [
+        "Completar dados de pagamento/fiscais — conta bancária é de outra pessoa"
+      ],
+      "fonte": "quadro-producao-dobra-da-pagina.md + MEMORY.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "mercado-livre",
+      "nome": "Mercado Livre",
+      "status": "nao_conectado",
+      "motivo": "Sem dados — nenhum link, venda ou métrica no workspace",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "amazon",
+      "nome": "Amazon",
+      "status": "nao_conectado",
+      "motivo": "Sem dados — nenhum link, venda ou métrica no workspace",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    }
+  ],
+  "links_fonte": "Os 30 links Shopee (url, loja, preço, comissão) vivem em episodios.json, no campo afiliado de cada episódio — não são duplicados aqui.",
+  "vendas": [],
+  "nota": "Cliques e conversões por link não são reportados pela Shopee no material consultado — vendas R$ 0 até 06/12/2026. Quando houver venda, cada uma registra data, episodio_id, plataforma, valor_brl, comissao_brl, fonte.",
+  "fonte": "dados-reais.json (auditoria fase 1)",
+  "atualizado_em": "2026-12-06"
+}
