@@ -5,10 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Caxy — Central de Canais</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
-     CAXY — CENTRAL DE CANAIS (dashboard estático p/ GitHub Pages)
+     CAXY — CENTRAL DE CANAIS (dashboard estático)
+     ------------------------------------------------------------
+     IDENTIDADE VISUAL OFICIAL — ABACAXY (manual v1.0, maio 2025)
+     "O sistema operacional do gestor de tráfego."
+     Tagline: "Menos cliques. Mais campanhas."
+     Cores: verde #A3E635 · amarelo #FFD23F · preto #0B0F14
+            cinza escuro #161B22 · branco #FFFFFF · roxo #7C3AED
+     Fundo escuro é o preferencial.
+     Tipografia: Satoshi Bold (logo) e General Sans Semibold
+     (títulos) não estão no Google Fonts — aqui usamos Inter
+     (Google Fonts) para corpo e títulos, com fallbacks de sistema.
+     Mascote: Caxy (caxy.png).
      ------------------------------------------------------------
      LOGIN: portão simples, NÃO é segurança real (site estático,
      a senha fica visível no código-fonte). Para TROCAR A SENHA,
@@ -16,88 +28,95 @@
      publique novamente no GitHub. Senha inicial: caxy123
      ============================================================ */
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Montserrat', Arial, sans-serif; background: #fff; color: #111; line-height: 1.55; }
-  a { color: #E93F40; }
+  body { font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background: #0B0F14; color: #FFFFFF; line-height: 1.55; }
+  a { color: #A3E635; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 60px; }
 
   /* ---------- Login (portão) ---------- */
-  #login-gate { position: fixed; inset: 0; background: #111; color: #fff; z-index: 100;
+  #login-gate { position: fixed; inset: 0; background: #0B0F14; color: #fff; z-index: 100;
     display: flex; align-items: center; justify-content: center; padding: 20px; }
   #login-gate.hidden { display: none; }
   .login-box { width: 100%; max-width: 380px; text-align: center; }
-  .login-box .logo { font-size: 52px; font-weight: 900; letter-spacing: 2px; }
-  .login-box .logo span { color: #E93F40; }
-  .login-box p { color: #bbb; margin: 10px 0 24px; font-size: 14px; }
-  .login-box input { width: 100%; padding: 14px 16px; border: 2px solid #333; border-radius: 10px;
-    background: #1c1c1c; color: #fff; font-family: 'Montserrat', Arial, sans-serif; font-size: 16px; text-align: center; }
-  .login-box input:focus { outline: none; border-color: #E93F40; }
-  .login-box button { width: 100%; margin-top: 12px; padding: 14px; border: none; border-radius: 10px;
-    background: #E93F40; color: #fff; font-family: 'Montserrat', Arial, sans-serif;
+  .login-box img.caxy { width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+    border: 3px solid #A3E635; margin-bottom: 18px; }
+  .login-box .logo { font-size: 44px; font-weight: 900; letter-spacing: 1px; }
+  .login-box .logo span { color: #A3E635; }
+  .login-box .tagline { color: #A3E635; font-weight: 700; font-size: 14px; margin-top: 4px; }
+  .login-box p { color: #B9C0CC; margin: 14px 0 24px; font-size: 14px; }
+  .login-box input { width: 100%; padding: 14px 16px; border: 2px solid #2A3340; border-radius: 12px;
+    background: #161B22; color: #fff; font-family: 'Inter', Arial, sans-serif; font-size: 16px; text-align: center; }
+  .login-box input:focus { outline: none; border-color: #A3E635; }
+  .login-box button { width: 100%; margin-top: 12px; padding: 14px; border: none; border-radius: 12px;
+    background: #A3E635; color: #0B0F14; font-family: 'Inter', Arial, sans-serif;
     font-size: 16px; font-weight: 800; cursor: pointer; }
-  .login-box button:hover { background: #d32f30; }
-  #login-erro { color: #ff8a8a; font-size: 13px; min-height: 20px; margin-top: 10px; }
-  .login-aviso { font-size: 11px; color: #888; margin-top: 18px; }
+  .login-box button:hover { background: #8fd11f; }
+  #login-erro { color: #FFD23F; font-size: 13px; min-height: 20px; margin-top: 10px; }
+  .login-aviso { font-size: 11px; color: #7A8494; margin-top: 18px; }
 
   /* ---------- Header ---------- */
   header { padding: 36px 0 8px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .brand { display: flex; gap: 18px; align-items: center; }
+  .brand img.caxy { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid #A3E635; flex-shrink: 0; }
   .brand h1 { font-size: 44px; font-weight: 900; letter-spacing: 1px; line-height: 1; }
-  .brand h1 span { color: #E93F40; }
-  .brand p { color: #555; margin-top: 8px; font-size: 15px; }
-  .btn-sair { border: 2px solid #111; background: #fff; color: #111; font-family: 'Montserrat', Arial, sans-serif;
+  .brand h1 span { color: #A3E635; }
+  .brand p { color: #B9C0CC; margin-top: 8px; font-size: 15px; max-width: 640px; }
+  .brand p.tagline { color: #A3E635; font-weight: 700; margin-top: 6px; }
+  .btn-sair { border: 2px solid #2A3340; background: #161B22; color: #fff; font-family: 'Inter', Arial, sans-serif;
     font-weight: 700; font-size: 13px; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
-  .btn-sair:hover { background: #111; color: #fff; }
-  .atualizado { font-size: 12px; color: #888; margin-top: 4px; }
+  .btn-sair:hover { border-color: #A3E635; color: #A3E635; }
+  .atualizado { font-size: 12px; color: #7A8494; margin-top: 4px; }
 
   /* ---------- KPIs ---------- */
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 28px 0; }
-  .kpi { border: 2px solid #111; border-radius: 14px; padding: 18px; }
+  .kpi { background: #161B22; border: 1px solid #232B36; border-radius: 16px; padding: 18px; }
   .kpi .num { font-size: 30px; font-weight: 900; }
-  .kpi .num small { font-size: 15px; color: #E93F40; }
-  .kpi .lbl { font-size: 13px; color: #555; margin-top: 2px; }
-  .kpi .meta { font-size: 12px; color: #999; }
+  .kpi .num small { font-size: 15px; color: #A3E635; }
+  .kpi .lbl { font-size: 13px; color: #B9C0CC; margin-top: 2px; }
+  .kpi .meta { font-size: 12px; color: #7A8494; }
 
   /* ---------- Seções ---------- */
-  h2 { font-size: 24px; font-weight: 900; margin: 40px 0 16px; }
-  h2 .bar { display: inline-block; width: 10px; height: 24px; background: #E93F40; border-radius: 3px; margin-right: 10px; vertical-align: -3px; }
+  h2 { font-size: 24px; font-weight: 800; margin: 40px 0 16px; }
+  h2 .bar { display: inline-block; width: 10px; height: 24px; background: #A3E635; border-radius: 3px; margin-right: 10px; vertical-align: -3px; }
 
   /* ---------- Metas ---------- */
-  .meta-card { border: 2px solid #111; border-radius: 14px; padding: 20px; margin-bottom: 14px; }
+  .meta-card { background: #161B22; border: 1px solid #232B36; border-radius: 16px; padding: 20px; margin-bottom: 14px; }
   .meta-card .topo { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
   .meta-card .titulo { font-weight: 800; font-size: 17px; }
-  .meta-card .valores { font-weight: 700; color: #E93F40; }
-  .barra { height: 12px; background: #eee; border-radius: 999px; margin-top: 12px; overflow: hidden; }
-  .barra i { display: block; height: 100%; background: #E93F40; border-radius: 999px; }
-  .meta-card .detalhe { font-size: 13px; color: #555; margin-top: 10px; }
+  .meta-card .valores { font-weight: 700; color: #A3E635; }
+  .barra { height: 12px; background: #0B0F14; border: 1px solid #232B36; border-radius: 999px; margin-top: 12px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: #A3E635; border-radius: 999px; }
+  .meta-card .detalhe { font-size: 13px; color: #B9C0CC; margin-top: 10px; }
 
   /* ---------- Canais ---------- */
   .canais { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .canal { border: 2px solid #111; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; }
-  .canal h3 { font-size: 20px; font-weight: 900; }
+  .canal { background: #161B22; border: 1px solid #232B36; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; }
+  .canal h3 { font-size: 20px; font-weight: 800; }
   .status { display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin: 10px 0 12px; }
-  .status.andamento { background: #E93F40; color: #fff; }
-  .status.aguardando { background: #111; color: #fff; }
-  .status.planejamento { background: #eee; color: #111; }
-  .canal ul { list-style: none; font-size: 14px; color: #333; }
+  .status.andamento { background: #A3E635; color: #0B0F14; }
+  .status.aguardando { background: #FFD23F; color: #0B0F14; }
+  .status.planejamento { background: #7C3AED; color: #fff; }
+  .canal ul { list-style: none; font-size: 14px; color: #D6DBE3; }
   .canal ul li { margin-bottom: 7px; padding-left: 18px; position: relative; }
-  .canal ul li::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; background: #E93F40; border-radius: 2px; }
-  .canal .prox { margin-top: 14px; padding-top: 14px; border-top: 1px solid #eee; font-size: 14px; }
-  .canal .prox strong { color: #E93F40; }
+  .canal ul li::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; background: #A3E635; border-radius: 2px; }
+  .canal .prox { margin-top: 14px; padding-top: 14px; border-top: 1px solid #232B36; font-size: 14px; color: #D6DBE3; }
+  .canal .prox strong { color: #A3E635; }
   .canal .links { margin-top: 12px; font-size: 13px; }
   .canal .links a { font-weight: 700; }
 
   /* ---------- Rodapé ---------- */
-  footer { margin-top: 56px; border-top: 2px solid #111; padding-top: 28px; text-align: center; }
+  footer { margin-top: 56px; border-top: 1px solid #232B36; padding-top: 28px; text-align: center; }
   footer h2 { margin-top: 0; }
-  footer p { color: #555; max-width: 640px; margin: 0 auto 20px; font-size: 15px; }
-  .btn-vendas { display: inline-block; background: #E93F40; color: #fff; font-weight: 800; font-size: 17px;
+  footer p { color: #B9C0CC; max-width: 640px; margin: 0 auto 20px; font-size: 15px; }
+  .btn-vendas { display: inline-block; background: #A3E635; color: #0B0F14; font-weight: 800; font-size: 17px;
     padding: 16px 32px; border-radius: 999px; text-decoration: none; }
-  .btn-vendas:hover { background: #d32f30; }
-  .rodape-fino { margin-top: 28px; font-size: 12px; color: #999; }
+  .btn-vendas:hover { background: #8fd11f; }
+  .rodape-fino { margin-top: 28px; font-size: 12px; color: #7A8494; }
 
   @media (max-width: 720px) {
     .kpis { grid-template-columns: 1fr 1fr; }
     .canais { grid-template-columns: 1fr; }
     .brand h1 { font-size: 34px; }
+    .brand img.caxy { width: 64px; height: 64px; }
   }
 </style>
 </head>
@@ -106,7 +125,9 @@
 <!-- ============ LOGIN (portão simples — ver aviso no <style> e no README) ============ -->
 <div id="login-gate">
   <div class="login-box">
+    <img class="caxy" src="caxy.png" alt="Caxy, o mascote da Abacaxy">
     <div class="logo">CAXY<span>.</span></div>
+    <p class="tagline">Menos cliques. Mais campanhas.</p>
     <p>Central de canais do Vinícius.<br>Digite a senha para entrar no dashboard.</p>
     <input type="password" id="senha" placeholder="Senha" autocomplete="off">
     <button onclick="entrar()">Entrar</button>
@@ -118,9 +139,13 @@
 <div class="wrap">
   <header>
     <div class="brand">
-      <h1>CAXY<span>.</span></h1>
-      <p>Central de canais — Dobra da Página, Explicando Finanças, GOAT Momentos GTA 6 e Infantil Cristão.</p>
-      <p class="atualizado">Atualizado em 06/12/2026 · Números conferidos, nada inventado.</p>
+      <img class="caxy" src="caxy.png" alt="Caxy, o mascote da Abacaxy">
+      <div>
+        <h1>CAXY<span>.</span></h1>
+        <p>Central de canais — Dobra da Página, Explicando Finanças, GOAT Momentos GTA 6 e Infantil Cristão.</p>
+        <p class="tagline">Menos cliques. Mais campanhas.</p>
+        <p class="atualizado">Atualizado em 06/12/2026 · Números conferidos, nada inventado.</p>
+      </div>
     </div>
     <button class="btn-sair" onclick="sair()">Sair</button>
   </header>
@@ -232,7 +257,7 @@
     <h2>Quer uma máquina de canais como essa?</h2>
     <p>O Caxy é o método que constrói e opera esses 4 canais todos os dias. Instale o Caxy no seu Muse e tenha a sua própria máquina de canais de YouTube monetizando.</p>
     <a class="btn-vendas" href="vendas.html">Ver a página de vendas do Caxy →</a>
-    <p class="rodape-fino">Caxy — Central de canais do Vinícius · Repositório: vinicius7IA/Abacaxy</p>
+    <p class="rodape-fino">Caxy — Central de canais do Vinícius · Abacaxy · Repositório: vinicius7IA/Abacaxy</p>
   </footer>
 </div>
 
