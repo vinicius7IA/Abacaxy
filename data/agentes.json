@@ -1,0 +1,147 @@
+{
+  "agentes": [
+    {
+      "id": "tendencias-ia-videos",
+      "nome": "Analista de Tendências IA",
+      "especialidade": "Tendências do nicho de IA para empreendedores",
+      "objetivo": "Entregar todo dia às 08:00 os melhores temas de vídeo, cada um com exemplo real (criador, números, data)",
+      "tipo": "cron_diaria",
+      "horario": "08:00",
+      "timezone": "America/Bahia",
+      "goal": "daily-ai-trends-for-entrepreneur-videos",
+      "status": "ativo",
+      "cron_verificado": true,
+      "execucoes": [
+        {
+          "id": "exec-2026-12-06-0800",
+          "agente_id": "tendencias-ia-videos",
+          "tarefa": "Tendências IA do dia",
+          "inicio": "2026-12-06T08:00:00-03:00",
+          "fim": null,
+          "resultado": "concluido",
+          "resumo": "15 posts analisados (Instagram/Threads/Facebook). Tema sugerido: 'O agente que atende a clínica às 23h: do quanto custa? ao agendamento com sinal no Pix'.",
+          "erro": null,
+          "registro_fonte": "workspace/goals/daily-ai-trends-for-entrepreneur-videos/hidden_files/2026-12-06-run-log.md"
+        }
+      ],
+      "fonte": "crons/daily/tendencias-ia-videos__daily@08:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-monetizacao-check-diario",
+      "nome": "Check Diário + Post",
+      "especialidade": "Publicação diária do Dobra da Página e relatório ao Vinícius",
+      "objetivo": "Postar o vídeo do dia às 9h e confirmar no WhatsApp (71) 99335-7290 com relatório",
+      "tipo": "cron_diaria",
+      "horario": "09:00",
+      "timezone": "America/Bahia",
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "status": "ativo",
+      "cron_verificado": true,
+      "execucoes": [
+        {
+          "id": "exec-2026-12-06-0900",
+          "agente_id": "dobra-monetizacao-check-diario",
+          "tarefa": "Check diário + post do ep2",
+          "inicio": "2026-12-06T08:55:00-03:00",
+          "fim": "2026-12-06T09:50:00-03:00",
+          "resultado": "bloqueado",
+          "resumo": "Ep2 bloqueado: limite diário de envios do YouTube atingido; verificação de identidade pendente. 2 Shorts antigos excluídos, Short 3 nunca enviado; 3 Reels mudos seguem agendados (cancelamento travado no 2FA do Facebook); story bloqueada (429 Instagram). Relatório 'Oi, postei' não se aplica — nada do YouTube foi postado hoje.",
+          "erro": "O limite diário de envios foi alcançado — Você poderá enviar mais vídeos por dia depois de fazer uma verificação única ou será preciso esperar 24 horas.",
+          "registro_fonte": "workspace/goals/monetizar-o-canal-dobra-da-p-gina-no-youtube/hidden_files/rotina-diaria-2026-12-06.md"
+        }
+      ],
+      "fonte": "crons/daily/dobra-monetizacao-check-diario__daily@09:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-caca-oportunidades",
+      "nome": "Caça de Oportunidades",
+      "especialidade": "Oportunidades de receita (livros em alta, comissões Shopee, concorrentes)",
+      "objetivo": "Caça diária rumo à meta de R$ 539 em 30 dias",
+      "tipo": "cron_diaria",
+      "horario": "12:16:58",
+      "timezone": "America/Bahia",
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "status": "ativo",
+      "cron_verificado": true,
+      "execucoes": [
+        {
+          "id": "exec-2026-12-06-1216",
+          "agente_id": "dobra-caca-oportunidades",
+          "tarefa": "Caça de oportunidades diária",
+          "inicio": "2026-12-06T12:16:58-03:00",
+          "fim": null,
+          "resultado": "concluido",
+          "resumo": "Relatório com ranking Leitura (10 dos 30 livros no topo), buscas Google, 4 concorrentes e 5 gaps (maior: Os Segredos da Mente Milionária). Maior comissão: R$ 22,00/venda (ep22). Hooks aplicados ao ep3.",
+          "erro": null,
+          "registro_fonte": "workspace/goals/monetizar-o-canal-dobra-da-p-gina-no-youtube/hidden_files/caca-oportunidades-2026-12-06.md"
+        }
+      ],
+      "fonte": "crons/daily/dobra-caca-oportunidades__daily@12:16:58.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-coordenador-producao",
+      "nome": "Coordenador de Produção",
+      "especialidade": "Verificação de arquivos e atualização do quadro de produção",
+      "objetivo": "Manter o quadro de produção fiel aos arquivos em disco, toda noite às 20:30",
+      "tipo": "cron_diaria",
+      "horario": "20:30",
+      "timezone": "America/Bahia",
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "status": "sem dados",
+      "cron_verificado": true,
+      "execucoes": [],
+      "nota": "Cron existe e está ativo (arquivo verificado em crons/), mas nenhuma execução deixou registro no workspace até 06/12 12:40. A primeira execução do dia é às 20:30.",
+      "fonte": "crons/daily/dobra-coordenador-producao__daily@20:30:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-producao-noturna",
+      "nome": "Produção Noturna",
+      "especialidade": "Produção do vídeo do dia seguinte",
+      "objetivo": "Começar todo dia às 21:00 a produção do vídeo do dia seguinte, para estar pronto às 9h",
+      "tipo": "cron_diaria",
+      "horario": "21:00",
+      "timezone": "America/Bahia",
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "status": "sem dados",
+      "cron_verificado": true,
+      "execucoes": [],
+      "nota": "Cron existe e está ativo (arquivo verificado em crons/), mas nenhuma execução deixou registro no workspace até 06/12 12:40. A primeira execução do dia é às 21:00.",
+      "fonte": "crons/daily/dobra-producao-noturna__daily@21:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-verificacao-identidade-check",
+      "nome": "Verificação de Identidade",
+      "especialidade": "Checagem da aprovação da verificação de identidade do YouTube",
+      "objetivo": "Checar a cada 2h se a verificação foi aprovada; quando aprovar, o ep2 sobe na hora",
+      "tipo": "cron_intervalo",
+      "frequencia": "a cada 2h",
+      "timezone": "America/Bahia",
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "status": "ativo",
+      "cron_verificado": true,
+      "execucoes": [
+        {
+          "id": "exec-2026-12-06-1119",
+          "agente_id": "dobra-verificacao-identidade-check",
+          "tarefa": "Checar aprovação da verificação de identidade",
+          "inicio": "2026-12-06T11:19:00-03:00",
+          "fim": "2026-12-06T11:21:00-03:00",
+          "resultado": "concluido",
+          "resumo": "Verificação por vídeo AINDA EM ANÁLISE (enviada ~09:49; janela de 24h fecha ~09:49 de 07/12). Recursos avançados: Pendente. Ep2 e os 3 Shorts com voz seguem aguardando.",
+          "erro": null,
+          "registro_fonte": "workspace/goals/monetizar-o-canal-dobra-da-p-gina-no-youtube/hidden_files/rotina-diaria-2026-12-06.md (seção 'Checagem da verificação de identidade — 11:19–11:21')"
+        }
+      ],
+      "fonte": "crons/hourly/dobra-verificacao-identidade-check__interval@2h.md",
+      "atualizado_em": "2026-12-06"
+    }
+  ],
+  "nota": "Status 'sem dados' = o cron existe e foi verificado, mas nenhuma execução deixou registro no workspace até a data de atualização. Nenhuma execução é registrada sem fonte (registro_fonte aponta o arquivo real). Resultado usa vocabulário fechado: concluido | parcial | falhou | bloqueado.",
+  "fonte": "dados-reais.json + arquivos em crons/ + hidden_files/ verificados em 06/12/2026",
+  "atualizado_em": "2026-12-06"
+}
