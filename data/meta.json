@@ -1,0 +1,16 @@
+{
+  "versao_dados": 1,
+  "atualizado_em": "2026-12-06",
+  "atualizado_por": "fundacao fase 4 (parte 1) — a partir de dados-reais.json (auditoria fase 1, HEAD 10cd63d2)",
+  "snapshot_atual": "2026-12-06",
+  "repositorio": {
+    "repo": "vinicius7IA/Abacaxy",
+    "branch": "main",
+    "head": "10cd63d2"
+  },
+  "avisos": [
+    "Numeros atualizados manualmente; ver fonte em cada item.",
+    "Portao de senha nao e seguranca real.",
+    "Snapshots em data/historico/ sao imutaveis: nunca reescrever um dia passado."
+  ]
+}
