@@ -1,0 +1,131 @@
+{
+  "integracoes": [
+    {
+      "id": "youtube-studio",
+      "nome": "YouTube Studio",
+      "categoria": "metricas",
+      "status": "manual",
+      "conta": "@dobradapagina",
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "Métricas copiadas à mão a partir do Studio na checagem diária. Sem API conectada.",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "instagram",
+      "nome": "Instagram",
+      "categoria": "metricas",
+      "status": "manual",
+      "conta": "@dobradapaginaoficial",
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "Métricas e publicação manuais (instagram-cli para agendar Reels). 1 seguidor, 4 posts (06/12 10:14).",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "shopee-afiliados",
+      "nome": "Shopee Afiliados",
+      "categoria": "afiliados",
+      "status": "manual",
+      "conta": "conta do Vinícius",
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "30 links ativos; pagamento/fiscal pendente (conta bancária é de outra pessoa).",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "google-planilha-prospeccao",
+      "nome": "Google Planilha — Prospecção",
+      "categoria": "prospeccao",
+      "status": "manual",
+      "conta": "id 1wf5ImwwL_HmFAJ5Wvngb8VpDw7e3iGda20k1tAVj_5I",
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "Tabela estática; sem leitura automática.",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "whatsapp",
+      "nome": "WhatsApp",
+      "categoria": "comunicacao",
+      "status": "manual",
+      "conta": "(71) 99335-7290",
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "Confirmação diária enviada pelo agente (relatório 'Oi, postei').",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "mercado-livre",
+      "nome": "Mercado Livre",
+      "categoria": "afiliados",
+      "status": "nao_conectada",
+      "conta": null,
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "Sem dados — nenhum link, venda ou métrica no workspace.",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "amazon",
+      "nome": "Amazon",
+      "categoria": "afiliados",
+      "status": "nao_conectada",
+      "conta": null,
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "Sem dados — nenhum link, venda ou métrica no workspace.",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "spotify",
+      "nome": "Spotify",
+      "categoria": "metricas",
+      "status": "pendente",
+      "conta": null,
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "Check agendado (runonce 06/12 14:00); resultado ainda não registrado.",
+      "fonte": "dados-reais.json",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "verificacao-identidade-youtube",
+      "nome": "Verificação de identidade YouTube",
+      "categoria": "publicacao",
+      "status": "pendente",
+      "conta": "@dobradapagina",
+      "ultima_sync": null,
+      "permissoes": [],
+      "erros": [],
+      "nota": "Enviada 06/12 ~09:49 (vídeo do rosto); revisão em até 24h (janela fecha ~09:49 de 07/12). Bloqueia uploads, fixar comentários e links clicáveis na descrição.",
+      "fonte": "MEMORY.md + hidden_files/rotina-diaria-2026-12-06.md",
+      "atualizado_em": "2026-12-06"
+    }
+  ],
+  "status_vocabulario": [
+    "conectada",
+    "manual",
+    "pendente",
+    "nao_conectada",
+    "erro"
+  ],
+  "nota": "Nenhuma integração está 'conectada' hoje — todas as métricas entram à mão. Para adicionar uma integração nova, basta acrescentar um objeto aqui; a página #/integracoes renderiza a lista a partir deste JSON.",
+  "fonte": "dados-reais.json (auditoria fase 1)",
+  "atualizado_em": "2026-12-06"
+}
