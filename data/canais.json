@@ -1,0 +1,216 @@
+{
+  "canais": [
+    {
+      "id": "dobra",
+      "slug": "dobra",
+      "nome": "Dobra da Página",
+      "handle": "@dobradapagina",
+      "plataforma": "YouTube",
+      "url": "https://www.youtube.com/@dobradapagina",
+      "instagram": "@dobradapaginaoficial",
+      "status": "no_ar",
+      "status_label": "No ar",
+      "descricao_curta": "Um livro por dia, resumido em conversa. Todo dia às 9h.",
+      "identidade": {
+        "cores": [
+          "#FFFFFF",
+          "#000000",
+          "#E93F40"
+        ],
+        "fonte": "Montserrat",
+        "nota": "Identidade do canal Dobra da Página. No Abacaxi usa-se Inter; Montserrat nunca vaza para o chrome do painel."
+      },
+      "metricas": {
+        "inscritos": 7,
+        "views_total": 52,
+        "horas_exibicao": 2.7,
+        "views_por_video": {
+          "ep1": 26,
+          "trailer": null
+        },
+        "views_sem_origem_identificada": 21,
+        "instagram_seguidores": 1,
+        "instagram_posts": 4,
+        "fonte": "YouTube Studio + instagram-cli (checagem diaria 06/12/2026)",
+        "atualizado_em": "2026-12-06",
+        "nota_trailer": "Trailer atual é o v7 (https://youtu.be/rxuQVIkBHmw), publicado 05/12 21:41-21:49; views do v7: não disponível. As 5 views do snapshot pertenciam ao trailer v6, EXCLUÍDO em 05/12 — não foram transferidas para o v7."
+      },
+      "ep1": {
+        "titulo": "Hábitos Atômicos",
+        "autor": "James Clear",
+        "data_publicacao": "2026-12-05",
+        "duracao": "31:32",
+        "url": "https://youtu.be/ZdILXgbtHx4",
+        "views": 26
+      },
+      "trailer": {
+        "versao": "v7",
+        "url": "https://youtu.be/rxuQVIkBHmw",
+        "duracao": "0:54",
+        "data_publicacao": "2026-12-05",
+        "hora_publicacao": "21:41-21:49",
+        "views": null,
+        "nota": "O trailer v6 foi EXCLUÍDO em 05/12. As 5 views do snapshot de 06/12/2026 pertenciam ao v6 e não foram transferidas para o v7; views do v7: não disponível."
+      },
+      "instagram_reels_ep1": {
+        "quantidade": 3,
+        "postados_em": [
+          "2026-12-05 21:33",
+          "2026-12-05 22:19",
+          "2026-12-05 23:10"
+        ],
+        "fonte": "quadro-producao-dobra-da-pagina.md"
+      },
+      "shorts_motion": {
+        "regra": "3/dia (11h, 15h, 19h), motion design, com voz, 40-60s, roteiro unico, nunca pessoas reais",
+        "prontos_verificados_06_12": "24 (eps 2, 3, 4, 17-21 + ep22 parcial 2/3) + 3 do ep1",
+        "fonte": "quadro-producao-dobra-da-pagina.md — status plano 48h 06/12 12:25"
+      },
+      "bloqueadores": [
+        "Verificação de identidade do YouTube pendente (enviada 06/12 ~09:49; revisão em até 24h) — bloqueia uploads, fixar comentários e links clicáveis na descrição",
+        "Limite diário de envios do YouTube atingido em 06/12 09:00 — ep2 e Short 3 bloqueados (5 envios em 05/12 + 2 Shorts em 06/12)"
+      ],
+      "proximo_passo": "Publicar ep2 quando a verificação de identidade for aprovada",
+      "fonte": "dados-reais.json + MEMORY.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "explicando-financas",
+      "slug": "explicando-financas",
+      "nome": "Explicando Finanças",
+      "nome_status": "a confirmar no Studio",
+      "handle": null,
+      "plataforma": "YouTube",
+      "url": null,
+      "instagram": null,
+      "status": "em_criacao",
+      "status_label": "Em criação",
+      "descricao_curta": "Finanças, negócios, dinheiro e investimento — cartoon 2D, em português.",
+      "identidade": {
+        "cores": [
+          "#000000",
+          "#FFD400",
+          "#FFFFFF",
+          "#22A447",
+          "#2E86DE",
+          "#E93F40"
+        ],
+        "fonte": "Montserrat",
+        "nota": "Identidade do canal (logo árvore de dinheiro, banner 2560x1440, template de thumb v1). Nomes anteriores descartados: 'Desmistificando Negócios' (cancelado); 'Manual dos Negócios' e 'Explicando Negócios' já existem."
+      },
+      "ep1": {
+        "titulo": "Como o dinheiro funciona",
+        "duracao": "8min25s",
+        "duracao_audio_segundos": 505,
+        "formato": "1920x1080, narração Rafael, cartoon 2D, 8 cenas",
+        "video_v1": "pronto (505,16s, estático)",
+        "video_v2": "em renderização durante a auditoria 06/12 ~12:33 — arquivo incompleto naquele instante (ffprobe 'moov atom not found'); re-verificar",
+        "descricao_youtube": "pronta (descricao-youtube.txt)"
+      },
+      "metricas": null,
+      "bloqueadores": [
+        "Canal AINDA NÃO criado — bloqueado pela verificação de identidade do YouTube"
+      ],
+      "proximo_passo": "Confirmar o nome no Studio e criar o canal quando a verificação liberar",
+      "fonte": "workspace/explicando-financas/identidade/identidade-visual.md + ep1-como-o-dinheiro-funciona/ (verificação em disco 06/12)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "goat-gta6",
+      "slug": "goat-gta6",
+      "nome": "GOAT Momentos GTA 6",
+      "nome_status": "escolhido pelo Vinícius 06/12 11:31 (\"algo assim\") — a confirmar no Studio",
+      "handle_alvo": null,
+      "outras_opcoes": [
+        "Cortes de Leonida (@cortesdeleonida) — RECOMENDADO, parece livre",
+        "Cortes GTA 6 (@cortesgta6) — parece livre como nome exato, mas muito disputado",
+        "Cortes do 6 (@cortesdo6) — parece livre, curto"
+      ],
+      "nomes_descartados": [
+        "Vice City Cortes (existe — site pago + Instagram + YouTube)",
+        "Leonida Cortes (streamer)"
+      ],
+      "handle": null,
+      "plataforma": "YouTube",
+      "url": null,
+      "instagram": null,
+      "status": "plano_pronto",
+      "status_label": "Plano pronto",
+      "descricao_curta": "Cortes de GTA VI (Leonida) — Shorts 30-60s, 3/dia + compilação semanal 8-12 min.",
+      "conceito": "O sonho dos streamers é aparecer nos cortes — 'saiu no GOAT Moments' é o selo. Só saem os MELHORES momentos e descobertas, curadoria pesada.",
+      "identidade": {
+        "cores": [
+          "#FF2E88",
+          "#00E5FF",
+          "#7B2FFF",
+          "#FFD400"
+        ],
+        "fonte": "Montserrat ExtraBold",
+        "nota": "Identidade PROPOSTA (não gerada): neon Vice City; logo tesoura + tira de filme; sem copiar arte da Rockstar."
+      },
+      "formato": "Shorts 30-60s, 3/dia (11h/15h/19h) + compilação semanal 8-12 min; só cortar quem permite, sempre com crédito; nunca reupar sem transformar; sem final/cutscene isolada/vazamento; música do rádio removida (Content ID)",
+      "primeiro_lote": "9 Shorts prontos antes de lançar (não iniciado)",
+      "contexto": "GTA VI lançou 19/11/2026 (PS5/Xbox, R$ 449,90, nota 99 no Metacritic, pico de 7,9 mi de espectadores simultâneos; alanzoka 361.813, Paulinho o Loko 279.301, Coringa ~396 mil) — os cortes são de lives reais, não de notícia/teoria",
+      "metricas": null,
+      "bloqueadores": [
+        "Criação do canal bloqueada pela verificação de identidade do YouTube"
+      ],
+      "proximo_passo": "Aprovação da verificação de identidade + logo/banner + lista de streamers com permissão + 9 Shorts prontos",
+      "fonte": "MEMORY.md (Vinícius, 06/12/2026 11:31) + workspace/gta6-cortes/planejamento.md — nome atualizado após dados-reais.json (que trazia 'Cortes de Leonida' como recomendado)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "infantil-cristao",
+      "slug": "infantil-cristao",
+      "nome": "Durma com a Bíblia (Kids)",
+      "nome_status": "escolhido pelo Vinícius 06/12 12:43; corrigido com \"(Kids)\" 06/12 12:50",
+      "nomes_verificados": [
+        "Bíblia Animada para Crianças (parece livre, genérico)"
+      ],
+      "nomes_descartados": [
+        "Pequenos da Fé (Instagram @pequenosdafe2026 lança 08/12 com Noé)",
+        "Turminha da Arca (@turminha.da.arca ativo + app)"
+      ],
+      "handle": null,
+      "plataforma": "YouTube",
+      "url": null,
+      "instagram": null,
+      "status": "em_criacao",
+      "status_label": "Em criação",
+      "descricao_curta": "Histórias da Bíblia para dormir — canal dark, vídeos de no mínimo 10 minutos, narração Carol.",
+      "formato_final": "Canal DARK, sem o Vinícius aparecer, que roda sozinho. Vídeo mínimo 10 MINUTOS, para dormir. Imagem certa para cada trecho da fala. Abertura fixa: 'mais um vídeo de dez minutos, hoje nós vamos conhecer a história de...'. Thumb com criança/bebê dormindo + assunto. Referência a outro vídeo no final. Fala com pais e crianças. Versículo + oração. Títulos/descrições com SEO para os pais acharem ('história de Jesus pra dormir').",
+      "principio_geral": "Canais dark, sem ele aparecer, que rodam sozinhos (Vinícius, 06/12 12:43).",
+      "identidade": {
+        "cores": null,
+        "fonte": null,
+        "nota": "Identidade visual do canal ainda não definida no material consultado."
+      },
+      "ep1": {
+        "titulo": "A Arca de Noé (Gênesis 6-9)",
+        "duracao": "4min21s (versão atual — SENDO REFEITA no formato final dark, mín. 10 min)",
+        "duracao_narracao_segundos": 261,
+        "formato": "1920x1080, 30fps, 6 cenas 3D + thumb 1280x720",
+        "video": "arca-de-noe-video.mp4 (12,8 MB) — versão 4min21s com imagens paradas; sendo refeita",
+        "proximo": "Davi e Golias"
+      },
+      "metricas": null,
+      "bloqueadores": [
+        "Canal a criar — bloqueado pela verificação de identidade do YouTube",
+        "Ep1 sendo refeito no formato final (dark, mín. 10 min)"
+      ],
+      "proximo_passo": "Refazer o ep1 no formato final; criar o canal quando a verificação liberar",
+      "nota": "Status 'em criação' (não 'ep1 pronto'): o vídeo 4min21s existe, mas o Vinícius decidiu em 06/12 12:43 refazer o ep1 no formato final dark de no mínimo 10 minutos. A versão antiga não é a publicável. Formato anterior (1 história/semana, sábado 9h, 5-8 min) foi substituído pelo formato final.",
+      "fonte": "MEMORY.md (Vinícius, 06/12/2026 12:42-12:43) + workspace/canal-infantil-cristao/ — nome e formato atualizados após dados-reais.json",
+      "atualizado_em": "2026-12-06",
+      "nome_anterior_descartado": "Pequenos Heróis da Fé — era só uma recomendação anterior à escolha do Vinícius; nunca foi o nome do canal."
+    }
+  ],
+  "status_vocabulario": [
+    "no_ar",
+    "em_criacao",
+    "plano_pronto",
+    "ep1_pronto"
+  ],
+  "fonte": "dados-reais.json (auditoria fase 1, 06/12/2026)",
+  "atualizado_em": "2026-12-06"
+}
