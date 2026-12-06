@@ -166,7 +166,7 @@
     var html = '';
 
     html += '<div class="page-head"><h1 class="page-title">Integrações</h1>' +
-      '<p>Catálogo de integrações e seu status real. <strong>Nenhuma integração está "conectada" hoje</strong> — todas as métricas entram à mão. Onde não há registro, a página diz que não há registro.</p></div>';
+      '<p>De onde vêm os números do painel e o que ainda falta conectar. Hoje as métricas chegam pelos agentes (via MCP) ou à mão — nenhuma integração automática direta está ligada.</p></div>';
 
     /* Verificação de identidade — bloqueador em destaque */
     var verif = porId['verificacao-identidade-youtube'];

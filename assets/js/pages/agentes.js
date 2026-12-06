@@ -199,8 +199,8 @@
       : null;
 
     var html = '<div class="page-head"><h1 class="page-title">Central de Agentes</h1>' +
-      '<p>Os 6 agentes são os crons reais do workspace — não uma simulação. Cada cartão mostra o que o agente faz, o que já executou (com registro-fonte) e a próxima execução programada. Onde não há registro, a página diz que não há registro.</p></div>' +
-      '<div class="notice notice-neutral"><strong>Como ler esta página.</strong> O site é estático e não tem verificação em tempo real: um agente só aparece como "em execução" se houver um registro com início e sem término no workspace. Status "sem dados" significa que o cron existe e foi verificado, mas nenhuma execução deixou registro até ' + fmtDate(atualizadoEm) + '.</div>';
+      '<p>Os agentes que trabalham nos seus canais: o que cada um faz, o que já fez e quando roda de novo.</p></div>' +
+      '<div class="notice notice-neutral">Um agente aparece "em execução" quando ele mesmo avisa o painel (pelo MCP) que começou e ainda não terminou. "Sem dados" = o agente existe, mas ainda não registrou nenhuma execução.</div>';
 
     /* ---- Em execução agora ---- */
     html += '<div class="section"><h2 class="section-title">Em execução agora</h2>';

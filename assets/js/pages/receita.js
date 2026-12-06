@@ -26,7 +26,7 @@
       '<div class="page-bar"><h1 class="page-title">Monetização dos canais</h1><div class="bar-filters"><a class="btn btn-secondary btn-sm" href="#/afiliados">Ver afiliados →</a></div></div>' +
       '<div class="kpi-grid">' +
       '<div class="card kpi-card"><div class="kpi-label">Receita total</div><div class="kpi-value num">' + U.fmtBRL((receitaCanal || 0) + (afiliado || 0)) + '</div><div class="kpi-sub">canais (monetização) + afiliados</div></div>' +
-      '<div class="card kpi-card"><div class="kpi-label">Monetização dos canais</div><div class="kpi-value" style="display:flex;align-items:center;gap:10px"><span class="lock">' + lock + '</span> Bloqueada</div><div class="kpi-sub">Desbloqueia quando o YouTube aprovar a monetização</div></div>' +
+      '<div class="card kpi-card"><div class="kpi-label">Monetização dos canais</div><div class="kpi-value kpi-texto" style="display:flex;align-items:center;gap:10px"><span class="lock">' + lock + '</span> Bloqueada</div><div class="kpi-sub">Desbloqueia quando o YouTube aprovar a monetização</div></div>' +
       '<div class="card kpi-card"><div class="kpi-label">Afiliados</div><div class="kpi-value num">' + U.fmtBRL(afiliado) + '</div><div class="kpi-sub">' + U.fmtInt(sh.links_ativos) + ' links Shopee ativos</div></div></div>' +
       '<div class="layout-2"><div class="card"><div class="card-head"><div><h3 class="card-title">Dobra da Página — caminho para monetizar</h3><p class="caption">Requisitos configuráveis em metas.json · snapshot ' + (s ? U.fmtDate(s.data) : '—') + '</p></div><span class="badge badge-warning">Em preparação</span></div>' +
       req('Inscritos', yt.inscritos || 0, mon.alvo_inscritos, pi, U.fmtInt) +

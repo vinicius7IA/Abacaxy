@@ -839,3 +839,11 @@ table.tabela-curta { min-width: 0; }
 .cs-tag { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; background: rgba(255,255,255,.06); color: var(--text-2); }
 .cs-tag.t-revisar { background: rgba(163,230,53,.14); color: var(--brand); } .cs-tag.t-travado { background: rgba(248,113,113,.14); color: #fca5a5; }
 .cs-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Valores grandes nunca saem do cartão */
+.kpi-value { overflow-wrap: anywhere; line-height: 1.1; }
+@media (max-width: 767px) {
+  .kpi-grid .kpi-value, .kpi-card .kpi-value { font-size: clamp(18px, 6.2vw, 26px); }
+  .kpi-label { font-size: 10.5px; }
+}
+.kpi-value.kpi-texto { overflow-wrap: normal; font-size: clamp(18px, 2vw, 28px); }
+@media (max-width: 767px) { .kpi-value.kpi-texto { font-size: 17px; } .kpi-value.kpi-texto .lock { flex-shrink: 0; } }
