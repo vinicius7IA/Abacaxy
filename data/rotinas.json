@@ -1,0 +1,333 @@
+{
+  "rotinas": [
+    {
+      "id": "tendencias-ia-videos",
+      "nome": "Tendências IA para vídeos",
+      "tipo": "diaria",
+      "horario": "08:00",
+      "timezone": "America/Bahia",
+      "funcao": "Analisar o que está performando no nicho de IA para empreendedores e passar os melhores temas de vídeo, cada um com exemplo real (criador, números, data)",
+      "status": "ativa",
+      "ultima_execucao": "2026-12-06T08:00:00-03:00",
+      "goal": "daily-ai-trends-for-entrepreneur-videos",
+      "fonte": "crons/daily/tendencias-ia-videos__daily@08:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-monetizacao-check-diario",
+      "nome": "Check diário + post do vídeo do dia",
+      "tipo": "diaria",
+      "horario": "09:00",
+      "timezone": "America/Bahia",
+      "funcao": "Postar vídeo do dia às 9h + confirmar no WhatsApp (71) 99335-7290 com relatório (vídeo, link, inscritos, falta p/ monetização)",
+      "status": "ativa",
+      "ultima_execucao": "2026-12-06T09:00:00-03:00",
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/daily/dobra-monetizacao-check-diario__daily@09:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-prospeccao-7-dias",
+      "nome": "Prospecção 7 dias — 3 empresas por dia",
+      "tipo": "diaria",
+      "horario": "10:02:52",
+      "timezone": "America/Bahia",
+      "periodo": "2026-12-07 a 2026-12-13",
+      "funcao": "Prospecção diária de 7 dias (07/12 a 13/12/2026): 3 empresas/dia, 3 mensagens humanizadas cada via instagram-cli (@euviniciusia); nunca colocar preço na DM; atualizar workspace e planilha",
+      "status": "ativa",
+      "ultima_execucao": null,
+      "goal": "prospec-o-7-dias-cl-nicas-e-empresas-salvador",
+      "fonte": "crons/daily/dobra-prospeccao-7-dias__daily@10:02:52.md (arquivo verificado em goals/prospec-o-7-dias-cl-nicas-e-empresas-salvador/crons/daily/; enabled: true)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-caca-oportunidades",
+      "nome": "Caça de oportunidades",
+      "tipo": "diaria",
+      "horario": "12:16:58",
+      "timezone": "America/Bahia",
+      "funcao": "Caça diária — meta R$ 539 em 30 dias",
+      "status": "ativa",
+      "ultima_execucao": "2026-12-06T12:16:58-03:00",
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/daily/dobra-caca-oportunidades__daily@12:16:58.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-coordenador-producao",
+      "nome": "Coordenador de produção",
+      "tipo": "diaria",
+      "horario": "20:30",
+      "timezone": "America/Bahia",
+      "funcao": "Verifica arquivos e atualiza o quadro de produção",
+      "status": "ativa",
+      "ultima_execucao": null,
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/daily/dobra-coordenador-producao__daily@20:30:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-producao-noturna",
+      "nome": "Produção noturna",
+      "tipo": "diaria",
+      "horario": "21:00",
+      "timezone": "America/Bahia",
+      "funcao": "Começar o vídeo do dia seguinte (produção noturna)",
+      "status": "ativa",
+      "ultima_execucao": null,
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/daily/dobra-producao-noturna__daily@21:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-verificacao-identidade-check",
+      "nome": "Verificação de identidade",
+      "tipo": "intervalo",
+      "frequencia": "a cada 2h",
+      "timezone": "America/Bahia",
+      "funcao": "Checar se a verificação de identidade do YouTube foi aprovada; quando aprovar, ep2 sobe na hora",
+      "status": "ativa",
+      "ultima_execucao": "2026-12-06T11:19:00-03:00",
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/hourly/dobra-verificacao-identidade-check__interval@2h.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-reel-1-11h-2026-12-06",
+      "nome": "Reel 1 — 11h (06/12)",
+      "tipo": "runonce",
+      "horario": "2026-12-06 11:00",
+      "timezone": "America/Bahia",
+      "funcao": "Reel motion do ep2 (A Psicologia Financeira), slot 11h",
+      "status": "sem dados",
+      "ultima_execucao": null,
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "nota": "Nenhum registro de execução encontrado. Existe o arquivo de caption em hidden_files/reel-1-11h-2026-12-06-caption.txt — caption preparada, execução não registrada.",
+      "fonte": "crons/runonce/dobra-reel-1-11h-2026-12-06__runonce@2026-12-06T11:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-spotify-check-2026-12-06",
+      "nome": "Spotify check (06/12)",
+      "tipo": "runonce",
+      "horario": "2026-12-06 14:00",
+      "timezone": "America/Bahia",
+      "funcao": "Check do Spotify (resultado ainda não registrado)",
+      "status": "sem dados",
+      "ultima_execucao": null,
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/runonce/dobra-spotify-check-2026-12-06__runonce@2026-12-06T14:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-reel-2-15h-2026-12-06",
+      "nome": "Reel 2 — 15h (06/12)",
+      "tipo": "runonce",
+      "horario": "2026-12-06 15:00",
+      "timezone": "America/Bahia",
+      "funcao": "Reel motion do ep2 (A Psicologia Financeira), slot 15h",
+      "status": "sem dados",
+      "ultima_execucao": null,
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/runonce/dobra-reel-2-15h-2026-12-06__runonce@2026-12-06T15:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "lembrete-conteudos-15h-2026-12-06",
+      "nome": "Lembrete de conteúdos — 15h (06/12)",
+      "tipo": "runonce",
+      "horario": "2026-12-06 15:00",
+      "timezone": "America/Bahia",
+      "funcao": "Lembrete de conteúdos",
+      "status": "sem dados",
+      "ultima_execucao": null,
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/runonce/lembrete-conteudos-15h-2026-12-06__runonce@2026-12-06T15:00:00.md",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-reel-3-19h-2026-12-06",
+      "nome": "Reel 3 — 19h (06/12)",
+      "tipo": "runonce",
+      "horario": "2026-12-06 19:00",
+      "timezone": "America/Bahia",
+      "funcao": "Reel motion do ep2 (A Psicologia Financeira), slot 19h",
+      "status": "sem dados",
+      "ultima_execucao": null,
+      "goal": "monetizar-o-canal-dobra-da-p-gina-no-youtube",
+      "fonte": "crons/runonce/dobra-reel-3-19h-2026-12-06__runonce@2026-12-06T19:00:00.md",
+      "atualizado_em": "2026-12-06"
+    }
+  ],
+  "prospeccao_7_dias": {
+    "periodo": "2026-12-07 a 2026-12-13",
+    "meta": "21 empresas (3/dia), 3 mensagens humanizadas cada",
+    "planilha_id": "1wf5ImwwL_HmFAJ5Wvngb8VpDw7e3iGda20k1tAVj_5I",
+    "planilha_nome": "Prospecção — Clínicas e Estética",
+    "ja_abordadas_03_12": [
+      "CLINDEY",
+      "Larissa Assis",
+      "Concept Laser",
+      "BotoEsthetic",
+      "Aline Andrade",
+      "Karina Kruschewsky",
+      "Lisdhermo",
+      "Clínica Realize",
+      "Dra. Danielle Feitosa"
+    ],
+    "ja_abordadas_03_12_nota": "Não reenviar para estas 9 empresas.",
+    "pacotes_ia_brl": {
+      "essencial": 1997,
+      "profissional": 2997,
+      "premium": "a partir de 4997"
+    },
+    "fila": [
+      {
+        "dia": "2026-12-07",
+        "empresas": [
+          {
+            "nome": "Dra. Débora Trindade",
+            "handle": "@dra.deboratrindade",
+            "status": "pendente"
+          },
+          {
+            "nome": "Dra. Kamila Figueiredo",
+            "handle": "@dra.kamilafigueiredo",
+            "status": "pendente"
+          },
+          {
+            "nome": "FitClean",
+            "handle": "@fitcleanestetica",
+            "status": "pendente"
+          }
+        ]
+      },
+      {
+        "dia": "2026-12-08",
+        "empresas": [
+          {
+            "nome": "Legacy Clínica Integrada",
+            "handle": "@legacyclinicaintegrada",
+            "status": "pendente"
+          },
+          {
+            "nome": "Fiolaser",
+            "handle": "@fiolaser",
+            "status": "pendente"
+          },
+          {
+            "nome": "Nibelle Clínica Estética",
+            "handle": "@nibelleeclinica",
+            "status": "pendente"
+          }
+        ]
+      },
+      {
+        "dia": "2026-12-09",
+        "empresas": [
+          {
+            "nome": "Dra. Rina Chagas",
+            "handle": "@drarinachagas",
+            "status": "pendente"
+          },
+          {
+            "nome": "Cleicianne Barbosa",
+            "handle": "@dracleiciannebarbosa",
+            "status": "pendente"
+          },
+          {
+            "nome": "Carolina Figueiredo",
+            "handle": "@carolinafigueiredoesteticista",
+            "status": "pendente"
+          }
+        ]
+      },
+      {
+        "dia": "2026-12-10",
+        "empresas": [
+          {
+            "nome": "Clínica Palazzo",
+            "handle": "@clinica.palazzo",
+            "status": "pendente"
+          },
+          {
+            "nome": "Vida e Beleza",
+            "handle": "@vidaebelezaesteticaavancada",
+            "status": "pendente"
+          },
+          {
+            "nome": "Clínica Orthos",
+            "handle": "@clinicaorthos.ba",
+            "status": "pendente"
+          }
+        ]
+      },
+      {
+        "dia": "2026-12-11",
+        "empresas": [
+          {
+            "nome": "Dra. Cinthia Miranda",
+            "handle": "@dra.cinthiamiranda",
+            "status": "pendente"
+          },
+          {
+            "nome": "Dra. Renata Cristina",
+            "handle": "@dra.renatacristinaa",
+            "status": "pendente"
+          },
+          {
+            "nome": "Bio Odonto",
+            "handle": "@bioodonto.clinica",
+            "status": "pendente"
+          }
+        ]
+      },
+      {
+        "dia": "2026-12-12",
+        "empresas": [
+          {
+            "nome": "Dra. Tauema Smith",
+            "handle": "@dra.tausmith",
+            "status": "pendente"
+          },
+          {
+            "nome": "Royal Face Ondina",
+            "handle": "@royalface.ondina",
+            "status": "pendente"
+          },
+          {
+            "nome": "Clínica Carvalho",
+            "handle": "@clinicarvalho",
+            "status": "pendente"
+          }
+        ]
+      },
+      {
+        "dia": "2026-12-13",
+        "empresas": [
+          {
+            "nome": "Brenda Carolina Clinic",
+            "handle": "@bcclinicoficial",
+            "status": "pendente"
+          },
+          {
+            "nome": "Eleven Imóveis",
+            "handle": "@elevenimoveis",
+            "status": "pendente"
+          },
+          {
+            "nome": "Gonçalves & Cabral Advocacia",
+            "handle": "@goncalvescabral_adv",
+            "status": "pendente"
+          }
+        ]
+      }
+    ],
+    "respostas_ate_06_12": 0,
+    "abordadas_ate_06_12": 0,
+    "fonte": "workspace/prospeccao/workspace-prospeccao-7-dias.md + GOAL.md goal_13ac3ece0315",
+    "atualizado_em": "2026-12-06"
+  },
+  "fonte": "dados-reais.json (auditoria fase 1) + arquivos em crons/ verificados em 06/12/2026",
+  "atualizado_em": "2026-12-06"
+}
