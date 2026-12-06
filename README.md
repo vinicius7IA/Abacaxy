@@ -2,28 +2,31 @@
 
 Repositório central do Caxy para gerenciar todos os conteúdos do Vinícius — os 4 canais de YouTube, as metas e a página de vendas do kit Caxy.
 
-## O app (site estático, pronto para GitHub Pages)
+## Identidade visual oficial — Abacaxy (manual v1.0, maio 2025)
+
+Abacaxy = "o sistema operacional do gestor de tráfego". Tagline: **"Menos cliques. Mais campanhas."**
+
+- **Cores:** verde principal `#A3E635` · amarelo `#FFD23F` · preto principal `#0B0F14` · cinza escuro `#161B22` · branco `#FFFFFF` · roxo secundário `#7C3AED`. **Fundo escuro é o preferencial.**
+- **Tipografia:** Satoshi Bold (logo), General Sans Semibold (títulos), Inter Regular (corpo). Satoshi e General Sans não estão no Google Fonts — o site usa **Inter** (Google Fonts) para corpo e títulos, com fallbacks de sistema. Não usar Montserrat aqui (é a fonte do Dobra da Página).
+- **Mascote: Caxy (com Y)** — abacaxi 3D de moletom preto, headset e óculos com `</>` verde. Arquivo `caxy.png`, usado no dashboard e na página de vendas.
+- **Tom de voz:** inteligente e estratégico, direto e objetivo, próximo e parceiro, moderno e inovador, confiante e leve.
+
+## O app (site estático)
 
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Dashboard principal: KPIs, metas com progresso, status dos 4 canais, próximos passos e links reais |
-| `vendas.html` | Página de vendas do kit Caxy, linkada no final do dashboard |
+| `vendas.html` | Página de vendas do kit Caxy (hero, dor, o que inclui, o que não inclui, para quem é, preço a definir, FAQ) |
+| `caxy.png` | Imagem do mascote Caxy |
 | `README.md` | Este arquivo |
 
-Visual: limpo, Montserrat, branco/preto e vermelho `#E93F40` (identidade do Dobra da Página).
-
-## Como abrir (GitHub Pages)
+## Como abrir
 
 O site é 100% estático — não precisa de servidor nem de banco de dados.
 
-**Para ativar o GitHub Pages (só precisa fazer uma vez):**
+**Vercel (em produção):** https://abacaxy.vercel.app — o deploy é automático a cada push na branch `main` (projeto "abacaxy", time Meus Apps).
 
-1. Abra o repositório no GitHub: https://github.com/vinicius7IA/Abacaxy
-2. Vá em **Settings > Pages**
-3. Em **Build and deployment > Source**, escolha **Deploy from a branch**
-4. Em **Branch**, escolha **main** e a pasta **/ (root)**
-5. Clique em **Save**
-6. Depois de 1 a 2 minutos, o site estará no ar em: **https://vinicius7IA.github.io/Abacaxy/**
+**GitHub Pages (alternativa, não ativado):** para ativar, vá em **Settings > Pages > Deploy from a branch > main > / (root) > Save**. O site ficaria em: **https://vinicius7IA.github.io/Abacaxy/**
 
 ## Login / senha
 
