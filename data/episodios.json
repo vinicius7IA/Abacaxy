@@ -1,0 +1,1063 @@
+{
+  "episodios": [
+    {
+      "id": "dobra-ep01",
+      "canal_id": "dobra",
+      "numero": 1,
+      "titulo": "Hábitos Atômicos",
+      "autor": "James Clear",
+      "data_prevista": "2026-12-05",
+      "data_publicacao": "2026-12-05",
+      "url_publica": "https://youtu.be/ZdILXgbtHx4",
+      "duracao_segundos": 1892,
+      "etapa": 11,
+      "etapa_label": "Publicado",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Vídeo publicado: 31:32 (áudio 1890s)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/7Kz5nlQSru",
+        "loja": null,
+        "preco_brl": null,
+        "comissao_pct": null,
+        "comissao_por_venda_brl": null
+      },
+      "metricas": {
+        "views": 26,
+        "fonte": "YouTube Studio (06/12/2026)",
+        "atualizado_em": "2026-12-06"
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep02",
+      "canal_id": "dobra",
+      "numero": 2,
+      "titulo": "A Psicologia Financeira",
+      "autor": "Morgan Housel",
+      "data_prevista": "2026-12-06",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 2006,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/7Kz5qzSrCO",
+        "loja": "Livraria Cordeiro",
+        "preco_brl": 39.9,
+        "comissao_pct": 24.15,
+        "comissao_por_venda_brl": 9.64
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep03",
+      "canal_id": "dobra",
+      "numero": 3,
+      "titulo": "Pai Rico, Pai Pobre",
+      "autor": "Robert Kiyosaki",
+      "data_prevista": "2026-12-07",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1964,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/7AffjTkK68",
+        "loja": "Leitura",
+        "preco_brl": 75.94,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 11.39
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep04",
+      "canal_id": "dobra",
+      "numero": 4,
+      "titulo": "O Homem Mais Rico da Babilônia",
+      "autor": "George S. Clason",
+      "data_prevista": "2026-12-08",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1852,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/4VeuYh4mGa",
+        "loja": "Leitura",
+        "preco_brl": 33.27,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 4.99
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep05",
+      "canal_id": "dobra",
+      "numero": 5,
+      "titulo": "Inteligência Emocional",
+      "autor": "Daniel Goleman",
+      "data_prevista": "2026-12-09",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 2101,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/2qWgYBuPmk",
+        "loja": "Vitrola Virtual",
+        "preco_brl": 79.9,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 11.99
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep06",
+      "canal_id": "dobra",
+      "numero": 6,
+      "titulo": "Essencialismo",
+      "autor": "Greg McKeown",
+      "data_prevista": "2026-12-10",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 2117,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/1BOSZCgezX",
+        "loja": "Leitura Shopping Contagem",
+        "preco_brl": 62.74,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 9.41
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep07",
+      "canal_id": "dobra",
+      "numero": 7,
+      "titulo": "Mindset",
+      "autor": "Carol Dweck",
+      "data_prevista": "2026-12-11",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1932,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "exemplar novo lacrado"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/9KkAITj33R",
+        "loja": "Vitrola Virtual",
+        "preco_brl": 89.9,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 13.49
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep08",
+      "canal_id": "dobra",
+      "numero": 8,
+      "titulo": "O Poder do Hábito",
+      "autor": "Charles Duhigg",
+      "data_prevista": "2026-12-12",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1927,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/7pvMWtY7r7",
+        "loja": "Vitrola Virtual",
+        "preco_brl": 79.9,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 11.99
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep09",
+      "canal_id": "dobra",
+      "numero": 9,
+      "titulo": "O Monge e o Executivo",
+      "autor": "James C. Hunter",
+      "data_prevista": "2026-12-13",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1901,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/4VeuYrdzbC",
+        "loja": "Leitura",
+        "preco_brl": 53.05,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 7.96
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep10",
+      "canal_id": "dobra",
+      "numero": 10,
+      "titulo": "Gatilhos Mentais",
+      "autor": "Gustavo Ferreira",
+      "data_prevista": "2026-12-14",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1939,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/30q6mC8UeU",
+        "loja": "Vitrola Virtual",
+        "preco_brl": 49.0,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 7.35
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep11",
+      "canal_id": "dobra",
+      "numero": 11,
+      "titulo": "As 48 Leis do Poder",
+      "autor": "Robert Greene",
+      "data_prevista": "2026-12-15",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1987,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "capa dura Rocco, novo lacrado"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/2qWgmNZBLw",
+        "loja": "Vitrola Virtual",
+        "preco_brl": 99.9,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 14.99
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep12",
+      "canal_id": "dobra",
+      "numero": 12,
+      "titulo": "O Poder da Autorresponsabilidade",
+      "autor": "Paulo Vieira",
+      "data_prevista": "2026-12-16",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1872,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Editora Gente"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/4B24My8sA5",
+        "loja": "Vitrola Virtual",
+        "preco_brl": 25.0,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 3.75
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep13",
+      "canal_id": "dobra",
+      "numero": 13,
+      "titulo": "Sonho Grande",
+      "autor": "Cristiane Correa",
+      "data_prevista": "2026-12-17",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 2007,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Primeira Pessoa"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/5VXRxgwveQ",
+        "loja": "Litterarius",
+        "preco_brl": 72.37,
+        "comissao_pct": 10,
+        "comissao_por_venda_brl": 7.24
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep14",
+      "canal_id": "dobra",
+      "numero": 14,
+      "titulo": "O Lado Difícil das Situações Difíceis",
+      "autor": "Ben Horowitz",
+      "data_prevista": "2026-12-18",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1864,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "WMF Martins Fontes, novo"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/BVvcSlEG1",
+        "loja": "Leitura Parque D.Pedro",
+        "preco_brl": 67.44,
+        "comissao_pct": 10,
+        "comissao_por_venda_brl": 6.74
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep15",
+      "canal_id": "dobra",
+      "numero": 15,
+      "titulo": "Inabalável",
+      "autor": "Tony Robbins",
+      "data_prevista": "2026-12-19",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1839,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Best Seller, novo lacrado"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/7Affx4iVLk",
+        "loja": "Livraria_DNR",
+        "preco_brl": 55.77,
+        "comissao_pct": 5,
+        "comissao_por_venda_brl": 2.79
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep16",
+      "canal_id": "dobra",
+      "numero": 16,
+      "titulo": "Comece pelo Porquê",
+      "autor": "Simon Sinek",
+      "data_prevista": "2026-12-20",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1818,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Sextante, edição comemorativa"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/3LSxO64Lr1",
+        "loja": "Leitura Shopping Contagem",
+        "preco_brl": 57.69,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 8.65
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep17",
+      "canal_id": "dobra",
+      "numero": 17,
+      "titulo": "Os 7 Hábitos das Pessoas Altamente Eficazes",
+      "autor": "Stephen Covey",
+      "data_prevista": "2026-12-21",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1927,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/3g5nat3yue",
+        "loja": "Leitura Plaza Niterói",
+        "preco_brl": 52.22,
+        "comissao_pct": 5,
+        "comissao_por_venda_brl": 2.61
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep18",
+      "canal_id": "dobra",
+      "numero": 18,
+      "titulo": "Pense e Enriqueça",
+      "autor": "Napoleon Hill",
+      "data_prevista": "2026-12-22",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1817,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Citadel",
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/4VeuaYK3bP",
+        "loja": "Leitura AMZ",
+        "preco_brl": 63.3,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 9.5
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep19",
+      "canal_id": "dobra",
+      "numero": 19,
+      "titulo": "O Milagre da Manhã",
+      "autor": "Hal Elrod",
+      "data_prevista": "2026-12-23",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1700,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/2BGzoLzyqM",
+        "loja": "Vitrola Virtual",
+        "preco_brl": 54.9,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 8.24
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep20",
+      "canal_id": "dobra",
+      "numero": 20,
+      "titulo": "Rápido e Devagar",
+      "autor": "Daniel Kahneman",
+      "data_prevista": "2026-12-24",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1750,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Companhia das Letras"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/4Vev78DUfa",
+        "loja": "Livraria Cordeiro",
+        "preco_brl": 79.9,
+        "comissao_pct": 20,
+        "comissao_por_venda_brl": 15.98
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep21",
+      "canal_id": "dobra",
+      "numero": 21,
+      "titulo": "Trabalhe 4 Horas por Semana",
+      "autor": "Tim Ferriss",
+      "data_prevista": "2026-12-25",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1643,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Planeta, edição BR 'Ampliado e Atualizado', ISBN 9788542211566"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/5LE26nTE7t",
+        "loja": "Leitura Pontocom",
+        "preco_brl": 99.02,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 14.85
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep22",
+      "canal_id": "dobra",
+      "numero": 22,
+      "titulo": "A Sutil Arte de Ligar o F*da-se",
+      "autor": "Mark Manson",
+      "data_prevista": "2026-12-26",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1639,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Intrínseca — maior comissão do catálogo"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/2gDGvxgA6u",
+        "loja": "c.a livros",
+        "preco_brl": 44.0,
+        "comissao_pct": 50,
+        "comissao_por_venda_brl": 22.0
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep23",
+      "canal_id": "dobra",
+      "numero": 23,
+      "titulo": "Do Mil ao Milhão",
+      "autor": "Thiago Nigro",
+      "data_prevista": "2026-12-27",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1643,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "HarperCollins"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/5LE26x7aVg",
+        "loja": "Livraria Academia do Saber",
+        "preco_brl": 34.99,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 5.25
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep24",
+      "canal_id": "dobra",
+      "numero": 24,
+      "titulo": "Empresas Feitas para Vencer",
+      "autor": "Jim Collins",
+      "data_prevista": "2026-12-28",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1894,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "HSM, novo lacrado"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/8KrdgcIRsn",
+        "loja": "Mundo Esquecido",
+        "preco_brl": 79.97,
+        "comissao_pct": 5,
+        "comissao_por_venda_brl": 4.0
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep25",
+      "canal_id": "dobra",
+      "numero": 25,
+      "titulo": "Como Fazer Amigos e Influenciar Pessoas",
+      "autor": "Dale Carnegie",
+      "data_prevista": "2026-12-29",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 1844,
+      "etapa": 9,
+      "etapa_label": "Pronto p/ upload",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Pé da Letra, 936 vendas"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/907KTuWNIN",
+        "loja": "Livraria Cordeiro",
+        "preco_brl": 11.9,
+        "comissao_pct": 23.15,
+        "comissao_por_venda_brl": 2.75
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep26",
+      "canal_id": "dobra",
+      "numero": 26,
+      "titulo": "A Startup Enxuta",
+      "autor": "Eric Ries",
+      "data_prevista": "2026-12-30",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": null,
+      "etapa": 6,
+      "etapa_label": "Áudio (TTS)",
+      "travado": true,
+      "travado_motivo": "áudio: TTS sobrecarregado, 4 tentativas falhadas em 06/12 (chunks 53/35/7/37)",
+      "observacoes": [
+        "Sextante; áudio travado — TTS sobrecarregado"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/9V3b4v1eJZ",
+        "loja": "Liquida Mix",
+        "preco_brl": 59.9,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 8.99
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep27",
+      "canal_id": "dobra",
+      "numero": 27,
+      "titulo": "Seja Foda",
+      "autor": "Caio Carneiro",
+      "data_prevista": "2026-12-31",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": null,
+      "etapa": 5,
+      "etapa_label": "Descrição + afiliado",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Buzz"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/8pnuHnS1Zb",
+        "loja": "IDE Livraria",
+        "preco_brl": 69.9,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 10.49
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep28",
+      "canal_id": "dobra",
+      "numero": 28,
+      "titulo": "A Regra é Não Ter Regras",
+      "autor": "Reed Hastings e Erin Meyer",
+      "data_prevista": "2027-01-01",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": null,
+      "etapa": 5,
+      "etapa_label": "Descrição + afiliado",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Intrínseca"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/4LLUvcxzGI",
+        "loja": "Leitura AMZ",
+        "preco_brl": 69.7,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 10.46
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep29",
+      "canal_id": "dobra",
+      "numero": 29,
+      "titulo": "Nunca Divida a Diferença",
+      "autor": "Chris Voss",
+      "data_prevista": "2027-01-02",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": null,
+      "etapa": 5,
+      "etapa_label": "Descrição + afiliado",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "edição BR 'Negocie como se sua vida dependesse disso', Sextante"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/9pgRTnodGh",
+        "loja": "Plenitude",
+        "preco_brl": 57.95,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 8.69
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-ep30",
+      "canal_id": "dobra",
+      "numero": 30,
+      "titulo": "O Investidor Inteligente",
+      "autor": "Benjamin Graham",
+      "data_prevista": "2027-01-03",
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": null,
+      "etapa": 5,
+      "etapa_label": "Descrição + afiliado",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "HarperCollins, edição revisada, 193 vendas"
+      ],
+      "afiliado": {
+        "plataforma": "Shopee",
+        "url": "https://s.shopee.com.br/30q7LIeJW8",
+        "loja": "Leitura Pontocom",
+        "preco_brl": 79.27,
+        "comissao_pct": 15,
+        "comissao_por_venda_brl": 11.89
+      },
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "explicando-financas-ep01",
+      "canal_id": "explicando-financas",
+      "numero": 1,
+      "titulo": "Como o dinheiro funciona",
+      "autor": null,
+      "data_prevista": null,
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 505,
+      "etapa": 7,
+      "etapa_label": "Montagem do vídeo",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "Vídeo v1 estático pronto (505,16s); v2 em renderização durante a auditoria 06/12 ~12:33 — re-verificar",
+        "Canal ainda não criado (bloqueado pela verificação de identidade)"
+      ],
+      "afiliado": null,
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "workspace/explicando-financas/ep1-como-o-dinheiro-funciona/ (verificação em disco 06/12)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "infantil-cristao-ep01",
+      "canal_id": "infantil-cristao",
+      "numero": 1,
+      "titulo": "A Arca de Noé (Gênesis 6-9)",
+      "autor": null,
+      "data_prevista": null,
+      "data_publicacao": null,
+      "url_publica": null,
+      "duracao_segundos": 261,
+      "etapa": 7,
+      "etapa_label": "Montagem do vídeo",
+      "travado": false,
+      "travado_motivo": null,
+      "observacoes": [
+        "EP1 SENDO REFEITO no formato final (dark, mín. 10 min) — versão atual 4min21s com imagens paradas (decisão do Vinícius 06/12 12:43)",
+        "Próximo episódio: Davi e Golias",
+        "Canal ainda não criado (bloqueado pela verificação de identidade)"
+      ],
+      "afiliado": null,
+      "metricas": {
+        "views": null,
+        "fonte": null,
+        "atualizado_em": null
+      },
+      "fonte": "workspace/canal-infantil-cristao/ep1-arca-de-noe/ (verificação em disco 06/12) + MEMORY.md (formato final 06/12 12:43)",
+      "atualizado_em": "2026-12-06"
+    }
+  ],
+  "resumo": {
+    "total_dobra": 30,
+    "publicado": 1,
+    "prontos_para_upload": 24,
+    "travado_ep26": 1,
+    "fase_1": 4,
+    "outros_canais_ep1": 2
+  },
+  "notas": [
+    "duracao_segundos: duração do áudio (TTS) quando o vídeo ainda não existe; para o ep1, a duração do vídeo publicado (31:32 = 1892s).",
+    "duracao_segundos null = áudio ainda não existe (eps 26-30).",
+    "comissao_por_venda_brl = preco_brl x comissao_pct / 100, arredondado para 2 casas (calculado, não digitado).",
+    "Eps 2, 3, 4, 8, 9, 10, 17, 18, 19 foram renderizados a 5 fps e aguardam re-render a 30 fps (ep2 primeiro) — registrado como observação na etapa 7, não como etapa separada.",
+    "O ep1 é o único com url_publica e views preenchidos (26)."
+  ],
+  "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
+  "atualizado_em": "2026-12-06"
+}
