@@ -365,3 +365,27 @@ dialog.dlg::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px); 
 .lounge-floor { height: 220px; }
 .lounge-floor .walker { width: 64px; margin-left: -32px; bottom: 26px; }
 .lounge-floor .decor { bottom: 30px; }
+
+/* ---------------- Fila de produção (Trello) + revisão humana */
+.trello .kanban-column { flex-basis: 244px; border-top: 3px solid var(--fase); padding-top: 8px; }
+.trello .kanban-column.vazia { flex-basis: 168px; }
+.kphase { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--fase); padding: 0 4px; height: 14px; white-space: nowrap; }
+.kanban-column.k-revisao { background: rgba(245,184,61,.06); border-color: rgba(245,184,61,.35); border-top-color: #f5b83d; }
+.kanban-column.k-revisao.vazia { opacity: 1; }
+.kanban-column.k-aprovados { background: rgba(163,230,53,.04); }
+.kav { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 9.5px; font-weight: 800; color: #f2efe9; flex-shrink: 0; box-shadow: 0 0 0 2px #1c232d; }
+.kav.hum { background: #f5b83d; color: #1b1405; }
+.kc-who { color: var(--text-2); font-weight: 600; } .kc-date { margin-left: auto; }
+.kc-note { margin-top: 8px; font-size: 11.5px; color: var(--text-3); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.kc-note.ok { color: var(--brand); } .kc-note.warn { color: #f5b83d; }
+.kc-actions { display: flex; gap: 6px; margin-top: 10px; } .kc-actions .btn { flex: 1; justify-content: center; }
+.flow-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.flow-strip span { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.flow-strip span:before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.flow-strip i { width: 18px; height: 1px; background: var(--line-strong); }
+.stat.warn b { color: #f5b83d; }
+.local-note { margin-bottom: 12px; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; color: #f5b83d; background: rgba(245,184,61,.08); border: 1px dashed rgba(245,184,61,.4); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; background: #f2efe9; color: #0b0f14; font-weight: 600; font-size: 13.5px; padding: 11px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); max-width: calc(100vw - 32px); }
+.toast.erro { background: #ff6b6b; color: #fff; }
+@media (max-width: 760px) { .toast { bottom: 84px; } .flow-strip i { display: none; } }
+textarea.input { resize: vertical; min-height: 72px; font-family: inherit; }

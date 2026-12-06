@@ -630,6 +630,35 @@
     if (shell) shell.hidden = true;
   }
 
+  /* Backend (Vercel + Supabase): quando /api/health responde com auth configurada, a senha é
+     validada NO SERVIDOR e os dados vêm de /api/data. Sem backend, cai no modo estático (JSON). */
+  var backend = null; /* null = não checado; false = indisponível; objeto = health */
+  function token() { try { return ROOT.localStorage.getItem('abacaxy_token') || ''; } catch (e) { return ''; } }
+  function salvarToken(t) { try { if (t) ROOT.localStorage.setItem('abacaxy_token', t); else ROOT.localStorage.removeItem('abacaxy_token'); } catch (e) {} }
+  function checarBackend() {
+    if (!ROOT.fetch || location.protocol === 'file:') return Promise.resolve(false);
+    var ctl = ROOT.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
+    return fetch('/api/health', ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.ok ? r.json() : false; })
+      .then(function (h) { clearTimeout(t); return h && h.config && h.config.auth && h.banco === 'ok' ? h : false; })
+      .catch(function () { clearTimeout(t); return false; });
+  }
+  function carregarDoBackend() {
+    return fetch('/api/data', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) {
+      if (r.status === 401) { salvarToken(''); throw Object.assign(new Error('sessao'), { sessao: true }); }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (all) {
+      Object.keys(all.datasets || {}).forEach(function (n) { cache[n] = all.datasets[n].payload; });
+      Abacaxi.atividades = all.atividades || []; Abacaxi.chat = all.chat || [];
+      Abacaxi.origem = 'supabase';
+    });
+  }
+  function api(caminho, corpo) {
+    return fetch(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify(corpo || {}) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || ('HTTP ' + r.status)); return j; }); });
+  }
+
   function initGate() {
     if (!DOC) return;
     var form = DOC.getElementById('login-form');
@@ -638,6 +667,15 @@
     if (!form || !input) return;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (backend) {
+        if (erro) erro.textContent = 'Entrando…';
+        fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: input.value }) })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro); return j; }); })
+          .then(function (j) { salvarToken(j.token); return carregarDoBackend(); })
+          .then(function () { if (erro) erro.textContent = ''; mostrarShell(); boot(); })
+          .catch(function (err) { if (erro) erro.textContent = err.message === 'senha_invalida' ? 'Senha incorreta.' : 'Não foi possível entrar agora.'; input.select(); });
+        return;
+      }
       if (input.value === SENHA) {
         try { ROOT.localStorage.setItem('caxy_autenticado', 'sim'); } catch (err) { /* sem storage: sessão só */ }
         mostrarShell();
@@ -676,6 +714,8 @@
     loadJSON: loadJSON,
     loadAll: loadAll,
     retryData: retryData,
+    api: api,
+    temBackend: function () { return !!backend; },
     utils: {
       fmtInt: fmtInt, fmtBRL: fmtBRL, fmtPct: fmtPct,
       fmtDate: fmtDate, fmtDateTime: fmtDateTime,
@@ -695,14 +735,23 @@
     try { autenticado = ROOT.localStorage.getItem('caxy_autenticado') === 'sim'; } catch (err) { autenticado = false; }
     /* Espera todos os scripts de página se registrarem (DOMContentLoaded), senão a 1ª rota cai no render provisório. */
     var iniciar = function () {
-      if (autenticado) {
-        mostrarShell();
-        boot();
-      } else {
-        mostrarGate();
-        injetarMascote();
-        initGate();
-      }
+      checarBackend().then(function (h) {
+        backend = h;
+        if (backend) {
+          if (!token()) { mostrarGate(); injetarMascote(); initGate(); return; }
+          carregarDoBackend().then(function () { mostrarShell(); boot(); })
+            .catch(function () { mostrarGate(); injetarMascote(); initGate(); });
+          return;
+        }
+        if (autenticado) {
+          mostrarShell();
+          boot();
+        } else {
+          mostrarGate();
+          injetarMascote();
+          initGate();
+        }
+      });
     };
     if (DOC.readyState === 'loading') DOC.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }

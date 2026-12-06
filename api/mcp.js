@@ -32,6 +32,19 @@ const TOOLS = [
   { name: 'abacaxy_report_routine_run', description: 'Registra a execução de uma rotina automática.',
     inputSchema: { type: 'object', required: ['rotina_id', 'resultado'], properties: { rotina_id: { type: 'string' }, resultado: { type: 'string' }, inicio: { type: 'string' }, fim: { type: 'string' }, duracao_s: { type: 'integer' }, resumo: { type: 'string' }, erro: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'rotina_execucao', p_payload: a })) },
+  { name: 'abacaxy_production_queue', description: 'Fila de produção por coluna (estilo Trello): pauta, produção, revisão humana, aprovados (prontos para publicar), agendados e publicados, com o responsável de cada vídeo.', inputSchema: { type: 'object', properties: { canal_id: { type: 'string' } } },
+    run: async (a) => {
+      const eps = ((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || [];
+      const col = (e) => e.etapa <= 1 ? 'pauta' : e.etapa <= 7 ? 'producao' : e.etapa === 8 ? 'revisao_humana' : e.etapa === 9 ? 'aprovados' : e.etapa === 10 ? 'agendados' : 'publicados';
+      const out = { pauta: [], producao: [], revisao_humana: [], aprovados: [], agendados: [], publicados: [] };
+      eps.filter((e) => !a.canal_id || e.canal_id === a.canal_id).forEach((e) => out[col(e)].push({ id: e.id, canal_id: e.canal_id, titulo: e.titulo, etapa: e.etapa, etapa_label: e.etapa_label, responsavel: e.responsavel || null, revisao: e.revisao || null, travado: e.travado }));
+      return tx(out);
+    } },
+  { name: 'abacaxy_move_video', description: 'Move um vídeo no fluxo de produção. Agentes podem mover entre as etapas 1-8 (8 = enviar para Revisão humana). Agente NUNCA aprova (etapa 9 é exclusiva de humano). Etapas 10 (agendado) e 11 (publicado) só para vídeos já aprovados — informe url_publica ao publicar. O banco recusa transições inválidas.',
+    inputSchema: { type: 'object', required: ['video_id', 'etapa', 'ator'], properties: { video_id: { type: 'string' }, etapa: { type: 'integer', minimum: 1, maximum: 11 }, ator: { type: 'string', description: 'id do agente que está agindo' }, responsavel: { type: 'string' }, nota: { type: 'string' }, url_publica: { type: 'string' }, agendado_para: { type: 'string' }, data_publicacao: { type: 'string' } } },
+    run: async (a) => tx(await rpc('abacaxi_video_etapa', { p_payload: { ...a, ator_tipo: 'agente' } })) },
+  { name: 'abacaxy_video_history', description: 'Histórico de movimentos/aprovações de um vídeo.', inputSchema: { type: 'object', required: ['video_id'], properties: { video_id: { type: 'string' } } },
+    run: async (a) => tx(await rpc('abacaxi_video_historico', { p_video: a.video_id })) },
   { name: 'abacaxy_log_activity', description: 'Registra uma atividade na linha do tempo (quem fez o quê).',
     inputSchema: { type: 'object', required: ['ator', 'mensagem'], properties: { ator: { type: 'string' }, tipo: { type: 'string' }, entidade: { type: 'string' }, entidade_id: { type: 'string' }, mensagem: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'atividade', p_payload: a })) },
@@ -41,7 +54,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
   const err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
-  if (method === 'initialize') return ok({ protocolVersion: (params && params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: SERVER, instructions: 'Abacaxy: central de canais dark. Leia com abacaxy_overview; escreva apenas eventos reais.' });
+  if (method === 'initialize') return ok({ protocolVersion: (params && params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: SERVER, instructions: 'Abacaxy: central de canais dark. Leia com abacaxy_overview. Fluxo: produza (etapas 1-7), envie para revisão (8) com abacaxy_move_video; um humano aprova; publique só o que estiver em aprovados (abacaxy_production_queue) e registre com etapa 11 + url_publica. Escreva apenas eventos reais.' });
   if (method === 'ping') return ok({});
   if (method === 'tools/list') return ok({ tools: TOOLS.map(({ run, ...t }) => t) });
   if (method === 'tools/call') {

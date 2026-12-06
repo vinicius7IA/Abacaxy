@@ -1,140 +1,112 @@
-/* ==========================================================================
-   producao.js — Central de Produção (Fase 4, parte 2)
-   Kanban de 11 etapas + Biblioteca de publicados.
-   Dados: data/episodios.json (fundação) + data/canais.json
-   + data/producao-extra.json (esta pasta, data/producao-extra.json).
-   Nenhum número, link ou nome vive aqui: tudo vem dos JSONs; campo sem dado
-   é null e a página exibe "não disponível".
-   --------------------------------------------------------------------------
-   DIVERGÊNCIA DE TAXONOMIA (registrada, não resolvida aqui): o briefing da
-   Fase 4 parte 2 lista as 11 etapas como "1 pesquisa de tendências, 2 seleção
-   de pauta, 3 roteiro, 4 aprovação do roteiro, 5 elementos visuais, 6 edição,
-   7 revisão, 8 aprovação final, 9 agendamento, 10 publicação, 11 análise".
-   O CONTRACT.md §5 + planejamento §3.1 + data/episodios.json (campo
-   etapa/etapa_label) usam OUTRA lista com os MESMOS números para os mesmos
-   itens: 1 Livro escolhido, 2 Roteiro, 3 Capa 3D, 4 Thumbnail,
-   5 Descrição + afiliado, 6 Áudio (TTS), 7 Montagem do vídeo, 8 Revisão,
-   9 Pronto p/ upload, 10 Agendado, 11 Publicado. O mapeamento numérico do
-   briefing CONFERE com episodios.json (ep1=11, eps 2-25=9, ep26=6, eps 27-30=5);
-   só os RÓTULOS divergem (ex.: o briefing chama a etapa 6 de "edição" e a 9
-   de "agendamento"; o dado diz 6=Áudio (TTS) e 9=Pronto p/ upload, 10=Agendado).
-   Esta página usa os rótulos do CONTRACT/dados — a fonte da verdade — e o
-   briefing precisa confirmar qual taxonomia vale antes do deploy.
-   --------------------------------------------------------------------------
-   Drag-and-drop: HTML5, só estado em MEMÓRIA (nesta sessão). Não há
-   localStorage nem escrita no GitHub: para uma mudança valer, edite
-   data/episodios.json (campo etapa) e suba na main. "Travado" é um badge
-   sobre a etapa — nunca uma etapa.
-   Sem CDN, sem libs, sem emoji, só Inter (o CSS já carrega). SVG inline.
-   ========================================================================== */
+/* producao.js — #/producao · Fila de produção (estilo Trello) com revisão humana.
+   Fluxo: agentes produzem (1–7) → Revisão humana (8) → Aprovados (9) → publicação automática pelo agente (10/11).
+   As regras valem NO BANCO (abacaxi_video_etapa): agente não aprova; nada é publicado sem aprovação humana.
+   Sem backend publicado, as ações ficam salvas só neste navegador (modo local, sinalizado na tela). */
 (function () {
   'use strict';
-
-  /* 11 etapas — vocabulário fechado do CONTRACT.md §5 / design-system §4.3b.
-     Cores do badge: 1-7 neutro (trabalho em andamento), 8 amarelo (revisão),
-     9-11 verde (pronto/publicado). */
-  var ETAPAS = [
-    { n: 1, label: 'Livro escolhido', badge: 'badge-neutral' },
-    { n: 2, label: 'Roteiro', badge: 'badge-neutral' },
-    { n: 3, label: 'Capa 3D', badge: 'badge-neutral' },
-    { n: 4, label: 'Thumbnail', badge: 'badge-neutral' },
-    { n: 5, label: 'Descrição + afiliado', badge: 'badge-neutral' },
-    { n: 6, label: 'Áudio (TTS)', badge: 'badge-neutral' },
-    { n: 7, label: 'Montagem do vídeo', badge: 'badge-neutral' },
-    { n: 8, label: 'Revisão', badge: 'badge-warning' },
-    { n: 9, label: 'Pronto p/ upload', badge: 'badge-success' },
-    { n: 10, label: 'Agendado', badge: 'badge-success' },
-    { n: 11, label: 'Publicado', badge: 'badge-success' }
+  var A = window.Abacaxi;
+  var LABEL = ['', 'Pauta', 'Roteiro', 'Capa 3D', 'Thumbnail', 'Descrição + afiliado', 'Áudio (TTS)', 'Montagem do vídeo', 'Revisão humana', 'Aprovado', 'Agendado', 'Publicado'];
+  var FASES = { producao: { nome: 'Produção · agentes', cor: '#7c3aed' }, revisao: { nome: 'Revisão · humano', cor: '#f5b83d' }, publicacao: { nome: 'Publicação · automática', cor: '#a3e635' } };
+  var COLS = [
+    { id: 'pauta', nome: 'Pauta', etapas: [1], drop: 1, fase: 'producao' },
+    { id: 'roteiro', nome: 'Roteiro', etapas: [2], drop: 2, fase: 'producao' },
+    { id: 'arte', nome: 'Capa e thumbnail', etapas: [3, 4], drop: 3, fase: 'producao' },
+    { id: 'descricao', nome: 'Descrição + afiliado', etapas: [5], drop: 5, fase: 'producao' },
+    { id: 'audio', nome: 'Áudio', etapas: [6], drop: 6, fase: 'producao' },
+    { id: 'montagem', nome: 'Montagem', etapas: [7], drop: 7, fase: 'producao' },
+    { id: 'revisao', nome: 'Revisão humana', etapas: [8], drop: 8, fase: 'revisao' },
+    { id: 'aprovados', nome: 'Aprovados', etapas: [9], drop: 9, fase: 'publicacao' },
+    { id: 'agendados', nome: 'Agendados', etapas: [10], drop: 10, fase: 'publicacao' },
+    { id: 'publicados', nome: 'Publicados', etapas: [11], drop: 11, fase: 'publicacao' }
   ];
+  /* Responsável padrão de cada etapa (cadastro); um campo `responsavel` registrado no vídeo tem prioridade. */
+  var RESP = { 1: 'dobra-caca-oportunidades', 2: 'dobra-producao-noturna', 3: 'dobra-producao-noturna', 4: 'dobra-producao-noturna', 5: 'dobra-caca-oportunidades', 6: 'dobra-producao-noturna', 7: 'dobra-producao-noturna', 8: 'humano', 9: 'dobra-monetizacao-check-diario', 10: 'dobra-monetizacao-check-diario', 11: 'dobra-monetizacao-check-diario' };
+  var TONS = ['#6b705c', '#2f4156', '#8b6f5a', '#4a5a52', '#5b6470', '#7a5c4a', '#3b4252'];
+  var LOCAL_KEY = 'abacaxy_fluxo_local';
+  var filtros = { busca: '', canal: 'todos' };
 
-  function etapaPorNumero(n) {
-    for (var i = 0; i < ETAPAS.length; i++) if (ETAPAS[i].n === n) return ETAPAS[i];
-    return null;
-  }
-
-  /* Estado SÓ em memória: { episodioId: etapaNumero }. Morre ao recarregar.
-     Nada é salvo em localStorage e nada é enviado a lugar nenhum. */
-  var overrides = {};
-
-  /* Filtros (só afetam a exibição; os contadores por coluna são calculados
-     a partir dos dados filtrados por canal/etapa — nunca digitados). */
-  var filtros = { busca: '', canal: 'todos', etapa: 'todas' };
-
-  function esc(v) { return Abacaxi.utils.escapeHtml(v); }
-  function fmtData(iso) { return iso ? Abacaxi.utils.fmtDate(iso) : 'não disponível'; }
-  function fmtDuracao(s) { return s == null ? 'não disponível' : Abacaxi.utils.fmtDuration(s); }
-  function nd(v) { return v == null || v === '' ? 'não disponível' : v; }
+  function esc(v) { return A.utils.escapeHtml(v); }
+  function fmtData(iso) { return iso ? A.utils.fmtDate(iso) : 'não disponível'; }
+  function fmtDuracao(s) { return s == null ? 'não disponível' : A.utils.fmtDuration(s); }
+  function lerLocal() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); } catch (e) { return {}; } }
+  function gravarLocal(m) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(m)); } catch (e) {} }
 
   function nomeCanal(canalId, canais, extra) {
-    if (extra && extra.canal_nomes_exibicao && extra.canal_nomes_exibicao[canalId]) {
-      return extra.canal_nomes_exibicao[canalId].nome;
-    }
+    if (extra && extra.canal_nomes_exibicao && extra.canal_nomes_exibicao[canalId]) return extra.canal_nomes_exibicao[canalId].nome;
     var lista = (canais && canais.canais) || [];
     for (var i = 0; i < lista.length; i++) if (lista[i].id === canalId) return lista[i].nome;
     return canalId;
   }
-
-  function plataformaCanal(canalId, canais) {
-    var lista = (canais && canais.canais) || [];
-    for (var i = 0; i < lista.length; i++) if (lista[i].id === canalId) return lista[i].plataforma || 'não disponível';
-    return 'não disponível';
-  }
-
-  function extraPorEpisodio(extra, episodioId) {
-    if (!extra || !extra.kanban_extras) return null;
-    for (var i = 0; i < extra.kanban_extras.length; i++) {
-      if (extra.kanban_extras[i].episodio_id === episodioId) return extra.kanban_extras[i];
-    }
-    return null;
-  }
-
-  function etapaEfetiva(ep) {
-    return overrides[ep.id] != null ? overrides[ep.id] : ep.etapa;
-  }
-
-  function statusTexto(ep) {
-    var etapaNum = etapaEfetiva(ep);
-    var etapa = etapaPorNumero(etapaNum);
-    if (ep.travado) return 'Travado na etapa ' + ep.etapa + ' — ' + (ep.etapa_label || '');
-    return (etapa && etapa.label) || ep.etapa_label || 'não disponível';
-  }
-
-  /* ------------------------------------------------------------------ card */
+  function extraPorEpisodio(extra, id) { var l = (extra && extra.kanban_extras) || []; for (var i = 0; i < l.length; i++) if (l[i].episodio_id === id) return l[i]; return null; }
   var CURTO = { dobra: 'Dobra', 'explicando-financas': 'Explicando', 'goat-gta6': 'GOAT', 'infantil-cristao': 'Kids' };
 
-  function achaEp(id, eps) { for (var j = 0; j < eps.length; j++) if (eps[j].id === id) return eps[j]; return null; }
+  function agente(id) {
+    if (id === 'humano') return { id: 'humano', nome: 'Você (revisão)', curto: 'Você', humano: true };
+    var l = (A.data.agentes && A.data.agentes.agentes) || [];
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return { id: id, nome: l[i].nome, curto: l[i].nome.split(' ').filter(function (w) { return w.length > 2; }).slice(0, 2).join(' ') };
+    return { id: id, nome: id, curto: id };
+  }
+  function responsavel(ep) { var reg = !!ep.responsavel; return { ag: agente(ep.responsavel || RESP[ep.etapa] || 'humano'), registrado: reg }; }
+  function avatar(ag) {
+    if (ag.humano) return '<span class="kav hum" title="' + esc(ag.nome) + '">Eu</span>';
+    var h = 0; for (var i = 0; i < ag.id.length; i++) h = (h * 31 + ag.id.charCodeAt(i)) >>> 0;
+    var ini = ag.nome.split(' ').filter(function (w) { return w.length > 2; }).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase();
+    return '<span class="kav" style="background:' + TONS[h % TONS.length] + '" title="' + esc(ag.nome) + '">' + esc(ini) + '</span>';
+  }
+  function colunaDe(etapa) { for (var i = 0; i < COLS.length; i++) if (COLS[i].etapas.indexOf(etapa) >= 0) return COLS[i]; return COLS[0]; }
 
-  /* Cartão enxuto: o que importa de relance. O resto abre no painel de detalhe. */
-  function cardHTML(ep, canais, extra) {
-    var etapaNum = etapaEfetiva(ep);
-    var etapa = etapaPorNumero(etapaNum) || { n: etapaNum, label: ep.etapa_label || '', badge: 'badge-neutral' };
-    var ex = extraPorEpisodio(extra, ep.id);
-    var titulo = ep.numero != null ? ep.titulo : ep.titulo;
-    var estado = ep.travado ? 'danger' : (ex && ex.refazendo ? 'warn' : (etapaNum === 11 ? 'ok' : ''));
-    return '<article class="kcard ' + estado + '" draggable="true" data-episodio-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(titulo) + '">' +
-      '<div class="kc-top"><span class="kc-canal">' + esc(CURTO[ep.canal_id] || ep.canal_id) + '</span>' +
-      (ep.numero != null ? '<span class="kc-ep">Ep ' + ep.numero + '</span>' : '') +
-      (ep.travado ? '<span class="kc-flag">Travado</span>' : '') + '</div>' +
-      '<h4>' + esc(titulo) + '</h4>' +
-      '<div class="kc-foot"><span>' + (ep.data_prevista ? esc(fmtData(ep.data_prevista).slice(0, 5)) : '—') + '</span>' +
-      (ep.duracao_segundos ? '<span>' + esc(fmtDuracao(ep.duracao_segundos)) + '</span>' : '') +
-      '<span class="kc-ag" title="Responsável: Muse — coordenador de produção"><img src="assets/img/baxi-head.png" alt=""></span></div></article>';
+  function cardHTML(ep) {
+    var r = responsavel(ep), col = colunaDe(ep.etapa), rev = ep.revisao;
+    var acoes = '';
+    if (col.id === 'revisao') acoes = '<div class="kc-actions"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>';
+    var linha = '';
+    if (col.id === 'aprovados') linha = '<div class="kc-note ok">' + (rev && rev.status === 'aprovado' ? 'Aprovado · na fila de publicação' : 'Na fila · aprovação anterior ao fluxo (sem registro)') + '</div>';
+    if (col.id === 'agendados' && ep.agendado_para) linha = '<div class="kc-note">Agendado para ' + esc(A.utils.fmtDateTime(ep.agendado_para)) + '</div>';
+    if (col.id === 'publicados' && ep.url_publica) linha = '<div class="kc-note ok">Publicado ' + esc(fmtData(ep.data_publicacao).slice(0, 5)) + '</div>';
+    if (rev && rev.status === 'ajuste' && ep.etapa < 8) linha = '<div class="kc-note warn" title="' + esc(rev.nota) + '">Ajuste pedido: ' + esc(rev.nota) + '</div>';
+    if (col.id === 'arte') linha = '<div class="kc-note">' + esc(LABEL[ep.etapa]) + '</div>' + linha;
+    return '<article class="kcard' + (ep.travado ? ' danger' : '') + '" draggable="true" data-episodio-id="' + esc(ep.id) + '" tabindex="0">' +
+      '<div class="kc-top"><span class="kc-canal">' + esc(CURTO[ep.canal_id] || ep.canal_id) + '</span>' + (ep.numero != null ? '<span class="kc-ep">Ep ' + ep.numero + '</span>' : '') + (ep.travado ? '<span class="kc-flag">Travado</span>' : '') + '</div>' +
+      '<h4>' + esc(ep.titulo) + '</h4>' + linha +
+      '<div class="kc-foot">' + avatar(r.ag) + '<span class="kc-who">' + esc(r.ag.curto) + (r.registrado ? '' : '') + '</span><span class="kc-date">' + (ep.data_prevista ? esc(fmtData(ep.data_prevista).slice(0, 5)) : '') + '</span></div>' + acoes + '</article>';
   }
 
-  /* Painel de detalhe (dialog): aqui ficam os campos longos. */
+  function passa(ep) {
+    if (filtros.canal !== 'todos' && ep.canal_id !== filtros.canal) return false;
+    if (filtros.busca && ((ep.titulo || '') + ' ' + (ep.autor || '') + ' Ep' + ep.numero).toLowerCase().indexOf(filtros.busca.toLowerCase()) < 0) return false;
+    return true;
+  }
+
+  function kanbanHTML(eps) {
+    var fase = null;
+    return '<div class="kanban trello">' + COLS.map(function (c) {
+      var cards = eps.filter(function (e) { return passa(e) && c.etapas.indexOf(e.etapa) >= 0; });
+      var f = FASES[c.fase], novaFase = fase !== c.fase; fase = c.fase;
+      return '<section class="kanban-column k-' + c.id + (cards.length ? '' : ' vazia') + (novaFase ? ' fase-ini' : '') + '" data-drop="' + c.drop + '" style="--fase:' + f.cor + '">' +
+        '<div class="kphase">' + (novaFase ? esc(f.nome) : '&nbsp;') + '</div>' +
+        '<h3>' + esc(c.nome) + ' <span class="count">' + cards.length + '</span></h3>' +
+        (cards.length ? cards.map(cardHTML).join('') : '<div class="kempty">' + (c.id === 'revisao' ? 'Nada para revisar' : '—') + '</div>') + '</section>';
+    }).join('') + '</div>';
+  }
+
+  function resumoHTML(eps) {
+    var n = function (f) { return eps.filter(f).length; };
+    var stat = function (v, l, c) { return '<div class="stat ' + (c || '') + '"><b class="num">' + v + '</b><span>' + l + '</span></div>'; };
+    return '<div class="statbar">' + stat(n(function (e) { return e.etapa <= 7; }), 'em produção') + stat(n(function (e) { return e.etapa === 8; }), 'aguardando sua revisão', 'warn') +
+      stat(n(function (e) { return e.etapa === 9; }), 'aprovados na fila') + stat(n(function (e) { return e.etapa === 10; }), 'agendados') + stat(n(function (e) { return e.etapa === 11; }), 'publicados', 'ok') + stat(n(function (e) { return e.travado; }), 'travados', 'danger') + '</div>';
+  }
+
   function detalheHTML(ep, canais, extra) {
-    var ex = extraPorEpisodio(extra, ep.id);
-    var etapa = etapaPorNumero(etapaEfetiva(ep)) || { n: ep.etapa, label: ep.etapa_label, badge: 'badge-neutral' };
+    var ex = extraPorEpisodio(extra, ep.id), r = responsavel(ep), rev = ep.revisao;
     var linha = function (k, v) { return '<div class="dl-row"><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>'; };
     var h = '<div class="dlg-head"><div><span class="kc-canal">' + esc(nomeCanal(ep.canal_id, canais, extra)) + '</span><h3>' + esc((ep.numero != null ? 'Ep' + ep.numero + ' — ' : '') + ep.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div><dl class="dl">';
-    h += linha('Etapa', '<span class="badge ' + etapa.badge + '">' + etapa.n + ' · ' + esc(etapa.label) + '</span>' + (ep.travado ? ' <span class="badge badge-danger">Travado</span>' : ''));
-    h += linha('Plataforma', esc(plataformaCanal(ep.canal_id, canais)));
-    h += linha('Responsável', 'Muse — coordenador de produção');
+    h += linha('Etapa', '<span class="badge badge-neutral">' + ep.etapa + ' · ' + esc(LABEL[ep.etapa]) + '</span>' + (ep.travado ? ' <span class="badge badge-danger">Travado</span>' : ''));
+    h += linha('Responsável', avatar(r.ag) + ' ' + esc(r.ag.nome) + '<br><span class="caption">' + (r.registrado ? 'registrado pelo agente' : 'responsável padrão desta etapa') + '</span>');
+    h += linha('Revisão', rev ? esc(rev.status === 'aprovado' ? 'Aprovado' : 'Ajuste pedido') + ' por ' + esc(rev.por) + ' · ' + esc(A.utils.fmtDateTime(rev.em)) + (rev.nota ? '<br>' + esc(rev.nota) : '') : (ep.etapa >= 9 ? 'sem registro (anterior ao fluxo)' : 'ainda não revisado'));
     h += linha('Prazo', esc(fmtData(ep.data_prevista)));
     h += linha('Duração', esc(fmtDuracao(ep.duracao_segundos)));
     if (ep.autor) h += linha('Livro / autor', esc(ep.autor));
     if (ex && ex.arquivo_workspace) h += linha('Arquivo', '<span class="caption" style="word-break:break-all">' + esc(ex.arquivo_workspace) + '</span>');
-    if (ex && ex.status_detalhe) h += linha('Status', esc(ex.status_detalhe));
     if (ep.travado && ep.travado_motivo) h += linha('Motivo do bloqueio', esc(ep.travado_motivo));
     if (ep.afiliado && ep.afiliado.url) h += linha('Afiliado', '<a href="' + esc(ep.afiliado.url) + '" target="_blank" rel="noopener">' + esc(ep.afiliado.plataforma || 'Shopee') + '</a>');
     if (ep.url_publica) h += linha('Publicado', '<a href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">Abrir no YouTube</a>');
@@ -142,38 +114,11 @@
     return h + '</dl>';
   }
 
-  /* ------------------------------------------------------------------ kanban */
-  function episodioPassaFiltros(ep) {
-    if (filtros.canal !== 'todos' && ep.canal_id !== filtros.canal) return false;
-    if (filtros.etapa !== 'todas' && etapaEfetiva(ep) !== Number(filtros.etapa)) return false;
-    if (filtros.busca) {
-      var alvo = ((ep.titulo || '') + ' ' + (ep.autor || '') + ' Ep' + ep.numero).toLowerCase();
-      if (alvo.indexOf(filtros.busca.toLowerCase()) === -1) return false;
-    }
-    return true;
-  }
-
-  function kanbanHTML(eps, canais, extra) {
-    var colunas = ETAPAS.map(function (etapa) {
-      var cards = eps.filter(function (ep) {
-        return episodioPassaFiltros(ep) && etapaEfetiva(ep) === etapa.n;
-      });
-      var corpo = cards.length
-        ? cards.map(function (ep) { return cardHTML(ep, canais, extra); }).join('')
-        : '<div class="kempty">—</div>';
-      return '<section class="kanban-column' + (cards.length ? '' : ' vazia') + '" data-etapa="' + etapa.n + '" aria-label="Etapa ' + etapa.n + ' — ' + esc(etapa.label) + '">' +
-        '<h3><span class="badge ' + etapa.badge + '">' + etapa.n + '</span> ' + esc(etapa.label) +
-        ' <span class="count">' + cards.length + '</span></h3>' + corpo + '</section>';
-    }).join('');
-    return '<div class="kanban">' + colunas + '</div>';
-  }
-
-  function resumoHTML(eps) {
-    var n = function (f) { return eps.filter(f).length; };
-    var stat = function (v, l, c) { return '<div class="stat ' + (c || '') + '"><b class="num">' + v + '</b><span>' + l + '</span></div>'; };
-    return '<div class="statbar">' + stat(eps.length, 'vídeos') + stat(n(function (e) { return etapaEfetiva(e) === 11; }), 'publicados', 'ok') +
-      stat(n(function (e) { return etapaEfetiva(e) === 9; }), 'prontos p/ upload') + stat(n(function (e) { return etapaEfetiva(e) >= 5 && etapaEfetiva(e) < 9; }), 'em produção') +
-      stat(n(function (e) { return e.travado; }), 'travados', 'danger') + '</div>';
+  /* Mesmas regras do banco, checadas antes de chamar (o banco decide de verdade). */
+  function validar(ep, para) {
+    if (para === 9 && ep.etapa !== 8) return 'Só vídeos em Revisão humana podem ser aprovados.';
+    if ((para === 10 || para === 11) && ep.etapa < 9) return 'Publicar ou agendar exige aprovação humana antes.';
+    return null;
   }
 
   /* ------------------------------------------------------------------ biblioteca */
@@ -214,10 +159,10 @@
         '<span class="badge badge-neutral">' + esc(item.formato || '') + '</span></div>' +
         '<p>' + esc(canalNome) + ' · ' + esc(item.plataforma) + ' · ' + esc(data) + '</p>' +
         '<p>Duração: ' + esc(item.duracao || 'não disponível') + '</p>' +
-        metricaLinha('Views', item.views == null ? null : Abacaxi.utils.fmtInt(item.views)) +
-        metricaLinha('Curtidas', item.likes == null ? null : Abacaxi.utils.fmtInt(item.likes)) +
-        metricaLinha('Comentários', item.comentarios == null ? null : Abacaxi.utils.fmtInt(item.comentarios)) +
-        '<p>Receita: <strong>' + Abacaxi.utils.fmtBRL(item.receita_brl == null ? 0 : item.receita_brl) + '</strong></p>' +
+        metricaLinha('Views', item.views == null ? null : A.utils.fmtInt(item.views)) +
+        metricaLinha('Curtidas', item.likes == null ? null : A.utils.fmtInt(item.likes)) +
+        metricaLinha('Comentários', item.comentarios == null ? null : A.utils.fmtInt(item.comentarios)) +
+        '<p>Receita: <strong>' + A.utils.fmtBRL(item.receita_brl == null ? 0 : item.receita_brl) + '</strong></p>' +
         (item.desempenho ? '<p>Desempenho: ' + esc(item.desempenho) + '</p>' : '') +
         (item.views_nota ? '<p class="caption">' + esc(item.views_nota) + '</p>' : '') +
         '<p><a class="btn btn-secondary btn-sm" href="' + esc(item.url_original) + '" target="_blank" rel="noopener">Abrir na plataforma original</a></p>' +
@@ -232,120 +177,87 @@
 
   /* ------------------------------------------------------------------ render */
   function render(params, mount) {
-    var eps = (Abacaxi.data.episodios && Abacaxi.data.episodios.episodios) || [];
-    var canais = Abacaxi.data.canais || null;
-    var extra = Abacaxi.data['producao-extra'] || null;
-    var bloqueadorDobra = null;
-    if (canais && canais.canais) {
-      for (var i = 0; i < canais.canais.length; i++) {
-        if (canais.canais[i].id === 'dobra' && canais.canais[i].bloqueadores && canais.canais[i].bloqueadores.length) {
-          bloqueadorDobra = canais.canais[i].bloqueadores[0];
-        }
-      }
-    }
+    var eps = (A.data.episodios && A.data.episodios.episodios) || [];
+    var canais = A.data.canais || null, extra = A.data['producao-extra'] || null;
+    var online = A.temBackend && A.temBackend();
+    var local = online ? {} : lerLocal();
+    Object.keys(local).forEach(function (id) { eps.forEach(function (e) { if (e.id === id) { e._orig = e._orig || { etapa: e.etapa, etapa_label: e.etapa_label, revisao: e.revisao }; Object.assign(e, local[id]); } }); });
 
-    var travadoN = eps.filter(function (e) { return e.travado; }).length;
     mount.innerHTML =
       '<div class="page-bar"><div><h1 class="page-title">Produção</h1></div>' +
       '<div class="bar-filters"><input class="input" id="producao-busca" type="search" placeholder="Buscar vídeo…" value="' + esc(filtros.busca) + '" aria-label="Buscar">' +
       '<select class="select" id="producao-canal" aria-label="Canal"><option value="todos">Todos os canais</option>' +
-      ['dobra', 'explicando-financas', 'goat-gta6', 'infantil-cristao'].map(function (c) { return '<option value="' + c + '"' + (filtros.canal === c ? ' selected' : '') + '>' + esc(nomeCanal(c, canais, extra)) + '</option>'; }).join('') + '</select>' +
-      '<select class="select" id="producao-etapa" aria-label="Etapa"><option value="todas">Todas as etapas</option>' +
-      ETAPAS.map(function (e) { return '<option value="' + e.n + '"' + (String(filtros.etapa) === String(e.n) ? ' selected' : '') + '>' + e.n + ' · ' + esc(e.label) + '</option>'; }).join('') + '</select>' +
-      '<button class="btn btn-ghost btn-sm" type="button" id="producao-repor" hidden>Desfazer movimentos</button></div></div>' +
+      ['dobra', 'explicando-financas', 'goat-gta6', 'infantil-cristao'].map(function (c) { return '<option value="' + c + '"' + (filtros.canal === c ? ' selected' : '') + '>' + esc(nomeCanal(c, canais, extra)) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="flow-strip"><span style="--c:#7c3aed">Agentes produzem</span><i></i><span style="--c:#f5b83d">Você revisa</span><i></i><span style="--c:#a3e635">Aprovado</span><i></i><span style="--c:#a3e635">Agente publica sozinho</span></div>' +
+      (!online ? '<div class="local-note" id="producao-local"' + (Object.keys(local).length ? '' : ' hidden') + '>Modo local: aprovações e movimentos ficam salvos só neste navegador até o backend ser publicado. <button type="button" class="btn btn-ghost btn-sm" id="producao-desfazer">Desfazer tudo</button></div>' : '') +
       '<div id="producao-resumo">' + resumoHTML(eps) + '</div>' +
-      '<div id="producao-kanban">' + kanbanHTML(eps, canais, extra) + '</div>' +
-      '<div class="section"><h2 class="section-title">Publicados</h2>' +
-      '<div id="producao-biblioteca">' + bibliotecaHTML(extra) + '</div></div>' +
-      '<dialog id="producao-dialog" class="dlg"></dialog>';
+      '<div id="producao-kanban">' + kanbanHTML(eps) + '</div>' +
+      '<div class="section"><h2 class="section-title">Publicados</h2><div id="producao-biblioteca">' + bibliotecaHTML(extra) + '</div></div>' +
+      '<dialog id="producao-dialog" class="dlg"></dialog><div class="toast" id="producao-toast" hidden></div>';
 
-    /* --- interações: filtros --- */
-    var busca = mount.querySelector('#producao-busca');
-    var canalSel = mount.querySelector('#producao-canal');
-    var etapaSel = mount.querySelector('#producao-etapa');
-    function redesenharKanban() {
-      var k = mount.querySelector('#producao-kanban');
-      var r = mount.querySelector('#producao-resumo');
-      if (k) k.innerHTML = kanbanHTML(eps, canais, extra);
-      if (r) r.innerHTML = resumoHTML(eps);
-      ligarDragDrop();
+    var dlg = mount.querySelector('#producao-dialog');
+    function achar(id) { for (var i = 0; i < eps.length; i++) if (eps[i].id === id) return eps[i]; return null; }
+    function toast(t, erro) { var el = mount.querySelector('#producao-toast'); el.textContent = t; el.className = 'toast' + (erro ? ' erro' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3200); }
+    function redesenhar() { mount.querySelector('#producao-kanban').innerHTML = kanbanHTML(eps); mount.querySelector('#producao-resumo').innerHTML = resumoHTML(eps); var ln = mount.querySelector('#producao-local'); if (ln) ln.hidden = !Object.keys(lerLocal()).length; }
+
+    function aplicar(ep, para, nota) {
+      var erro = validar(ep, para); if (erro) { toast(erro, true); return; }
+      if (ep.etapa === 8 && para < 8 && !nota) { abrirRevisao(ep, 'ajuste'); return; }
+      var acao = para === 9 ? 'aprovar' : (ep.etapa === 8 && para < 8 ? 'ajuste' : 'mover');
+      if (online) {
+        A.api('/api/acao', { acao: acao, video_id: ep.id, etapa: para, nota: nota || null }).then(function (r) { Object.assign(ep, r.video); redesenhar(); toast(acao === 'aprovar' ? 'Aprovado — vai para a fila de publicação.' : acao === 'ajuste' ? 'Ajuste enviado ao agente.' : 'Movido para ' + LABEL[para] + '.'); })
+          .catch(function (e) { toast(e.message, true); });
+        return;
+      }
+      var m = lerLocal(), agora = new Date().toISOString();
+      var mud = { etapa: para, etapa_label: LABEL[para] };
+      if (acao === 'aprovar') mud.revisao = { status: 'aprovado', por: 'Você (local)', em: agora, nota: nota || null };
+      if (acao === 'ajuste') mud.revisao = { status: 'ajuste', por: 'Você (local)', em: agora, nota: nota };
+      m[ep.id] = Object.assign(m[ep.id] || {}, mud); gravarLocal(m); Object.assign(ep, mud); redesenhar();
+      toast((acao === 'aprovar' ? 'Aprovado' : acao === 'ajuste' ? 'Ajuste registrado' : 'Movido') + ' (modo local).');
     }
-    if (busca) busca.addEventListener('input', function () { filtros.busca = busca.value; redesenharKanban(); });
-    if (canalSel) canalSel.addEventListener('change', function () { filtros.canal = canalSel.value; redesenharKanban(); });
-    if (etapaSel) etapaSel.addEventListener('change', function () { filtros.etapa = etapaSel.value; redesenharKanban(); });
 
-    var repor = mount.querySelector('#producao-repor');
-    if (repor) repor.addEventListener('click', function () {
-      overrides = {};
-      repor.hidden = true;
-      redesenharKanban();
+    function abrirRevisao(ep, modo) {
+      var aj = modo === 'ajuste';
+      dlg.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">Revisão humana</span><h3>' + esc(ep.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
+        '<p class="secondary">' + (aj ? 'Explique o que o agente precisa corrigir. O vídeo volta para Montagem com sua nota.' : 'Ao aprovar, o vídeo entra na fila e o agente de publicação posta sozinho.') + '</p>' +
+        '<textarea class="input" id="rev-nota" rows="3" placeholder="' + (aj ? 'Ex.: áudio cortado aos 12:40; trocar a thumbnail' : 'Comentário opcional') + '" style="width:100%;margin-top:12px"></textarea>' +
+        '<div class="kc-actions" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-ghost" data-fechar type="button">Cancelar</button><button class="btn ' + (aj ? 'btn-secondary' : 'btn-primary') + '" id="rev-ok" type="button">' + (aj ? 'Pedir ajuste' : 'Aprovar vídeo') + '</button></div>';
+      dlg.showModal();
+      dlg.querySelectorAll('[data-fechar]').forEach(function (b) { b.onclick = function () { dlg.close(); }; });
+      dlg.querySelector('#rev-ok').onclick = function () {
+        var nota = dlg.querySelector('#rev-nota').value.trim();
+        if (aj && !nota) { dlg.querySelector('#rev-nota').focus(); dlg.querySelector('#rev-nota').placeholder = 'A nota é obrigatória para pedir ajuste'; return; }
+        dlg.close(); aplicar(ep, aj ? 7 : 9, nota || null);
+      };
+    }
+
+    mount.querySelector('#producao-busca').addEventListener('input', function (e) { filtros.busca = e.target.value; redesenhar(); });
+    mount.querySelector('#producao-canal').addEventListener('change', function (e) { filtros.canal = e.target.value; redesenhar(); });
+    var desf = mount.querySelector('#producao-desfazer');
+    if (desf) desf.addEventListener('click', function () { eps.forEach(function (e) { if (e._orig) { Object.assign(e, e._orig); e.revisao = e._orig.revisao; delete e._orig; } }); gravarLocal({}); redesenhar(); });
+
+    var kb = mount.querySelector('#producao-kanban'), arrastado = null;
+    kb.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-aprovar],[data-ajuste]');
+      if (b) { e.stopPropagation(); var ep0 = achar(b.getAttribute('data-aprovar') || b.getAttribute('data-ajuste')); if (ep0) abrirRevisao(ep0, b.hasAttribute('data-aprovar') ? 'aprovar' : 'ajuste'); return; }
+      var card = e.target.closest('.kcard'); if (!card) return;
+      var ep = achar(card.getAttribute('data-episodio-id')); if (!ep) return;
+      dlg.innerHTML = detalheHTML(ep, canais, extra); dlg.showModal();
+      dlg.querySelector('[data-fechar]').onclick = function () { dlg.close(); };
     });
-
-    /* --- drag-and-drop HTML5 (só memória) --- */
-    var arrastadoId = null;
-    function ligarDragDrop() {
-      var cards = mount.querySelectorAll('.kanban-card');
-      for (var i = 0; i < cards.length; i++) {
-        (function (card) {
-          card.addEventListener('dragstart', function (e) {
-            arrastadoId = card.getAttribute('data-episodio-id');
-            e.dataTransfer.setData('text/plain', arrastadoId);
-            e.dataTransfer.effectAllowed = 'move';
-          });
-          card.addEventListener('dragend', function () { arrastadoId = null; });
-          card.addEventListener('click', function () {
-            var ep = achaEp(card.getAttribute('data-episodio-id'), eps);
-            var dlg = mount.querySelector('#producao-dialog');
-            if (!ep || !dlg) return;
-            dlg.innerHTML = detalheHTML(ep, canais, extra);
-            dlg.showModal();
-            dlg.querySelector('[data-fechar]').addEventListener('click', function () { dlg.close(); });
-            dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
-          });
-          /* Teclado: Enter no card move para a próxima etapa (acessibilidade). */
-          card.addEventListener('keydown', function (e) {
-            if (e.key !== 'Enter') return;
-            var id = card.getAttribute('data-episodio-id');
-            var ep = null;
-            for (var j = 0; j < eps.length; j++) if (eps[j].id === id) ep = eps[j];
-            if (!ep) return;
-            var atual = etapaEfetiva(ep);
-            if (atual < 11) moverCard(id, atual + 1);
-          });
-        })(cards[i]);
-      }
-      var colunas = mount.querySelectorAll('.kanban-column');
-      for (var c = 0; c < colunas.length; c++) {
-        (function (col) {
-          col.addEventListener('dragover', function (e) {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-          });
-          col.addEventListener('drop', function (e) {
-            e.preventDefault();
-            var id = e.dataTransfer.getData('text/plain') || arrastadoId;
-            var etapa = Number(col.getAttribute('data-etapa'));
-            if (id) moverCard(id, etapa);
-          });
-        })(colunas[c]);
-      }
-    }
-    function moverCard(id, etapa) {
-      var ep = null;
-      for (var j = 0; j < eps.length; j++) if (eps[j].id === id) ep = eps[j];
-      if (!ep || etapaEfetiva(ep) === etapa) return;
-      overrides[id] = etapa;
-      var rp = mount.querySelector('#producao-repor'); if (rp) rp.hidden = false;
-      redesenharKanban();
-    }
-    ligarDragDrop();
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
+    kb.addEventListener('dragstart', function (e) { var c = e.target.closest('.kcard'); if (!c) return; arrastado = c.getAttribute('data-episodio-id'); e.dataTransfer.setData('text/plain', arrastado); e.dataTransfer.effectAllowed = 'move'; });
+    kb.addEventListener('dragover', function (e) { var col = e.target.closest('.kanban-column'); if (col) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } });
+    kb.addEventListener('drop', function (e) {
+      var col = e.target.closest('.kanban-column'); if (!col) return; e.preventDefault();
+      var ep = achar(e.dataTransfer.getData('text/plain') || arrastado), para = Number(col.getAttribute('data-drop'));
+      if (!ep || colunaDe(ep.etapa) === colunaDe(para)) return;
+      if (para === 9 && ep.etapa === 8) { abrirRevisao(ep, 'aprovar'); return; }
+      if (ep.etapa === 8 && para < 8) { abrirRevisao(ep, 'ajuste'); return; }
+      aplicar(ep, para);
+    });
   }
 
-  Abacaxi.registerPage({
-    id: 'producao',
-    rota: '/producao',
-    titulo: 'Produção',
-    data: ['episodios', 'canais', 'producao-extra'],
-    render: render
-  });
+  A.registerPage({ id: 'producao', rota: '/producao', titulo: 'Produção', data: ['episodios', 'canais', 'producao-extra', 'agentes'], render: render });
 })();

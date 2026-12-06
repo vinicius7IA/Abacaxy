@@ -6,5 +6,5 @@ module.exports = (req, res) => {
   const senha = (req.body && req.body.senha) || '';
   if (!safeEqual(senha, env('ABACAXI_PASSWORD'))) return send(res, 401, { erro: 'senha_invalida' });
   const exp = Date.now() + 7 * 24 * 3600 * 1000;
-  send(res, 200, { token: sign({ exp }), expira: new Date(exp).toISOString() });
+  send(res, 200, { token: sign({ exp, nome: env('ABACAXI_USER_NAME') || 'Revisor humano' }), expira: new Date(exp).toISOString() });
 };
