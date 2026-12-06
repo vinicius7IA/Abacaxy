@@ -515,7 +515,7 @@
       }).then(function () {
         controlador = null; ocupado(false);
         bolha.classList.remove('pensando');
-        var v = bolha.querySelector('video.cx-av'); if (v) v.outerHTML = '<img class="cx-av" src="assets/img/caxy/caxy-cabeca.webp" alt="Caxy">';
+        var v = bolha.querySelector('.cx-av'); if (v && v.tagName !== 'IMG') v.outerHTML = '<img class="cx-av" src="assets/img/caxy/caxy-cabeca.webp" alt="Caxy">';
         if (erro) { bolha.classList.add('cx-erro'); acumulado = (acumulado ? acumulado + '\n\n' : '') + '⚠️ ' + erro; }
         pintar();
         estado.mensagens.push({ papel: 'agente', texto: acumulado, ferramentas: ferramentas });

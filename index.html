@@ -31,7 +31,7 @@
       <form id="login-form" autocomplete="off">
         <div class="field">
           <label for="login-senha">Senha</label>
-          <input id="login-senha" class="input" type="password" placeholder="Digite a senha" required>
+          <div class="senha-wrap"><input id="login-senha" class="input" type="password" placeholder="Digite a senha" autocomplete="current-password" required><button type="button" class="senha-olho" aria-label="Mostrar senha" onclick="var i=document.getElementById('login-senha'),v=i.type==='password';i.type=v?'text':'password';this.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');this.classList.toggle('on',v);i.focus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg></button></div>
         </div>
         <p id="login-erro" class="login-error" role="alert"></p>
         <button class="btn btn-primary" type="submit">Entrar</button>
@@ -111,6 +111,7 @@
     <nav class="bottom-nav" id="bottom-nav" aria-label="Navegação"></nav>
   </div>
 
+  <script src="assets/js/videos.js"></script>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/charts.js"></script>
   <script src="assets/js/pages/visao-geral.js"></script>

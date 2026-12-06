@@ -736,3 +736,9 @@ body[data-rota="chat"] .content { padding-bottom: 0; }
 .cx-txt ul { list-style: disc; } .cx-txt li::marker { color: var(--brand); }
 .cx-clip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 767px) { .cx-caixa textarea { font-size: 16px; } }
+.senha-wrap { position: relative; }
+.senha-wrap .input { padding-right: 48px; width: 100%; }
+.senha-olho { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 8px; background: none; color: var(--text-3); cursor: pointer; display: grid; place-items: center; }
+.senha-olho:hover, .senha-olho.on { color: var(--brand); }
+.senha-olho svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.senha-olho.on .risco { display: none; }
