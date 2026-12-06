@@ -1,0 +1,65 @@
+{
+  "snapshot": {
+    "data": "2026-12-06",
+    "fonte": "checagem diária (cron dobra-monetizacao-check-diario) + YouTube Studio + instagram-cli",
+    "youtube": {
+      "inscritos": 7,
+      "views_total": 52,
+      "horas_exibicao": 2.7,
+      "views_por_video": {
+        "ep1": 26,
+        "trailer": 5
+      },
+      "views_sem_origem_identificada": 21,
+      "nota_divergencia": "Total 52; identificados 31 (ep1 26 + trailer 5). 21 views sem origem identificada no workspace. Nunca somar 26+5 e chamar de total."
+    },
+    "instagram": {
+      "seguidores": 1,
+      "seguindo": 0,
+      "posts": 4,
+      "nota": "Conferido via instagram-cli 06/12 10:14. O quadro-producao diz '0 posts' — está desatualizado; 3 Reels motion do ep1 postados 05/12 21:33/22:19/23:10."
+    },
+    "shopee": {
+      "vendas_brl": 0,
+      "comissoes_brl": 0,
+      "links_ativos": 30
+    }
+  },
+  "canais_resumo": [
+    {
+      "id": "dobra",
+      "status": "no_ar",
+      "inscritos": 7,
+      "views_total": 52,
+      "horas_exibicao": 2.7
+    },
+    {
+      "id": "explicando-financas",
+      "status": "em_criacao"
+    },
+    {
+      "id": "goat-gta6",
+      "status": "plano_pronto"
+    },
+    {
+      "id": "infantil-cristao",
+      "status": "ep1_pronto"
+    }
+  ],
+  "producao_resumo": {
+    "total_dobra": 30,
+    "publicado": 1,
+    "prontos_para_upload": 24,
+    "travado_ep26": 1,
+    "fase_1": 4
+  },
+  "bloqueadores_ativos": [
+    "Verificação de identidade do YouTube pendente (enviada 06/12 ~09:49)",
+    "Ep26 (A Startup Enxuta) travado: áudio TTS sobrecarregado, 4 tentativas falhadas em 06/12",
+    "Limite diário de envios do YouTube atingido em 06/12 09:00 — ep2 bloqueado"
+  ],
+  "imutavel": true,
+  "nota": "Snapshot imutável do dia 06/12/2026. Nunca reescrever; corrigir um erro criando um novo snapshot com nota, ou corrigindo o dia atual antes do próximo.",
+  "fonte": "metricas.json + canais.json + episodios.json (snapshot 06/12/2026)",
+  "atualizado_em": "2026-12-06"
+}
