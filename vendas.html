@@ -4,75 +4,154 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Caxy — Instale o Caxy no seu Muse</title>
+<meta name="description" content="O kit Caxy é o método que transforma o seu Muse em um operador de canais de YouTube: roteiro, vídeo, thumb, postagem agendada e monetização, todos os dias. Menos cliques. Mais campanhas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
+  /* ============================================================
+     PÁGINA DE VENDAS — KIT CAXY
+     Identidade visual oficial ABACAXY (manual v1.0, maio 2025)
+     "O sistema operacional do gestor de tráfego."
+     Tagline: "Menos cliques. Mais campanhas."
+     Cores: verde #A3E635 · amarelo #FFD23F · preto #0B0F14
+            cinza escuro #161B22 · branco #FFFFFF · roxo #7C3AED
+     Fundo escuro é o preferencial.
+     Tipografia: Satoshi Bold / General Sans Semibold não estão
+     no Google Fonts — Inter (Google Fonts) para corpo e títulos.
+     Mascote: Caxy (caxy.png).
+     ============================================================ */
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Montserrat', Arial, sans-serif; background: #fff; color: #111; line-height: 1.6; }
-  a { color: #E93F40; }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px 60px; }
-  header { padding: 56px 0 8px; text-align: center; }
-  header .selo { display: inline-block; background: #111; color: #fff; font-size: 12px; font-weight: 800;
+  body { font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background: #0B0F14; color: #FFFFFF; line-height: 1.6; }
+  a { color: #A3E635; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ---------- Nav ---------- */
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+  nav .marca { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; letter-spacing: 0.5px; text-decoration: none; color: #fff; }
+  nav .marca img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #A3E635; }
+  nav .marca span { color: #A3E635; }
+  nav a.dash { font-size: 14px; font-weight: 700; color: #B9C0CC; text-decoration: none; }
+  nav a.dash:hover { color: #A3E635; }
+
+  /* ---------- Hero ---------- */
+  header.hero { text-align: center; padding: 40px 0 8px; }
+  header.hero img.caxy { width: 168px; height: 168px; border-radius: 50%; object-fit: cover;
+    border: 4px solid #A3E635; margin-bottom: 24px; }
+  .selo { display: inline-block; background: #A3E635; color: #0B0F14; font-size: 12px; font-weight: 800;
     letter-spacing: 2px; padding: 6px 14px; border-radius: 999px; margin-bottom: 20px; }
-  header h1 { font-size: 42px; font-weight: 900; line-height: 1.15; }
-  header h1 span { background: #E93F40; color: #fff; padding: 0 12px; border-radius: 8px; white-space: nowrap; }
-  header p.sub { font-size: 18px; color: #555; margin-top: 18px; max-width: 640px; margin-left: auto; margin-right: auto; }
-  h2 { font-size: 26px; font-weight: 900; margin: 48px 0 16px; }
-  h2 .bar { display: inline-block; width: 10px; height: 26px; background: #E93F40; border-radius: 3px; margin-right: 10px; vertical-align: -4px; }
-  p { font-size: 16px; color: #333; margin-bottom: 14px; }
-  ul { list-style: none; margin: 8px 0 20px; }
-  ul li { font-size: 16px; color: #333; margin-bottom: 12px; padding-left: 26px; position: relative; }
-  ul li::before { content: ""; position: absolute; left: 0; top: 9px; width: 10px; height: 10px; background: #E93F40; border-radius: 2px; }
-  ul li strong { color: #111; }
-  .card { border: 2px solid #111; border-radius: 16px; padding: 24px; margin: 20px 0; }
-  .card.destaque { background: #111; color: #fff; }
-  .card.destaque p, .card.destaque ul li { color: #eee; }
-  .card.destaque ul li strong { color: #fff; }
-  .card.destaque ul li::before { background: #E93F40; }
-  .card h3 { font-size: 19px; font-weight: 900; margin-bottom: 12px; }
-  .preco { font-size: 30px; font-weight: 900; margin: 8px 0 4px; }
-  .preco small { font-size: 15px; font-weight: 600; color: #888; }
-  .cta { text-align: center; margin: 44px 0 12px; }
-  .btn { display: inline-block; background: #E93F40; color: #fff; font-weight: 800; font-size: 19px;
+  header.hero h1 { font-size: 42px; font-weight: 900; line-height: 1.15; }
+  header.hero h1 span { color: #A3E635; }
+  header.hero p.sub { font-size: 18px; color: #B9C0CC; margin-top: 18px; max-width: 640px; margin-left: auto; margin-right: auto; }
+  header.hero p.tagline { color: #A3E635; font-weight: 800; font-size: 16px; margin-top: 14px; }
+  .cta { text-align: center; margin: 36px 0 12px; }
+  .btn { display: inline-block; background: #A3E635; color: #0B0F14; font-weight: 800; font-size: 19px;
     padding: 18px 38px; border-radius: 999px; text-decoration: none; }
-  .btn:hover { background: #d32f30; }
-  .codigo { font-size: 15px; color: #555; text-align: center; }
-  .codigo strong { color: #111; background: #eee; padding: 2px 10px; border-radius: 6px; }
-  .honesto { background: #f6f6f6; border-radius: 14px; padding: 22px; font-size: 14px; color: #555; margin-top: 40px; }
-  .honesto strong { color: #111; }
+  .btn:hover { background: #8fd11f; }
+  .btn.sec { background: transparent; border: 2px solid #A3E635; color: #A3E635; font-size: 16px; padding: 14px 28px; }
+  .btn.sec:hover { background: #A3E635; color: #0B0F14; }
+  .codigo { font-size: 15px; color: #B9C0CC; text-align: center; }
+  .codigo strong { color: #0B0F14; background: #FFD23F; padding: 2px 10px; border-radius: 6px; }
+
+  /* ---------- Seções ---------- */
+  h2 { font-size: 26px; font-weight: 800; margin: 52px 0 16px; }
+  h2 .bar { display: inline-block; width: 10px; height: 26px; background: #A3E635; border-radius: 3px; margin-right: 10px; vertical-align: -4px; }
+  p { font-size: 16px; color: #D6DBE3; margin-bottom: 14px; }
+  p strong { color: #fff; }
+  ul { list-style: none; margin: 8px 0 20px; }
+  ul li { font-size: 16px; color: #D6DBE3; margin-bottom: 12px; padding-left: 26px; position: relative; }
+  ul li::before { content: ""; position: absolute; left: 0; top: 9px; width: 10px; height: 10px; background: #A3E635; border-radius: 2px; }
+  ul li strong { color: #fff; }
+  ul.dor li::before { background: #FFD23F; }
+
+  .card { background: #161B22; border: 1px solid #232B36; border-radius: 16px; padding: 24px; margin: 20px 0; }
+  .card h3 { font-size: 19px; font-weight: 800; margin-bottom: 12px; }
+  .card.roxo { border-color: #7C3AED; }
+  .card.roxo h3 { color: #B79CFF; }
+  .card.amarelo { border-color: #FFD23F; }
+  .card.amarelo h3 { color: #FFD23F; }
+  .preco { font-size: 30px; font-weight: 900; margin: 8px 0 4px; color: #FFD23F; }
+  .preco small { font-size: 15px; font-weight: 600; color: #B9C0CC; }
+
+  .prova { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  .prova .item { background: #161B22; border: 1px solid #232B36; border-radius: 14px; padding: 18px; }
+  .prova .item h4 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+  .prova .item p { font-size: 14px; color: #B9C0CC; margin-bottom: 0; }
+
+  .faq details { background: #161B22; border: 1px solid #232B36; border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; }
+  .faq summary { font-weight: 800; font-size: 16px; cursor: pointer; color: #fff; }
+  .faq details p { margin: 12px 0 0; font-size: 15px; }
+
+  .honesto { background: #161B22; border: 1px solid #FFD23F; border-radius: 14px; padding: 22px; font-size: 14px; color: #B9C0CC; margin-top: 40px; }
+  .honesto strong { color: #FFD23F; }
   .voltar { display: block; text-align: center; margin-top: 36px; font-size: 14px; font-weight: 700; }
-  footer { text-align: center; margin-top: 40px; font-size: 12px; color: #999; }
-  @media (max-width: 720px) { header h1 { font-size: 30px; } }
+  footer { text-align: center; margin-top: 40px; font-size: 12px; color: #7A8494; }
+  @media (max-width: 720px) {
+    header.hero h1 { font-size: 30px; }
+    .prova { grid-template-columns: 1fr; }
+    header.hero img.caxy { width: 132px; height: 132px; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <header>
-    <span class="selo">KIT CAXY</span>
-    <h1>Instale o Caxy no seu Muse e tenha uma <span>máquina de canais</span> de YouTube monetizando</h1>
+  <nav>
+    <a class="marca" href="index.html"><img src="caxy.png" alt="Caxy, o mascote da Abacaxy">Abacaxy<span>.</span></a>
+    <a class="dash" href="index.html">← Dashboard do Caxy</a>
+  </nav>
+
+  <!-- ============ HERO ============ -->
+  <header class="hero">
+    <img class="caxy" src="caxy.png" alt="Caxy, o mascote da Abacaxy — abacaxi 3D de moletom preto, headset e óculos">
+    <br><span class="selo">KIT CAXY</span>
+    <h1>Instale o Caxy no seu Muse e tenha uma <span>máquina de canais</span> de YouTube</h1>
     <p class="sub">O mesmo método que opera 4 canais todos os dias: roteiro, vídeo, thumb, postagem agendada e link de afiliado — sem você precisar gravar, editar ou aparecer.</p>
+    <p class="tagline">Menos cliques. Mais campanhas.</p>
+    <div class="cta">
+      <a class="btn" href="https://muse.ai/join" target="_blank" rel="noopener">Começar com o Muse →</a>
+      <p class="codigo" style="margin-top:16px;">Use o código de indicação <strong>7T4DYH</strong> ao entrar: <a href="https://muse.ai/join" target="_blank" rel="noopener">muse.ai/join</a></p>
+    </div>
   </header>
 
-  <div class="cta">
-    <a class="btn" href="https://muse.ai/join" target="_blank" rel="noopener">Começar com o Muse →</a>
-    <p class="codigo" style="margin-top:16px;">Use o código de indicação <strong>7T4DYH</strong> ao entrar: <a href="https://muse.ai/join" target="_blank" rel="noopener">muse.ai/join</a></p>
-  </div>
+  <!-- ============ DOR ============ -->
+  <h2><span class="bar"></span>A dor: o canal que não sai do zero</h2>
+  <p>Você sabe que o YouTube pode vender por você todos os dias. Mas, na prática, o canal não anda:</p>
+  <ul class="dor">
+    <li><strong>Gravar todo dia é impossível</strong> — a rotina engole o tempo e o canal fica parado por semanas.</li>
+    <li><strong>Editar vira um segundo trabalho</strong> — roteiro, corte, thumb, descrição, postagem… cada vídeo custa horas.</li>
+    <li><strong>Nada é automático</strong> — sem rotina, sem agendamento e sem padrão, o canal depende da sua energia do dia.</li>
+    <li><strong>Sem monetização no radar</strong> — vídeo sem link de afiliado, sem meta e sem acompanhamento é só conteúdo solto.</li>
+  </ul>
+  <p>O problema não é falta de ideia. É falta de <strong>sistema</strong> — e é isso que o kit Caxy entrega.</p>
 
+  <!-- ============ O QUE É ============ -->
   <h2><span class="bar"></span>O que é o kit Caxy</h2>
   <p>O kit Caxy é o método completo para transformar o seu Muse em um operador de canais de YouTube: ele planeja, produz, agenda e publica por você, todos os dias, seguindo regras claras de qualidade e monetização.</p>
   <p>Você não compra um robô pronto nem um canal pronto. Você recebe o método — prompts, regras, rotinas e fluxos — para aplicar no <strong>seu próprio Muse</strong> e construir a sua máquina de canais.</p>
 
+  <!-- ============ O QUE RECEBE ============ -->
   <h2><span class="bar"></span>O que você recebe</h2>
   <ul>
     <li><strong>Prompts e regras do Caxy</strong> — o passo a passo para o seu Muse produzir vídeos longos, Shorts, Reels, cards e stories todos os dias.</li>
     <li><strong>Rotinas prontas</strong> — produção noturna, postagem das 9h, agendamento nas plataformas e verificação de qualidade.</li>
-    <li><strong>Modelo de vídeo e de thumb</strong> — o padrão visual testado (apresentadores, onda sonora, thumb com destaque vermelho) para o canal ter cara de canal grande desde o primeiro vídeo.</li>
+    <li><strong>Modelo de vídeo e de thumb</strong> — o padrão visual testado (apresentadores, onda sonora, thumb com destaque) para o canal ter cara de canal grande desde o primeiro vídeo.</li>
     <li><strong>Estratégia de monetização</strong> — como usar links de afiliado em cada vídeo, o que medir (inscritos, horas de exibição, vendas) e o ritmo para bater as metas.</li>
     <li><strong>Fluxo de 4 canais</strong> — o mesmo sistema aplicado a canais de livros, finanças, cortes e conteúdo infantil.</li>
   </ul>
 
-  <div class="card destaque">
+  <!-- ============ PROVA ============ -->
+  <h2><span class="bar"></span>O método já roda todos os dias</h2>
+  <p>O kit Caxy não é teoria: é o sistema que opera os 4 canais do Vinícius, com rotina diária, metas e acompanhamento — começando do zero, com método.</p>
+  <div class="prova">
+    <div class="item"><h4>📚 Dobra da Página</h4><p>Um livro de negócios por dia, resumido em conversa. 1 episódio publicado, episódios 2 a 25 prontos.</p></div>
+    <div class="item"><h4>💰 Explicando Finanças</h4><p>Finanças e negócios explicados com desenho. Identidade pronta, episódio 1 em produção.</p></div>
+    <div class="item"><h4>🎮 GOAT Momentos GTA 6</h4><p>Cortes de streamer — só os melhores momentos e descobertas. Plano pronto.</p></div>
+    <div class="item"><h4>✝️ Infantil Cristão</h4><p>Histórias da Bíblia para crianças, em 3D cartoon. Em planejamento.</p></div>
+  </div>
+
+  <!-- ============ PARA QUEM É ============ -->
+  <div class="card roxo">
     <h3>Para quem é</h3>
     <ul>
       <li>Para quem quer um canal no YouTube mas não tem tempo de gravar e editar.</li>
@@ -81,6 +160,17 @@
     </ul>
   </div>
 
+  <!-- ============ O QUE NÃO INCLUI ============ -->
+  <div class="card amarelo">
+    <h3>O que o kit NÃO inclui</h3>
+    <ul>
+      <li><strong>Não há transferência de um Muse treinado</strong> — cada pessoa tem o próprio Muse; o kit é o método para configurar o seu.</li>
+      <li><strong>Não prometemos ganhos, inscritos ou viralização</strong> — resultado depende da constância, do nicho e do trabalho diário.</li>
+      <li><strong>Não é um canal pronto</strong> — você constrói o seu, com o sistema que usamos todos os dias.</li>
+    </ul>
+  </div>
+
+  <!-- ============ PREÇO ============ -->
   <h2><span class="bar"></span>Quanto custa</h2>
   <div class="card">
     <p class="preco">Preço a definir</p>
@@ -92,12 +182,41 @@
     <p class="codigo" style="margin-top:16px;">Link de indicação: <a href="https://muse.ai/join" target="_blank" rel="noopener">muse.ai/join</a> · Código: <strong>7T4DYH</strong></p>
   </div>
 
+  <!-- ============ FAQ ============ -->
+  <h2><span class="bar"></span>Perguntas frequentes</h2>
+  <div class="faq">
+    <details>
+      <summary>Preciso saber programar para usar o kit Caxy?</summary>
+      <p>Não. O kit é um método de prompts, regras e rotinas para o seu Muse — você segue o passo a passo e aplica no seu próprio assistente.</p>
+    </details>
+    <details>
+      <summary>O Caxy é um robô que posta sozinho no meu canal?</summary>
+      <p>Não. O Caxy é o método que organiza a produção e o agendamento dos vídeos. Você continua no comando do canal; o sistema tira de você o trabalho repetitivo de planejar, roteirizar e organizar cada publicação.</p>
+    </details>
+    <details>
+      <summary>Preciso do Muse pago para começar?</summary>
+      <p>Não. O primeiro passo é entrar no Muse — o plano gratuito já permite começar a usar o assistente e aplicar o método.</p>
+    </details>
+    <details>
+      <summary>O código 7T4DYH me dá dinheiro?</summary>
+      <p>Não. A indicação do Muse rende tokens para você e para quem indicou — não é dinheiro. O código é a porta de entrada para começar no Muse com o método Caxy.</p>
+    </details>
+    <details>
+      <summary>E se eu ainda não tiver canal nenhum?</summary>
+      <p>O kit foi feito para quem começa do zero: o método inclui a rotina de criação, o modelo de vídeo e thumb e a estratégia de monetização desde o primeiro vídeo.</p>
+    </details>
+  </div>
+
   <div class="honesto">
     <strong>Transparência, sem promessa vazia:</strong> não existe transferência de um Muse treinado — cada pessoa tem o próprio Muse, e o kit Caxy é o método para configurar o seu. Não prometemos ganhos, inscritos ou viralização: resultado depende da constância, do nicho e do trabalho diário. O que o kit entrega é o sistema completo que usamos todos os dias nos nossos canais.
   </div>
 
+  <div class="cta">
+    <a class="btn sec" href="https://muse.ai/join" target="_blank" rel="noopener">Quero começar — muse.ai/join · código 7T4DYH</a>
+  </div>
+
   <a class="voltar" href="index.html">← Voltar ao dashboard do Caxy</a>
-  <footer>Caxy — Central de canais do Vinícius · Repositório: vinicius7IA/Abacaxy</footer>
+  <footer>Caxy — Central de canais do Vinícius · Abacaxy · Menos cliques. Mais campanhas.<br>Repositório: vinicius7IA/Abacaxy</footer>
 
 </div>
 </body>
