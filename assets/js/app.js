@@ -452,6 +452,7 @@
     var nomes = (achado && achado.page.data) || ROUTE_DATA[base] || ROUTE_DATA['/visao-geral'];
     var titulo = 'Área';
 
+    DOC.body.setAttribute('data-rota', base.replace(/^\//, ''));
     mount.innerHTML = skeletonHTML();
     renderSidebar();
     fecharMenuMobile();
@@ -716,7 +717,7 @@
     if (!backend) return;
     var ciclo = function () {
       if (sincronizando || DOC.hidden) return;
-      var foco = DOC.activeElement, ocupado = (foco && /INPUT|TEXTAREA|SELECT/.test(foco.tagName)) || DOC.querySelector('dialog[open]');
+      var foco = DOC.activeElement, ocupado = (foco && /INPUT|TEXTAREA|SELECT/.test(foco.tagName)) || DOC.querySelector('dialog[open]') || DOC.querySelector('[data-sem-tempo-real]');
       fetch('/api/data?versao=1', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
         if (!v) return;
         var chave = v.versao + '|' + v.atividades;
@@ -742,6 +743,7 @@
     retryData: retryData,
     api: api,
     temBackend: function () { return !!backend; },
+    token: token,
     utils: {
       fmtInt: fmtInt, fmtBRL: fmtBRL, fmtPct: fmtPct,
       fmtDate: fmtDate, fmtDateTime: fmtDateTime,

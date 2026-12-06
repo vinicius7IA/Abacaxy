@@ -248,116 +248,341 @@
     return null; /* sem intenção conhecida — resposta honesta no render */
   }
 
-  /* ------------------------------------------------------------------ render */
+  /* ==================================================================
+     Chat com IA (estilo Muse): conversas na lateral, streaming, anexos.
+     Com backend + chave da Anthropic: o Caxy responde de verdade (api/chat.js),
+     lê os dados reais e só faz ações seguras (nunca aprova vídeo).
+     Sem isso: modo painel — respostas a partir dos dados carregados (acima).
+     ================================================================== */
+  var estado = { ia: null, conversas: [], atual: null, mensagens: [], enviando: false, anexos: [], lateral: false };
+
+  function novoId() { return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+  function nomeUsuario() {
+    try {
+      var corpo = String((Abacaxi.token && Abacaxi.token()) || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+      return corpo ? (JSON.parse(decodeURIComponent(escape(atob(corpo)))).nome || '') : '';
+    } catch (e) { return ''; }
+  }
+
+  /* Markdown leve e seguro: escapa tudo e depois aplica **negrito**, _itálico_, `código`, listas e títulos. */
+  function md(texto) {
+    var linhas = esc(texto || '').split('\n'), out = [], lista = false;
+    linhas.forEach(function (l) {
+      var item = /^\s*(?:[•\-*]|\d+\.)\s+(.*)$/.exec(l);
+      if (item) { if (!lista) { out.push('<ul>'); lista = true; } out.push('<li>' + inline(item[1]) + '</li>'); return; }
+      if (lista) { out.push('</ul>'); lista = false; }
+      var h = /^#{1,4}\s+(.*)$/.exec(l);
+      if (h) { out.push('<p class="cx-h">' + inline(h[1]) + '</p>'); return; }
+      out.push(l.trim() ? '<p>' + inline(l) + '</p>' : '');
+    });
+    if (lista) out.push('</ul>');
+    return out.join('');
+  }
+  function inline(s) {
+    return s.replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s(])_([^_]+)_(?=[\s).,!?]|$)/g, '$1<em>$2</em>');
+  }
+
+  function quando(iso) {
+    if (!iso) return '';
+    var d = new Date(iso), hoje = new Date();
+    if (d.toDateString() === hoje.toDateString()) return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  }
+
+  /* Reduz a imagem no navegador (máx. 1568 px, JPEG) para caber no limite de envio. */
+  function prepararImagem(arquivo) {
+    return new Promise(function (ok, falha) {
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(arquivo.type)) return falha(new Error('Só imagens PNG, JPG, WEBP ou GIF.'));
+      var leitor = new FileReader();
+      leitor.onerror = function () { falha(new Error('Não consegui ler a imagem.')); };
+      leitor.onload = function () {
+        var img = new Image();
+        img.onerror = function () { falha(new Error('Imagem inválida.')); };
+        img.onload = function () {
+          var max = 1568, esc2 = Math.min(1, max / Math.max(img.width, img.height));
+          var c = document.createElement('canvas'); c.width = Math.round(img.width * esc2); c.height = Math.round(img.height * esc2);
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          var url = c.toDataURL('image/jpeg', 0.85);
+          ok({ media_type: 'image/jpeg', data: url.split(',')[1], url: url, nome: arquivo.name });
+        };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
   function render(params, mount) {
+    var nome = nomeUsuario();
     mount.innerHTML =
-      '<div class="page-head"><h1 class="page-title">Chat Central</h1>' +
-      '<p>Perguntas respondidas a partir dos dados do painel — não é um chatbot de IA.</p></div>' +
-      '<div class="notice notice-warning mb-4"><strong>Este chat responde com os dados da plataforma. Para conversar de verdade e executar ações, fale com o Caxy (Muse).</strong> ' +
-      'HTML estático não conversa sozinho: um chat de IA de verdade é uma decisão futura, não prometida.</div>' +
-      '<div class="card" style="padding:0;overflow:hidden;">' +
-      '<div class="chat-wrap">' +
-      '<div class="chat-messages" data-mensagens aria-live="polite"></div>' +
-      '<div class="chat-chips" data-chips></div>' +
-      '<div class="chat-input-row">' +
-      '<input class="input" type="text" data-pergunta placeholder="Pergunte sobre inscritos, vendas, episódios, agentes…" aria-label="Pergunta ao chat" autocomplete="off">' +
-      '<button class="btn btn-primary" type="button" data-enviar>Enviar</button>' +
-      '</div></div></div>' +
-      '<p class="caption mt-3">O histórico fica só nesta sessão, no seu navegador — nada é enviado a lugar nenhum. ' + fonteData() + '</p>';
+      '<div class="cx" data-sem-tempo-real>' +
+      '<aside class="cx-lado" data-lado>' +
+        '<button class="cx-nova" type="button" data-nova><span aria-hidden="true">＋</span> Nova conversa</button>' +
+        '<p class="cx-lado-tit">Conversas</p>' +
+        '<nav class="cx-lista" data-lista aria-label="Conversas"></nav>' +
+      '</aside>' +
+      '<div class="cx-veu" data-veu></div>' +
+      '<section class="cx-main">' +
+        '<header class="cx-top">' +
+          '<button class="cx-icone cx-so-mobile" type="button" data-abrir-lado aria-label="Ver conversas">☰</button>' +
+          '<img class="cx-top-av" src="assets/img/caxy/caxy-cabeca.webp" alt="">' +
+          '<div class="cx-top-txt"><strong>Caxy</strong><span data-status>conectando…</span></div>' +
+          '<button class="cx-icone" type="button" data-nova2 aria-label="Nova conversa" title="Nova conversa">✎</button>' +
+        '</header>' +
+        '<div class="cx-msgs" data-msgs aria-live="polite"></div>' +
+        '<form class="cx-compor" data-form>' +
+          '<div class="cx-anexos" data-anexos></div>' +
+          '<div class="cx-caixa">' +
+            '<label class="cx-icone cx-clip" title="Anexar imagem" aria-label="Anexar imagem"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden data-arquivo><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></label>' +
+            '<textarea rows="1" data-texto placeholder="Pergunte ao Caxy…" aria-label="Mensagem para o Caxy"></textarea>' +
+            '<button class="cx-enviar" type="submit" data-enviar aria-label="Enviar">↑</button>' +
+          '</div>' +
+          '<p class="cx-nota" data-nota>O Caxy usa os dados reais do painel e nunca aprova vídeos — quem aprova é você.</p>' +
+        '</form>' +
+      '</section></div>';
 
-    var caixa = mount.querySelector('[data-mensagens]');
-    var chipsBox = mount.querySelector('[data-chips]');
-    var input = mount.querySelector('[data-pergunta]');
-    var btnEnviar = mount.querySelector('[data-enviar]');
+    var $ = function (s) { return mount.querySelector(s); };
+    var caixa = $('[data-msgs]'), lista = $('[data-lista]'), txt = $('[data-texto]'), form = $('[data-form]');
+    var btnEnviar = $('[data-enviar]'), status = $('[data-status]'), anexosBox = $('[data-anexos]'), raiz = $('.cx');
+    var controlador = null;
 
-    function desenharChips() {
-      chipsBox.innerHTML = '';
-      SUGESTOES.forEach(function (s) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn btn-ghost btn-sm';
-        b.textContent = s;
-        b.addEventListener('click', function () { enviar(s); });
-        chipsBox.appendChild(b);
+    function rolar() { caixa.scrollTop = caixa.scrollHeight; }
+    function alternarLado(v) { estado.lateral = v; raiz.classList.toggle('lado-aberto', v); }
+
+    function desenharStatus() {
+      if (estado.ia === true) status.innerHTML = '<i class="cx-on"></i> IA conectada · dados reais';
+      else if (estado.ia === false && Abacaxi.temBackend()) status.innerHTML = '<i class="cx-off"></i> Modo painel · IA ainda não ligada';
+      else status.innerHTML = '<i class="cx-off"></i> Modo painel (offline)';
+      $('[data-nota]').textContent = estado.ia
+        ? 'O Caxy usa os dados reais do painel e nunca aprova vídeos — quem aprova é você.'
+        : 'Modo painel: respostas montadas com os dados carregados. Para a IA responder de verdade, falta a chave da Anthropic na Vercel.';
+    }
+
+    function desenharLista() {
+      if (!estado.conversas.length) { lista.innerHTML = '<p class="cx-vazio-lista">' + (estado.ia === null ? 'Carregando…' : 'Nenhuma conversa ainda.') + '</p>'; return; }
+      lista.innerHTML = estado.conversas.map(function (c) {
+        return '<div class="cx-item' + (c.id === estado.atual ? ' ativo' : '') + '"><button type="button" data-abrir="' + esc(c.id) + '">' +
+          '<span class="cx-item-t">' + esc(c.titulo) + '</span><span class="cx-item-d">' + esc(quando(c.atualizada_em)) + '</span></button>' +
+          (estado.ia !== null && Abacaxi.temBackend() ? '<button type="button" class="cx-arq" data-arquivar="' + esc(c.id) + '" title="Arquivar" aria-label="Arquivar conversa">×</button>' : '') + '</div>';
+      }).join('');
+    }
+
+    function boasVindas() {
+      var sug = estado.ia
+        ? [['📊', 'Como está a operação hoje?'], ['🎬', 'Quais vídeos estão esperando minha revisão?'], ['💸', 'Quanto gastamos este mês?'], ['🤖', 'O que os agentes fizeram hoje?']]
+        : [['📊', 'Quantos canais temos monetizados?'], ['🎬', 'Quais vídeos estão atrasados?'], ['🛒', 'Quanto vendemos pela Shopee?'], ['🤖', 'O que os agentes estão fazendo agora?']];
+      caixa.innerHTML = '<div class="cx-hero">' +
+        '<video class="cx-hero-v" src="assets/video/caxy-parado.mp4" poster="assets/img/caxy/caxy-parado.webp" autoplay muted loop playsinline aria-hidden="true"></video>' +
+        '<h2>' + (nome ? 'Oi, ' + esc(nome.split(' ')[0]) + '!' : 'Oi!') + ' O que vamos ver hoje?</h2>' +
+        '<p>' + (estado.ia ? 'Pergunte sobre canais, produção, dinheiro ou agentes. Posso comentar em cartões, mover vídeos até a revisão e registrar lançamentos — sempre com dados reais.' : 'Respondo com os dados do painel. Experimente:') + '</p>' +
+        '<div class="cx-sugs">' + sug.map(function (s) { return '<button type="button" class="cx-sug" data-sug="' + esc(s[1]) + '"><span>' + s[0] + '</span>' + esc(s[1]) + '</button>'; }).join('') + '</div></div>';
+    }
+
+    function bolhaCaxy(html, extra) {
+      var d = document.createElement('div');
+      d.className = 'cx-msg cx-ia' + (extra ? ' ' + extra : '');
+      d.innerHTML = '<img class="cx-av" src="assets/img/caxy/caxy-cabeca.webp" alt="Caxy"><div class="cx-corpo"><div class="cx-ferr"></div><div class="cx-txt">' + html + '</div></div>';
+      caixa.appendChild(d); return d;
+    }
+    function bolhaUsuario(texto, imagens) {
+      var d = document.createElement('div');
+      d.className = 'cx-msg cx-eu';
+      d.innerHTML = '<div class="cx-corpo">' + (imagens && imagens.length ? '<div class="cx-imgs">' + imagens.map(function (i) { return '<img src="' + i.url + '" alt="">'; }).join('') + '</div>' : '') +
+        (texto ? '<div class="cx-txt">' + md(texto) + '</div>' : '') + '</div>';
+      caixa.appendChild(d); return d;
+    }
+    function chipsFerramentas(alvo, lista2) {
+      alvo.innerHTML = (lista2 || []).map(function (f) { return '<span class="cx-chip' + (f.acao ? ' acao' : '') + '">' + (f.acao ? '⚡ ' : '✓ ') + esc(f.rotulo || f.nome) + '</span>'; }).join('');
+    }
+
+    function desenharMensagens() {
+      caixa.innerHTML = '';
+      if (!estado.mensagens.length) { boasVindas(); return; }
+      estado.mensagens.forEach(function (m) {
+        if (m.papel === 'usuario') bolhaUsuario(m.texto, m.imagens);
+        else { var b = bolhaCaxy(md(m.texto)); chipsFerramentas(b.querySelector('.cx-ferr'), m.ferramentas); }
+      });
+      rolar();
+    }
+
+    function desenharAnexos() {
+      anexosBox.innerHTML = estado.anexos.map(function (a, i) {
+        return '<span class="cx-anexo"><img src="' + a.url + '" alt=""><button type="button" data-tirar="' + i + '" aria-label="Remover anexo">×</button></span>';
+      }).join('');
+      anexosBox.style.display = estado.anexos.length ? '' : 'none';
+    }
+
+    function abrir(id) {
+      estado.atual = id; estado.mensagens = []; alternarLado(false); desenharLista();
+      caixa.innerHTML = '<div class="cx-carregando">Abrindo conversa…</div>';
+      Abacaxi.api('/api/chat', { acao: 'abrir', conversa_id: id }).then(function (r) {
+        if (estado.atual !== id) return;
+        estado.mensagens = r.mensagens || []; desenharMensagens();
+      }).catch(function (e) { caixa.innerHTML = '<div class="cx-carregando">Não consegui abrir a conversa: ' + esc(e.message) + '</div>'; });
+    }
+
+    function nova() {
+      if (estado.enviando) return;
+      estado.atual = null; estado.mensagens = []; estado.anexos = [];
+      desenharAnexos(); desenharLista(); desenharMensagens(); alternarLado(false); txt.focus();
+    }
+
+    function carregarConversas() {
+      if (!Abacaxi.temBackend()) { estado.ia = false; desenharStatus(); desenharLista(); return Promise.resolve(); }
+      return Abacaxi.api('/api/chat', { acao: 'listar' }).then(function (r) {
+        estado.ia = !!r.ia; estado.conversas = r.conversas || [];
+      }).catch(function () { estado.ia = false; }).then(function () { desenharStatus(); desenharLista(); if (!estado.mensagens.length) boasVindas(); });
+    }
+
+    function ocupado(v) {
+      estado.enviando = v; raiz.classList.toggle('enviando', v);
+      btnEnviar.textContent = v ? '■' : '↑';
+      btnEnviar.setAttribute('aria-label', v ? 'Parar' : 'Enviar');
+    }
+
+    /* Modo painel: resposta local (sem IA). */
+    function responderLocal(texto) {
+      var r = responder(texto);
+      r = r == null
+        ? 'Não tenho esse dado no painel. ' + fonteData() + '\n\nAinda estou no modo painel: quando a IA for ligada, eu consigo responder qualquer pergunta sobre a operação e agir por você.'
+        : r + '\n\n_Fonte: dados do painel · ' + fonteData() + '_';
+      var pensando = bolhaCaxy('<span class="cx-digitando"><span></span><span></span><span></span></span>'); rolar();
+      setTimeout(function () {
+        pensando.querySelector('.cx-txt').innerHTML = md(r);
+        estado.mensagens.push({ papel: 'agente', texto: r }); rolar(); ocupado(false);
+      }, 400);
+    }
+
+    function enviar(textoCru) {
+      var texto = String(textoCru || '').trim();
+      if (estado.enviando) { if (controlador) controlador.abort(); return; }
+      if (!texto && !estado.anexos.length) return;
+      if (!texto) texto = 'O que você vê nesta imagem?';
+      var imagens = estado.anexos.slice(); estado.anexos = []; desenharAnexos();
+      if (!estado.mensagens.length) caixa.innerHTML = '';
+      estado.mensagens.push({ papel: 'usuario', texto: texto, imagens: imagens });
+      bolhaUsuario(texto, imagens); rolar(); ocupado(true);
+      txt.value = ''; ajustarAltura();
+
+      if (!estado.ia) return responderLocal(texto);
+
+      var novaConversa = !estado.atual;
+      if (novaConversa) estado.atual = novoId();
+      var conversa = estado.atual;
+      var bolha = bolhaCaxy('', 'pensando');
+      bolha.querySelector('.cx-av').outerHTML = '<video class="cx-av" src="assets/video/caxy-trabalhando.mp4" poster="assets/img/caxy/caxy-cabeca.webp" autoplay muted loop playsinline></video>';
+      var alvoTxt = bolha.querySelector('.cx-txt'), alvoFerr = bolha.querySelector('.cx-ferr');
+      alvoTxt.innerHTML = '<span class="cx-digitando"><span></span><span></span><span></span></span>';
+      var acumulado = '', ferramentas = [], erro = null, agendado = false;
+      function pintar() {
+        agendado = false;
+        alvoTxt.innerHTML = acumulado ? md(acumulado) + (estado.enviando ? '<span class="cx-cursor"></span>' : '') : '<span class="cx-digitando"><span></span><span></span><span></span></span>';
+        var perto = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 140; if (perto) rolar();
+      }
+      function agendar() { if (!agendado) { agendado = true; requestAnimationFrame(pintar); } }
+      function evento(ev) {
+        if (ev.t === 'texto') { acumulado += ev.d; agendar(); }
+        else if (ev.t === 'descartar') { acumulado = acumulado.slice(0, Math.max(0, acumulado.length - (ev.n || 0))); agendar(); }
+        else if (ev.t === 'ferramenta') { ferramentas.push(ev); chipsFerramentas(alvoFerr, ferramentas); rolar(); }
+        else if (ev.t === 'erro') erro = ev.msg;
+        else if (ev.t === 'fim') ferramentas = ev.ferramentas || ferramentas;
+      }
+
+      controlador = new AbortController();
+      fetch('/api/chat', {
+        method: 'POST', signal: controlador.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Abacaxi.token() },
+        body: JSON.stringify({ acao: 'enviar', conversa_id: conversa, texto: texto, imagens: imagens.map(function (i) { return { media_type: i.media_type, data: i.data }; }) })
+      }).then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) {
+          throw new Error(j.erro === 'ia_nao_configurada' ? 'A IA ainda não está ligada (falta a chave da Anthropic na Vercel).' : (j.erro || 'HTTP ' + r.status));
+        });
+        var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '';
+        function ler() {
+          return leitor.read().then(function (p) {
+            if (p.done) { if (resto.trim()) { try { evento(JSON.parse(resto)); } catch (e) {} } return; }
+            resto += dec.decode(p.value, { stream: true });
+            var partes = resto.split('\n'); resto = partes.pop();
+            partes.forEach(function (l) { if (l.trim()) { try { evento(JSON.parse(l)); } catch (e) {} } });
+            return ler();
+          });
+        }
+        return ler();
+      }).catch(function (e) {
+        erro = e.name === 'AbortError' ? null : e.message;
+        if (e.name === 'AbortError') acumulado += (acumulado ? '\n\n' : '') + '_(interrompido)_';
+      }).then(function () {
+        controlador = null; ocupado(false);
+        bolha.classList.remove('pensando');
+        var v = bolha.querySelector('video.cx-av'); if (v) v.outerHTML = '<img class="cx-av" src="assets/img/caxy/caxy-cabeca.webp" alt="Caxy">';
+        if (erro) { bolha.classList.add('cx-erro'); acumulado = (acumulado ? acumulado + '\n\n' : '') + '⚠️ ' + erro; }
+        pintar();
+        estado.mensagens.push({ papel: 'agente', texto: acumulado, ferramentas: ferramentas });
+        carregarConversas();
       });
     }
 
-    function adicionarMensagem(quem, texto) {
-      var div = document.createElement('div');
-      div.className = 'chat-msg ' + quem;
-      if (quem === 'system') {
-        var avatar = document.createElement('img');
-        avatar.className = 'chat-avatar';
-        avatar.setAttribute('data-mascote', '');
-        avatar.alt = 'Caxy';
-        avatar.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#161b22"/><text x="16" y="22" font-family="Inter,sans-serif" font-size="15" font-weight="800" fill="#a3e635" text-anchor="middle">C</text></svg>');
-        div.appendChild(avatar);
-      }
-      var bolha = document.createElement('div');
-      bolha.className = 'chat-bubble';
-      bolha.textContent = texto;
-      div.appendChild(bolha);
-      caixa.appendChild(div);
-      caixa.scrollTop = caixa.scrollHeight;
-    }
+    function ajustarAltura() { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 180) + 'px'; }
 
-    function enviar(pergunta) {
-      var texto = (pergunta || '').trim();
-      if (!texto) return;
-      sessao.push({ quem: 'user', texto: texto });
-      adicionarMensagem('user', texto);
-
-      /* Indicador de "digitando" curto (≤ 600ms): o dado é local, a busca é
-         instantânea — o atraso é só polidez visual. */
-      var digitando = document.createElement('div');
-      digitando.className = 'chat-msg system';
-      digitando.innerHTML = '<div class="chat-bubble"><span class="chat-typing"><span></span><span></span><span></span></span></div>';
-      caixa.appendChild(digitando);
-      caixa.scrollTop = caixa.scrollHeight;
-
-      var resposta = responder(texto);
-      if (resposta == null) {
-        resposta = 'Não tenho esse dado na plataforma. ' + fonteData() + '\n\n' +
-          'Perguntas que eu sei responder:\n• Quantos canais temos monetizados?\n• Quais vídeos estão atrasados?\n• Quanto vendemos pela Shopee?';
-      } else {
-        resposta += '\n\nFonte: dados do painel · ' + fonteData();
-      }
-
-      setTimeout(function () {
-        if (digitando.parentNode) digitando.parentNode.removeChild(digitando);
-        sessao.push({ quem: 'system', texto: resposta });
-        adicionarMensagem('system', resposta);
-      }, 450);
-    }
-
-    /* Reconstitui o histórico da sessão (se a rota foi reaberta). */
-    if (sessao.length === 0) {
-      var saudacao = respAjuda();
-      sessao.push({ quem: 'system', texto: saudacao });
-    }
-    sessao.forEach(function (m) { adicionarMensagem(m.quem, m.texto); });
-    desenharChips();
-
-    btnEnviar.addEventListener('click', function () {
-      enviar(input.value);
-      input.value = '';
-      input.focus();
+    /* Eventos */
+    form.addEventListener('submit', function (e) { e.preventDefault(); enviar(txt.value); });
+    txt.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!estado.enviando) enviar(txt.value); }
     });
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        enviar(input.value);
-        input.value = '';
-      }
+    txt.addEventListener('input', ajustarAltura);
+    txt.addEventListener('paste', function (e) {
+      var itens = (e.clipboardData && e.clipboardData.files) || [];
+      if (itens.length) { e.preventDefault(); adicionarArquivos(itens); }
     });
-    input.focus();
+    function adicionarArquivos(arquivos) {
+      if (!estado.ia) { alert('Anexos funcionam quando a IA estiver ligada.'); return; }
+      Array.prototype.slice.call(arquivos, 0, 3 - estado.anexos.length).forEach(function (f) {
+        prepararImagem(f).then(function (a) { if (estado.anexos.length < 3) { estado.anexos.push(a); desenharAnexos(); } })
+          .catch(function (err) { alert(err.message); });
+      });
+    }
+    $('[data-arquivo]').addEventListener('change', function (e) { adicionarArquivos(e.target.files); e.target.value = ''; });
+    raiz.addEventListener('dragover', function (e) { e.preventDefault(); });
+    raiz.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer.files.length) adicionarArquivos(e.dataTransfer.files); });
+    mount.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-sug],[data-abrir],[data-arquivar],[data-tirar],[data-nova],[data-nova2],[data-abrir-lado],[data-veu]');
+      if (!t) return;
+      if (t.hasAttribute('data-sug')) enviar(t.getAttribute('data-sug'));
+      else if (t.hasAttribute('data-abrir')) { if (!estado.enviando) abrir(t.getAttribute('data-abrir')); }
+      else if (t.hasAttribute('data-arquivar')) {
+        var id = t.getAttribute('data-arquivar');
+        if (!confirm('Arquivar esta conversa? Ela sai da lista (nada é apagado).')) return;
+        Abacaxi.api('/api/chat', { acao: 'arquivar', conversa_id: id }).then(function () { if (estado.atual === id) nova(); carregarConversas(); });
+      }
+      else if (t.hasAttribute('data-tirar')) { estado.anexos.splice(+t.getAttribute('data-tirar'), 1); desenharAnexos(); }
+      else if (t.hasAttribute('data-nova') || t.hasAttribute('data-nova2')) nova();
+      else if (t.hasAttribute('data-abrir-lado')) alternarLado(!estado.lateral);
+      else if (t.hasAttribute('data-veu')) alternarLado(false);
+    });
+
+    /* Ocupa exatamente a altura visível (abaixo do cabeçalho, acima da barra inferior no celular). */
+    function encaixar() {
+      if (!raiz.isConnected) { window.removeEventListener('resize', encaixar); return; }
+      var topo = raiz.getBoundingClientRect().top + window.scrollY;
+      var bn = document.querySelector('.bottom-nav');
+      var bh = bn && getComputedStyle(bn).display !== 'none' ? bn.offsetHeight : 0;
+      raiz.style.height = Math.max(380, window.innerHeight - topo - bh - 14) + 'px';
+    }
+    window.addEventListener('resize', encaixar); encaixar(); setTimeout(encaixar, 60);
+
+    /* Estado inicial: reabre a conversa da sessão, se houver. */
+    desenharAnexos(); desenharStatus();
+    if (estado.mensagens.length) desenharMensagens(); else boasVindas();
+    desenharLista();
+    carregarConversas().then(function () { desenharStatus(); if (!estado.mensagens.length) boasVindas(); });
+    if (window.matchMedia('(min-width: 768px)').matches) txt.focus();
   }
 
   Abacaxi.registerPage({
     id: 'chat',
     rota: '/chat',
-    titulo: 'Chat Central',
+    titulo: 'Chat com Caxy',
     data: ['metricas', 'episodios', 'metas', 'afiliados', 'agentes', 'rotinas', 'canais', 'integracoes'],
     render: render
   });

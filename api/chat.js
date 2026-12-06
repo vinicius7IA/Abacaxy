@@ -1,0 +1,239 @@
+// POST /api/chat (Bearer token de sessão) — Chat com o Caxy (IA da Anthropic) dentro do painel.
+//   {acao:'status'}                         -> {ia: true|false}  (se a chave da Anthropic está configurada)
+//   {acao:'listar'}                         -> conversas (mais recentes primeiro)
+//   {acao:'abrir', conversa_id}             -> mensagens da conversa
+//   {acao:'arquivar', conversa_id}          -> some da lista (nada é apagado)
+//   {acao:'enviar', conversa_id, texto}     -> resposta em streaming (NDJSON, uma linha JSON por evento):
+//        {t:'texto', d}  {t:'ferramenta', nome, rotulo}  {t:'descartar'}  {t:'fim', ferramentas}  {t:'erro', msg}
+// O histórico vem do banco (não do navegador). O Caxy lê os dados reais e só faz ações seguras:
+// comentar em cartão, mover vídeo entre etapas 1–8, registrar lançamento financeiro. NUNCA aprova vídeo (etapa 9 é do humano).
+const { env, verify, bearer, rpc, send } = require('./_lib');
+
+const MODELO = env('ABACAXY_CHAT_MODEL') || 'claude-opus-5-5';
+const MAX_VOLTAS = 8;
+const ds = (all, n) => (all.datasets && all.datasets[n] ? all.datasets[n].payload : null);
+
+let _cliente = null;
+function cliente() {
+  if (!_cliente) {
+    const mod = require('@anthropic-ai/sdk');
+    const Anthropic = mod.default || mod;
+    _cliente = { sdk: Anthropic, c: new Anthropic() }; // lê ANTHROPIC_API_KEY do ambiente
+  }
+  return _cliente;
+}
+
+const SISTEMA = `Você é o Caxy, o mascote e assistente do Abacaxy — a central de controle de canais dark do YouTube, Instagram e afiliados do usuário. Você conversa em português do Brasil, de forma direta, calorosa e curta, como um colega de operação.
+
+Regras que nunca quebram:
+- Só dados reais. Para qualquer número, status ou fato da operação, consulte as ferramentas antes de responder. Se o dado não existe na plataforma, diga "não disponível" — nunca estime, invente ou arredonde para parecer melhor.
+- Nada é publicado sem aprovação humana. Você NUNCA aprova vídeo (etapa 9 "Aprovado" é exclusiva do humano no quadro de Produção). Se pedirem para aprovar, explique que o próprio usuário aprova no cartão, em Produção.
+- Ações que você pode fazer, e só quando o usuário pedir claramente: comentar num cartão de vídeo, mover um vídeo entre as etapas 1 a 8, registrar um lançamento financeiro real (receita ou despesa com valor informado pelo usuário). Antes de registrar dinheiro, confirme valor, data, tipo e categoria se algo estiver ambíguo. Depois de agir, diga exatamente o que foi feito.
+- Não exponha chaves, tokens ou dados internos de configuração.
+
+Formato: respostas curtas; listas com "•" quando ajudar; valores em R$ no formato brasileiro (R$ 1.234,56); datas dd/mm/aaaa. Pode usar **negrito** com moderação. Quando a resposta vier de dados, termine com uma linha curta indicando a fonte (ex.: "Fonte: fila de produção").
+
+Etapas da produção (1–11): 1 Pauta, 2 Roteiro, 3 Capa/Thumb, 4 Descrição/SEO, 5 Áudio (TTS), 6 Vídeo, 7 Ajustes, 8 Revisão humana, 9 Aprovado (só humano), 10 Agendado, 11 Publicado.`;
+
+// ---------------------------------------------------------------- ferramentas
+const str = (v, max) => typeof v === 'string' && v.trim() && v.length <= (max || 2000);
+const FERRAMENTAS = [
+  { name: 'ver_resumo', rotulo: 'Lendo o resumo da operação',
+    description: 'Resumo da operação: canais (status e bloqueadores), último snapshot de métricas, vídeos por etapa, metas e atividades recentes. Use primeiro quando a pergunta for ampla.',
+    input_schema: { type: 'object', properties: {} }, validar: () => null,
+    run: async () => {
+      const all = await rpc('abacaxi_read', {});
+      const canais = (ds(all, 'canais') || {}).canais || [];
+      const snaps = (ds(all, 'metricas') || {}).snapshots || [];
+      const eps = (ds(all, 'episodios') || {}).episodios || [];
+      const etapas = {}; eps.forEach((e) => { const k = e.etapa + ' ' + (e.etapa_label || ''); etapas[k] = (etapas[k] || 0) + 1; });
+      return { atualizado_em: (all.datasets.meta || {}).updated_at, canais: canais.map((c) => ({ id: c.id, nome: c.nome, plataforma: c.plataforma, status: c.status_label || c.status, metricas: c.metricas || null, bloqueadores: c.bloqueadores || [], proximo_passo: c.proximo_passo || null })), ultimo_snapshot: snaps[snaps.length - 1] || null, videos_por_etapa: etapas, metas: ((ds(all, 'metas') || {}).metas || []).map((m) => ({ titulo: m.titulo, atual: m.atual, alvo: m.alvo, prazo: m.prazo })), atividades_recentes: (all.atividades || []).slice(0, 12) };
+    } },
+  { name: 'ver_dados', rotulo: 'Consultando os dados',
+    description: 'Devolve um conjunto de dados completo da plataforma: canais, episodios (fila de vídeos), metricas (snapshots diários), metas, afiliados, agentes, rotinas, integracoes.',
+    input_schema: { type: 'object', properties: { conjunto: { type: 'string', enum: ['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes'] } }, required: ['conjunto'] },
+    validar: (a) => (['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes'].includes(a.conjunto) ? null : 'conjunto inválido'),
+    run: async (a) => ds(await rpc('abacaxi_read', {}), a.conjunto) || 'não disponível' },
+  { name: 'listar_videos', rotulo: 'Olhando a fila de produção',
+    description: 'Lista os vídeos da fila de produção (resumido). Filtros opcionais: etapa (1–11), canal_id, so_travados.',
+    input_schema: { type: 'object', properties: { etapa: { type: 'integer', minimum: 1, maximum: 11 }, canal_id: { type: 'string' }, so_travados: { type: 'boolean' } } },
+    validar: (a) => (a.etapa != null && !(Number.isInteger(a.etapa) && a.etapa >= 1 && a.etapa <= 11) ? 'etapa deve ser 1–11' : null),
+    run: async (a) => (((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || [])
+      .filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.canal_id || e.canal_id === a.canal_id) && (!a.so_travados || e.travado))
+      .map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, travado: !!e.travado, travado_motivo: e.travado_motivo || null, data_prevista: e.data_prevista || null, data_publicacao: e.data_publicacao || null, url_publica: e.url_publica || null, responsavel: e.responsavel || null })) },
+  { name: 'ver_historico_video', rotulo: 'Lendo o histórico do vídeo',
+    description: 'Histórico de movimentos, aprovações e comentários de um vídeo.',
+    input_schema: { type: 'object', properties: { video_id: { type: 'string' } }, required: ['video_id'] },
+    validar: (a) => (str(a.video_id, 120) ? null : 'video_id obrigatório'),
+    run: async (a) => rpc('abacaxi_video_historico', { p_video: a.video_id }) },
+  { name: 'ver_financeiro', rotulo: 'Abrindo o financeiro',
+    description: 'Lançamentos financeiros reais (receitas e despesas em R$) e totais por mês, categoria e canal na janela pedida. Sem lançamento = sem valor.',
+    input_schema: { type: 'object', properties: { meses: { type: 'integer', minimum: 1, maximum: 36 } } },
+    validar: (a) => (a.meses != null && !(Number.isInteger(a.meses) && a.meses >= 1 && a.meses <= 36) ? 'meses deve ser 1–36' : null),
+    run: async (a) => {
+      const fin = (await rpc('abacaxi_read', {})).financeiro || [];
+      const lim = new Date(); lim.setMonth(lim.getMonth() - (a.meses || 12) + 1); const ini = lim.toISOString().slice(0, 7);
+      const mes = {}, cat = {}, canal = {}; const lista = fin.filter((f) => String(f.data).slice(0, 7) >= ini);
+      lista.forEach((f) => {
+        const k = String(f.data).slice(0, 7), s = f.tipo === 'receita' ? 1 : -1;
+        mes[k] = mes[k] || { receita: 0, despesa: 0 }; mes[k][f.tipo] += f.valor;
+        cat[f.categoria] = (cat[f.categoria] || 0) + s * f.valor; const c = f.canal_id || 'geral'; canal[c] = (canal[c] || 0) + s * f.valor;
+      });
+      return { moeda: 'BRL', total_lancamentos: lista.length, por_mes: mes, saldo_por_categoria: cat, saldo_por_canal: canal, lancamentos: lista.slice(0, 60) };
+    } },
+  { name: 'comentar_video', rotulo: 'Comentando no cartão', acao: true,
+    description: 'Escreve um comentário no cartão de um vídeo (aparece no detalhe do cartão em Produção). Use só quando o usuário pedir.',
+    input_schema: { type: 'object', properties: { video_id: { type: 'string' }, texto: { type: 'string' } }, required: ['video_id', 'texto'] },
+    validar: (a) => (!str(a.video_id, 120) ? 'video_id obrigatório' : !str(a.texto, 4000) ? 'texto obrigatório (até 4000 caracteres)' : null),
+    run: async (a, ctx) => rpc('abacaxi_video_comentar', { p_payload: { video_id: a.video_id, texto: a.texto, ator: 'Caxy (a pedido de ' + ctx.nome + ')', ator_tipo: 'agente' } }) },
+  { name: 'mover_video', rotulo: 'Movendo o cartão', acao: true,
+    description: 'Move um vídeo entre as etapas 1 e 8 (8 = mandar para Revisão humana). Nunca aprova: etapa 9 em diante é só do humano. Use só quando o usuário pedir.',
+    input_schema: { type: 'object', properties: { video_id: { type: 'string' }, etapa: { type: 'integer', minimum: 1, maximum: 8 }, nota: { type: 'string' } }, required: ['video_id', 'etapa'] },
+    validar: (a) => (!str(a.video_id, 120) ? 'video_id obrigatório' : !(Number.isInteger(a.etapa) && a.etapa >= 1 && a.etapa <= 8) ? 'etapa deve ser 1–8 (aprovar é só do humano)' : null),
+    run: async (a, ctx) => rpc('abacaxi_video_etapa', { p_payload: { video_id: a.video_id, etapa: a.etapa, nota: a.nota || null, ator: 'Caxy (a pedido de ' + ctx.nome + ')', ator_tipo: 'agente' } }) },
+  { name: 'registrar_lancamento', rotulo: 'Registrando no financeiro', acao: true,
+    description: 'Registra um lançamento financeiro REAL informado pelo usuário. valor em reais (ex.: 49.9). status: realizado (já aconteceu) ou previsto. recorrencia: nenhuma (única), mensal ou anual. Use só quando o usuário pedir.',
+    input_schema: { type: 'object', properties: {
+      tipo: { type: 'string', enum: ['receita', 'despesa'] }, valor: { type: 'number', exclusiveMinimum: 0 }, descricao: { type: 'string' },
+      data: { type: 'string', description: 'AAAA-MM-DD' }, categoria: { type: 'string' }, canal_id: { type: 'string' },
+      status: { type: 'string', enum: ['realizado', 'previsto'] }, recorrencia: { type: 'string', enum: ['nenhuma', 'mensal', 'anual'] } },
+      required: ['tipo', 'valor', 'descricao', 'data', 'categoria'] },
+    validar: (a) => (!['receita', 'despesa'].includes(a.tipo) ? 'tipo deve ser receita ou despesa'
+      : !(typeof a.valor === 'number' && a.valor > 0 && a.valor < 1e9) ? 'valor deve ser maior que zero'
+      : !str(a.descricao, 300) ? 'descrição obrigatória' : !/^\d{4}-\d{2}-\d{2}$/.test(a.data || '') ? 'data deve ser AAAA-MM-DD'
+      : !str(a.categoria, 60) ? 'categoria obrigatória' : null),
+    run: async (a, ctx) => rpc('abacaxi_fin_lancar', { p_payload: { tipo: a.tipo, valor: a.valor, descricao: a.descricao, data: a.data, categoria: a.categoria, canal_id: a.canal_id || null, status: a.status || 'realizado', recorrencia: a.recorrencia || 'nenhuma', fonte: 'chat', ator: 'Caxy (a pedido de ' + ctx.nome + ')', ator_tipo: 'agente' } }) },
+];
+const POR_NOME = Object.fromEntries(FERRAMENTAS.map((f) => [f.name, f]));
+const TOOLS_API = FERRAMENTAS.map((f, i) => ({
+  name: f.name, description: f.description, input_schema: f.input_schema, eager_input_streaming: true,
+  ...(i === FERRAMENTAS.length - 1 ? { cache_control: { type: 'ephemeral' } } : {}),
+}));
+
+// ---------------------------------------------------------------- conversa em streaming
+async function conversar(req, res, sessao, b) {
+  const conversa = String(b.conversa_id || '');
+  const texto = String(b.texto || '').trim();
+  if (!/^[a-z0-9-]{6,64}$/.test(conversa)) return send(res, 400, { erro: 'conversa_invalida' });
+  if (!texto || texto.length > 8000) return send(res, 400, { erro: 'mensagem_vazia_ou_longa' });
+
+  const anteriores = (await rpc('abacaxi_chat_mensagens', { p_conversa: conversa })) || [];
+  const imagens = (Array.isArray(b.imagens) ? b.imagens : []).slice(0, 3)
+    .filter((i) => i && ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(i.media_type) && typeof i.data === 'string' && /^[A-Za-z0-9+/=]+$/.test(i.data.slice(0, 200)));
+  if (imagens.reduce((t, i) => t + i.data.length, 0) > 4200000) return send(res, 413, { erro: 'imagens_grandes_demais' });
+  const nota = imagens.length ? '\n\n[' + imagens.length + (imagens.length > 1 ? ' imagens anexadas' : ' imagem anexada') + ']' : '';
+  await rpc('abacaxi_chat_salvar', { p_conversa: conversa, p_papel: 'usuario', p_texto: texto + nota, p_titulo: texto.slice(0, 60) });
+
+  // Histórico só com texto (o que foi dito), últimas 30 mensagens, alternando papéis.
+  const messages = [];
+  anteriores.slice(-30).forEach((m) => {
+    const role = m.papel === 'usuario' ? 'user' : 'assistant';
+    if (messages.length && messages[messages.length - 1].role === role) messages[messages.length - 1].content += '\n\n' + m.texto;
+    else messages.push({ role, content: m.texto });
+  });
+  while (messages.length && messages[0].role !== 'user') messages.shift();
+  if (messages.length && messages[messages.length - 1].role === 'user') messages[messages.length - 1].content += '\n\n' + texto;
+  else messages.push({ role: 'user', content: texto });
+  if (imagens.length) {
+    const ult = messages[messages.length - 1];
+    ult.content = [...imagens.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.media_type, data: i.data } })), { type: 'text', text: ult.content }];
+  }
+
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  const ev = (o) => res.write(JSON.stringify(o) + '\n');
+
+  const { sdk: Anthropic, c } = cliente();
+  const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const system = [
+    { type: 'text', text: SISTEMA, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: 'Hoje é ' + hoje + '. Você está conversando com ' + sessao.nome + ', dono da operação.' },
+  ];
+  const ctx = { nome: sessao.nome || 'usuário' };
+  let resposta = ''; const usadas = []; let retentativas = 0;
+
+  try {
+    for (let volta = 0; volta < MAX_VOLTAS; volta++) {
+      let textoVolta = '';
+      const stream = c.beta.messages.stream({
+        model: MODELO, max_tokens: 16000, thinking: { type: 'adaptive' },
+        betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+        system, tools: TOOLS_API, messages,
+      });
+      stream.on('text', (d) => { textoVolta += d; ev({ t: 'texto', d }); });
+      let msg;
+      try { msg = await stream.finalMessage(); retentativas = 0; }
+      catch (err) {
+        if (err instanceof Anthropic.APIError || retentativas++ >= 2) throw err;
+        if (textoVolta) ev({ t: 'descartar', n: textoVolta.length });
+        volta--; continue; // entrada de ferramenta ilegível ou conexão caiu: refaz a volta
+      }
+      if (msg.stop_reason === 'refusal') {
+        if (textoVolta) ev({ t: 'descartar', n: textoVolta.length });
+        const aviso = 'Não consigo ajudar com esse pedido.';
+        ev({ t: 'texto', d: aviso }); resposta += aviso; break;
+      }
+      resposta += textoVolta;
+      const chamadas = msg.content.filter((x) => x.type === 'tool_use');
+      if (msg.stop_reason === 'max_tokens') {
+        const aviso = '\n\n_(resposta cortada por tamanho — peça para eu continuar)_';
+        ev({ t: 'texto', d: aviso }); resposta += aviso; break;
+      }
+      if (msg.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: msg.content }); continue; }
+      if (!chamadas.length) break;
+
+      messages.push({ role: 'assistant', content: msg.content });
+      const resultados = [];
+      for (const ch of chamadas) {
+        const f = POR_NOME[ch.name];
+        const entrada = ch.input && typeof ch.input === 'object' ? ch.input : {};
+        const invalido = !f ? 'ferramenta desconhecida' : f.validar(entrada);
+        ev({ t: 'ferramenta', nome: ch.name, rotulo: f ? f.rotulo : ch.name, acao: !!(f && f.acao) });
+        if (invalido) { resultados.push({ type: 'tool_result', tool_use_id: ch.id, is_error: true, content: 'Entrada inválida: ' + invalido }); continue; }
+        try {
+          const out = await f.run(entrada, ctx);
+          usadas.push({ nome: ch.name, rotulo: f.rotulo, acao: !!f.acao });
+          resultados.push({ type: 'tool_result', tool_use_id: ch.id, content: typeof out === 'string' ? out : JSON.stringify(out).slice(0, 60000) });
+        } catch (e) {
+          resultados.push({ type: 'tool_result', tool_use_id: ch.id, is_error: true, content: String(e.message).replace(/^supabase_\d+: /, '').slice(0, 500) });
+        }
+      }
+      messages.push({ role: 'user', content: resultados });
+      if (resposta && !/\n$/.test(resposta)) { resposta += '\n\n'; ev({ t: 'texto', d: '\n\n' }); }
+    }
+    resposta = resposta.trim() || 'Não consegui montar uma resposta agora.';
+    await rpc('abacaxi_chat_salvar', { p_conversa: conversa, p_papel: 'agente', p_texto: resposta, p_ferramentas: usadas.length ? usadas : null });
+    ev({ t: 'fim', ferramentas: usadas });
+  } catch (e) {
+    const msg = e instanceof Anthropic.AuthenticationError ? 'A chave da Anthropic é inválida. Confira ANTHROPIC_API_KEY na Vercel.'
+      : e instanceof Anthropic.RateLimitError ? 'Muitas mensagens seguidas — espere alguns segundos e tente de novo.'
+      : e instanceof Anthropic.APIError && e.status === 529 ? 'A IA está sobrecarregada agora — tente de novo em instantes.'
+      : 'Não consegui responder agora (' + String(e.message || e).slice(0, 160) + ').';
+    ev({ t: 'erro', msg });
+  }
+  res.end();
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
+  const sessao = verify(bearer(req));
+  if (!sessao) return send(res, 401, { erro: 'nao_autenticado' });
+  const b = req.body || {};
+  const ia = !!env('ANTHROPIC_API_KEY');
+  try {
+    if (b.acao === 'status') return send(res, 200, { ia });
+    if (b.acao === 'listar') return send(res, 200, { ia, conversas: await rpc('abacaxi_chat_conversas', {}) });
+    if (b.acao === 'abrir') return send(res, 200, { mensagens: await rpc('abacaxi_chat_mensagens', { p_conversa: String(b.conversa_id || '') }) });
+    if (b.acao === 'arquivar') return send(res, 200, await rpc('abacaxi_chat_arquivar', { p_conversa: String(b.conversa_id || '') }));
+    if (b.acao === 'enviar') {
+      if (!ia) return send(res, 503, { erro: 'ia_nao_configurada' });
+      return await conversar(req, res, sessao, b);
+    }
+    send(res, 400, { erro: 'acao_invalida' });
+  } catch (e) {
+    if (res.headersSent) { try { res.end(); } catch (_) {} return; }
+    send(res, e.status || 500, { erro: String(e.message).replace(/^supabase_\d+: /, '') });
+  }
+};

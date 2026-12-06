@@ -637,3 +637,102 @@ dialog.tb-dlg { width: min(780px, calc(100vw - 16px)); padding: 0; border-radius
 }
 .tb-list.vazia:not(.rec) { flex-basis: 200px; }
 @media (max-width: 767px) { .tb-list.vazia:not(.rec) { flex-basis: 60vw; } }
+
+/* ---------------- Chat com Caxy (estilo Muse) */
+body[data-rota="chat"] .app-footer, body[data-rota="chat"] .topbar { display: none !important; }
+body[data-rota="chat"] .content { padding-bottom: 0; }
+.cx { position: relative; display: grid; grid-template-columns: 260px 1fr; height: calc(100dvh - 48px); min-height: 420px; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; background: rgba(11,15,20,.55); }
+.cx-lado { display: flex; flex-direction: column; gap: 6px; padding: 14px 10px; border-right: 1px solid var(--line); background: rgba(255,255,255,.015); min-height: 0; }
+.cx-nova { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(163,230,53,.35); background: rgba(163,230,53,.1); color: var(--brand); font-weight: 600; font-size: 14px; cursor: pointer; }
+.cx-nova:hover { background: rgba(163,230,53,.18); }
+.cx-lado-tit { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); padding: 12px 8px 4px; margin: 0; }
+.cx-lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.cx-vazio-lista { color: var(--text-3); font-size: 13px; padding: 6px 8px; margin: 0; }
+.cx-item { position: relative; display: flex; align-items: center; border-radius: 8px; }
+.cx-item > button:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 28px 8px 10px; background: none; border: 0; color: var(--text-2); text-align: left; cursor: pointer; border-radius: 8px; }
+.cx-item:hover > button:first-child { background: rgba(255,255,255,.04); color: var(--text); }
+.cx-item.ativo > button:first-child { background: rgba(163,230,53,.1); color: var(--text); box-shadow: inset 0 0 0 1px rgba(163,230,53,.2); }
+.cx-item-t { font-size: 13.5px; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cx-item-d { font-size: 11px; color: var(--text-3); }
+.cx-arq { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--text-3); cursor: pointer; opacity: 0; font-size: 16px; line-height: 1; }
+.cx-item:hover .cx-arq, .cx-arq:focus-visible { opacity: 1; } .cx-arq:hover { color: var(--danger); background: rgba(248,113,113,.1); }
+.cx-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cx-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.cx-top-av { width: 34px; height: 34px; border-radius: 50%; background: #000; object-fit: cover; }
+.cx-top-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.cx-top-txt strong { font-size: 15px; } .cx-top-txt span { font-size: 12px; color: var(--text-3); display: flex; align-items: center; gap: 6px; }
+.cx-on, .cx-off { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--brand); box-shadow: 0 0 8px rgba(163,230,53,.7); }
+.cx-off { background: var(--warning); box-shadow: none; }
+.cx-icone { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--text-2); cursor: pointer; font-size: 17px; flex-shrink: 0; }
+.cx-icone:hover { background: rgba(255,255,255,.06); color: var(--text); }
+.cx-so-mobile { display: none; }
+.cx-msgs { flex: 1; overflow-y: auto; padding: 24px clamp(14px, 4vw, 48px) 12px; display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth; }
+.cx-msgs > * { width: 100%; max-width: 780px; margin-left: auto; margin-right: auto; }
+.cx-carregando { color: var(--text-3); text-align: center; padding: 40px 0; }
+.cx-hero { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 0 20px; }
+.cx-hero-v { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; background: #000; box-shadow: 0 0 0 1px rgba(163,230,53,.25), 0 18px 60px -18px rgba(163,230,53,.45); }
+.cx-hero h2 { font-size: clamp(22px, 3vw, 28px); margin: 8px 0 0; letter-spacing: -.02em; }
+.cx-hero p { color: var(--text-2); max-width: 520px; margin: 0; font-size: 14.5px; }
+.cx-sugs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 620px; margin-top: 14px; }
+.cx-sug { display: flex; align-items: center; gap: 10px; text-align: left; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--glass); color: var(--text-2); font-size: 14px; cursor: pointer; transition: border-color .15s, transform .15s; }
+.cx-sug:hover { border-color: rgba(163,230,53,.45); color: var(--text); transform: translateY(-1px); }
+.cx-sug span { font-size: 18px; }
+.cx-msg { display: flex; gap: 12px; align-items: flex-start; }
+.cx-eu { justify-content: flex-end; }
+.cx-eu .cx-corpo { max-width: min(80%, 620px); background: var(--surface-2); border: 1px solid var(--line-strong); padding: 10px 14px; border-radius: 18px 18px 4px 18px; }
+.cx-ia .cx-corpo { flex: 1; min-width: 0; padding-top: 4px; }
+.cx-av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #000; flex-shrink: 0; }
+.cx-ia.pensando .cx-av { box-shadow: 0 0 0 2px rgba(163,230,53,.55); animation: cxPulso 1.6s ease-in-out infinite; }
+@keyframes cxPulso { 50% { box-shadow: 0 0 0 5px rgba(163,230,53,.12); } }
+.cx-txt { font-size: 15px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.cx-txt p { margin: 0 0 8px; } .cx-txt p:last-child { margin-bottom: 0; }
+.cx-txt ul { margin: 2px 0 10px; padding-left: 20px; } .cx-txt li { margin: 3px 0; }
+.cx-txt code { background: rgba(255,255,255,.07); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+.cx-txt strong { color: #fff; } .cx-txt em { color: var(--text-2); }
+.cx-h { font-weight: 700; margin-top: 6px !important; }
+.cx-erro .cx-txt { color: #fecaca; }
+.cx-ferr { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-ferr:not(:empty) { margin-bottom: 8px; }
+.cx-chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid var(--line-strong); color: var(--text-3); }
+.cx-chip.acao { color: var(--warning); border-color: rgba(255,210,63,.35); background: rgba(255,210,63,.08); }
+.cx-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.cx-imgs img { max-width: 200px; max-height: 160px; border-radius: 10px; object-fit: cover; }
+.cx-cursor { display: inline-block; width: 8px; height: 16px; margin-left: 2px; vertical-align: -3px; background: var(--brand); border-radius: 2px; animation: cxPisca 1s steps(2) infinite; }
+@keyframes cxPisca { 50% { opacity: 0; } }
+.cx-digitando { display: inline-flex; gap: 4px; padding: 6px 0; }
+.cx-digitando span { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); animation: cxPulo 1.2s infinite ease-in-out; }
+.cx-digitando span:nth-child(2) { animation-delay: .15s; } .cx-digitando span:nth-child(3) { animation-delay: .3s; }
+@keyframes cxPulo { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+.cx-compor { padding: 8px clamp(12px, 4vw, 48px) 12px; }
+.cx-compor > * { max-width: 780px; margin-left: auto; margin-right: auto; }
+.cx-caixa { display: flex; align-items: flex-end; gap: 6px; padding: 6px 6px 6px 8px; border-radius: 18px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: 0 10px 40px -20px rgba(0,0,0,.8); transition: border-color .15s; }
+.cx-caixa:focus-within { border-color: rgba(163,230,53,.5); }
+.cx-caixa textarea { flex: 1; resize: none; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 15px; line-height: 1.5; padding: 7px 4px; max-height: 180px; min-height: 24px; }
+.cx-caixa textarea::placeholder { color: var(--text-3); }
+.cx-clip { cursor: pointer; font-size: 16px; }
+.cx-enviar { width: 36px; height: 36px; border-radius: 12px; border: 0; background: var(--brand); color: var(--brand-ink); font-size: 18px; font-weight: 800; cursor: pointer; flex-shrink: 0; transition: transform .1s; }
+.cx-enviar:hover { transform: scale(1.05); }
+.cx.enviando .cx-enviar { background: var(--surface-3); color: var(--text); font-size: 13px; }
+.cx-anexos { display: flex; gap: 8px; margin-bottom: 8px; }
+.cx-anexo { position: relative; }
+.cx-anexo img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line-strong); }
+.cx-anexo button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: #000; color: #fff; cursor: pointer; font-size: 13px; line-height: 1; }
+.cx-nota { font-size: 11.5px; color: var(--text-3); text-align: center; margin: 8px auto 0; }
+.cx-veu { display: none; }
+@media (max-width: 767px) {
+  .cx { grid-template-columns: 1fr; border-radius: 14px; height: calc(100dvh - 150px); }
+  .cx-so-mobile { display: inline-flex; }
+  .cx-lado { position: absolute; z-index: 5; inset: 0 auto 0 0; width: min(82%, 300px); background: #0e141b; transform: translateX(-102%); transition: transform .2s ease; box-shadow: 20px 0 40px -20px #000; }
+  .cx.lado-aberto .cx-lado { transform: none; }
+  .cx.lado-aberto .cx-veu { display: block; position: absolute; inset: 0; z-index: 4; background: rgba(0,0,0,.5); }
+  .cx-arq { opacity: 1; }
+  .cx-sugs { grid-template-columns: 1fr; }
+  .cx-hero-v { width: 110px; height: 110px; }
+  .cx-msgs { padding-top: 16px; }
+  .cx-eu .cx-corpo { max-width: 88%; }
+  .cx-txt { font-size: 14.5px; }
+}
+.cx-caixa textarea, .cx-caixa textarea:focus { border: 0 !important; box-shadow: none !important; background: none !important; outline: 0 !important; border-radius: 0; }
+.cx-txt ul { list-style: disc; } .cx-txt li::marker { color: var(--brand); }
+.cx-clip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 767px) { .cx-caixa textarea { font-size: 16px; } }
