@@ -229,7 +229,7 @@
 
   /* ------------------------------------------------------------------ navegação */
   var NAV = [
-    { id: 'chat', rota: '/chat', label: 'Chat com Baxi', icon: 'chat', baxi: true, mobile: true },
+    { id: 'chat', rota: '/chat', label: 'Chat com Caxy', icon: 'chat', baxi: true, mobile: true },
     { secao: 'Operação' },
     { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
     { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true, mobile: true },
@@ -288,7 +288,7 @@
       if (item.badge === 'rotinas' && badges.rotinas > 0) {
         badgeHtml = '<span class="nav-badge"><span class="dot"></span>pendente</span>';
       }
-      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/baxi-head.png" alt="">' : (item.museLogo ? '<span class="nav-muse">M</span>' : (ICONS[item.icon] || ''));
+      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca.webp" alt="">' : (item.museLogo ? '<span class="nav-muse">M</span>' : (ICONS[item.icon] || ''));
       var out = '<a class="nav-item' + (item.baxi ? ' nav-chat' : '') + (ativo ? ' active' : '') + '" href="#' + item.rota + '"' +
         (ativo ? ' aria-current="page"' : '') + '>' +
         icone + '<span>' + escapeHtml(item.label) + '</span>' + (item.baxi ? '<span class="nav-ia">IA</span>' : '') + badgeHtml + '</a>';
@@ -304,7 +304,7 @@
     nav.innerHTML = html;
     var bn = DOC.getElementById('bottom-nav');
     if (bn) {
-      var curtos = { 'visao-geral': 'Visão', canais: 'Canais', producao: 'Produção', agentes: 'Agentes', chat: 'Baxi' };
+      var curtos = { 'visao-geral': 'Visão', canais: 'Canais', producao: 'Produção', agentes: 'Agentes', chat: 'Caxy' };
       var ordemM = ['visao-geral', 'canais', 'producao', 'agentes', 'chat'];
       bn.innerHTML = ordemM.map(function (id) { return NAV.filter(function (n) { return n.id === id; })[0]; }).map(function (item) {
         var at = path === item.rota || path.indexOf(item.rota + '/') === 0;
@@ -524,7 +524,7 @@
   function injetarMascote() {
     if (!DOC) return;
     var imgs = DOC.querySelectorAll('[data-mascote]');
-    for (var i = 0; i < imgs.length; i++) imgs[i].src = 'assets/img/baxi-head.png';
+    for (var i = 0; i < imgs.length; i++) imgs[i].src = 'assets/img/caxy/caxy-cabeca.webp';
   }
 
   /* ------------------------------------------------------------------ rodapé */

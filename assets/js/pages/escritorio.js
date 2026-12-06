@@ -48,7 +48,7 @@
       '<rect x="40" y="30" width="52" height="64" rx="16" fill="#1f2630"/>' + /* encosto da cadeira */
       '<g class="person">' +
         '<path d="M34 96 Q34 56 66 54 Q98 56 98 96 Z" fill="' + camisa + '"/>' +
-        '<circle cx="66" cy="32" r="21" fill="#fff"/><image href="assets/img/baxi-head.png" x="47" y="13" width="38" height="38" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid slice"/>' +
+        '<circle cx="66" cy="32" r="21" fill="#fff"/><image href="assets/img/caxy/caxy-cabeca.webp" x="47" y="13" width="38" height="38" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid slice"/>' +
         '<circle cx="66" cy="32" r="19.5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>' +
         '<path d="M36 82 Q30 92 42 94" stroke="' + camisa + '" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M96 82 Q102 92 90 94" stroke="' + camisa + '" stroke-width="10" stroke-linecap="round" fill="none"/>' +
         '<circle class="hand" cx="45" cy="93" r="4.2" fill="' + PELE + '"/><circle class="hand b" cx="87" cy="93" r="4.2" fill="' + PELE + '"/>' +
@@ -71,7 +71,7 @@
       '<g class="leg b"><rect x="28" y="68" width="8" height="34" rx="4" fill="' + calca + '"/><rect x="26" y="99" width="12" height="6" rx="3" fill="#ece8e1"/></g>' +
       '<g class="arm a"><rect x="8" y="40" width="8" height="28" rx="4" fill="' + camisa + '"/><circle cx="12" cy="69" r="3.6" fill="' + PELE + '"/></g>' +
       '<rect x="14" y="36" width="26" height="38" rx="11" fill="' + camisa + '"/>' +
-      '<circle cx="27" cy="19" r="17.5" fill="#fff"/><image href="assets/img/baxi-head.png" x="11" y="3" width="32" height="32" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid slice"/>' +
+      '<circle cx="27" cy="19" r="17.5" fill="#fff"/><image href="assets/img/caxy/caxy-cabeca.webp" x="11" y="3" width="32" height="32" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid slice"/>' +
       '<g class="arm b"><rect x="38" y="40" width="8" height="28" rx="4" fill="' + camisa + '"/><rect x="34" y="52" width="16" height="3.5" rx="1.7" transform="rotate(-90 42 54)" fill="none"/><rect x="40" y="56" width="11" height="15" rx="2" fill="url(#alu2)" stroke="#9aa0a8" stroke-width=".6"/><circle cx="42" cy="69" r="3.6" fill="' + PELE + '"/></g>' +
       '</svg></span><span class="nm">' + esc(ag.nome) + '</span></button>';
   }

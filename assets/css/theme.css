@@ -389,3 +389,11 @@ dialog.dlg::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px); 
 .toast.erro { background: #ff6b6b; color: #fff; }
 @media (max-width: 760px) { .toast { bottom: 84px; } .flow-strip i { display: none; } }
 textarea.input { resize: vertical; min-height: 72px; font-family: inherit; }
+/* Caxy — fotos e animações oficiais */
+.caxy-vid { display: block; object-fit: cover; background: #000; border-radius: 50%; }
+.login-vid { width: 128px; height: 128px; margin: 6px auto 10px; box-shadow: 0 14px 40px rgba(163,230,53,.25); }
+.hero .hero-vid { width: 132px; height: 132px; flex-shrink: 0; object-position: 50% 30%; box-shadow: 0 0 0 1px rgba(163,230,53,.25), 0 14px 40px rgba(163,230,53,.18); }
+@media (max-width: 767px) { .hero .hero-vid { width: 84px; height: 84px; } }
+.nav-baxi, .user-card img, .chat-avatar { background: #000 !important; }
+.media-th.fit { background: #000; }
+@media (prefers-reduced-motion: reduce) { .caxy-vid { animation: none; } }

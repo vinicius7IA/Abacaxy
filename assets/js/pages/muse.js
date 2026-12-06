@@ -27,12 +27,12 @@
       http: { nome: 'Qualquer bot (HTTP)', nota: 'Sem MCP? Envie eventos por POST.', passos: ['Faça POST em /api/ingest com o header Authorization.', 'Tipos: agente_execucao, metricas_snapshot, rotina_execucao, integracao_sync, atividade.'], code: 'curl -X POST ' + location.origin + '/api/ingest \\\n  -H "Authorization: Bearer <INGEST_TOKEN>" -H "Content-Type: application/json" \\\n  -d \'{"tipo":"agente_execucao","payload":{"id":"run-001","agente_id":"meu-agente","plataforma":"claude-code","tarefa":"Pesquisar tendências","resultado":"concluido"}}\'' }
     };
     var cur = P[plat];
-    var mascote = 'assets/img/baxi-head.png';
+    var mascote = 'assets/img/caxy/caxy-cabeca.webp';
     mount.innerHTML =
       '<div class="hero"><div><div class="muse-badge"><span class="muse-mark"><img class="muse-logo" src="assets/img/muse-logo.svg" alt="" onerror="this.remove()">Muse</span><span class="muse-link">⇄</span><span class="muse-mark abx">Abacaxy</span></div>' +
       '<h1 style="margin-top:14px">Conecte seus <em>agentes</em> ao Abacaxy</h1>' +
       '<p>Muse, Claude Code, ChatGPT/Codex, Grok ou qualquer bot: todos leem a operação e registram execuções reais pelo mesmo servidor MCP.</p></div>' +
-      '<img src="' + mascote + '" alt="Baxi"></div>' +
+      '<video class="caxy-vid hero-vid" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-criando.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-criando.mp4" type="video/mp4"></video></div>' +
       '<div class="grid grid-2"><div class="card"><div class="card-head"><h3 class="card-title">Status do backend</h3></div><div id="muse-status"><div class="skeleton skeleton-text"></div></div></div>' +
       '<div class="card"><div class="card-head"><h3 class="card-title">Endpoint MCP</h3></div><div class="copy-row"><code id="muse-url">' + esc(url) + '</code><button class="btn btn-secondary btn-sm" data-copy="#muse-url" type="button">Copiar</button></div><p class="caption mt-2">HTTP (JSON-RPC) · autenticação Bearer com o token de integração.</p></div></div>' +
       '<div class="section mt-4"><div class="tabs" role="tablist">' + Object.keys(P).map(function (k) { return '<button role="tab" type="button" data-plat="' + k + '" aria-selected="' + (k === plat) + '">' + esc(P[k].nome) + '</button>'; }).join('') + '</div>' +

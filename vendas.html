@@ -42,7 +42,7 @@ h3{font-size:19px;font-weight:700;letter-spacing:-.02em}
 .note{font-size:13px;color:var(--t3);margin-top:16px}
 .baxi-stage{position:relative;display:grid;place-items:center;min-height:380px}
 .baxi-stage:before{content:"";position:absolute;width:min(420px,90%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(163,230,53,.28),transparent 66%)}
-.baxi-stage img.baxi{position:relative;width:min(330px,72vw);aspect-ratio:1;object-fit:cover;border-radius:50%;background:#fff;box-shadow:0 30px 80px -20px rgba(163,230,53,.45)}
+.baxi-stage .baxi{position:relative;width:min(330px,72vw);aspect-ratio:1;object-fit:cover;border-radius:50%;background:#000;box-shadow:0 30px 80px -20px rgba(163,230,53,.45)}
 .chip{position:absolute;background:rgba(22,27,34,.92);backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:14px;padding:10px 14px;font-size:12.5px;box-shadow:0 18px 40px -12px #000}
 .chip b{display:block;font-size:15px}.chip small{color:var(--t3)}
 .chip.a{left:-6px;top:26px}.chip.b{right:-6px;bottom:44px}
@@ -88,7 +88,7 @@ summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:600;font-size:
 summary::-webkit-details-marker{display:none}summary:after{content:"+";color:var(--g);font-size:24px;line-height:1}details[open] summary:after{content:"–"}
 details p{color:var(--t3);padding:0 0 20px}
 .final{text-align:center;padding:100px 0;position:relative}
-.final img.baxi{width:140px;height:140px;border-radius:50%;margin:0 auto 22px;background:#fff;box-shadow:0 20px 60px -10px rgba(163,230,53,.5)}
+.final .baxi{width:140px;height:140px;border-radius:50%;margin:0 auto 22px;display:block;object-fit:cover;background:#000;box-shadow:0 20px 60px -10px rgba(163,230,53,.5)}
 footer{border-top:1px solid var(--line);padding:34px 0;color:var(--t3);font-size:13.5px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justify-content:space-between}
 .js .reveal{opacity:0;transform:translateY(18px);transition:.6s cubic-bezier(.2,.7,.2,1)}.js .reveal.in{opacity:1;transform:none}
@@ -113,7 +113,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justif
     <div class="cta"><a class="btn btn-p" href="https://muse.ai/join" target="_blank" rel="noopener">Começar com o Muse →</a><a class="btn btn-s" href="#painel">Ver o painel por dentro</a></div>
     <p class="note">Código de indicação ao entrar no Muse: <b style="color:#fff">7T4DYH</b> · Sem promessa de ganhos — método, painel e rotina.</p>
   </div>
-  <div class="baxi-stage"><img class="baxi" data-baxi src="assets/img/baxi-head.png" alt="Baxi, o mascote da Abacaxy">
+  <div class="baxi-stage"><video class="caxy-vid baxi" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-trabalhando.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-trabalhando.mp4" type="video/mp4"></video>
     <div class="chip a"><small>Agentes</small><b>Execuções com registro real</b></div>
     <div class="chip b"><small>Dados</small><b>Sem números fictícios</b></div></div>
 </div></header>
@@ -144,7 +144,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justif
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Rotinas e objetivos</h3><p>O que roda sozinho, quando rodou e como terminou. Metas com prazo e progresso.</p></div>
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div><h3>Afiliados e receita</h3><p>Shopee, Mercado Livre e Amazon lado a lado. Onde não há dado, o painel diz.</p></div>
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0V8zM12 17v5"/></svg></div><h3>Integrações</h3><p>Status, última sincronização e erros de cada conexão. Pronto para novas fontes.</p></div>
-    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></div><h3>Chat com o Baxi</h3><p>Pergunte “o que está travado?” e receba a resposta a partir dos dados reais.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></div><h3>Chat com o Caxy</h3><p>Pergunte “o que está travado?” e receba a resposta a partir dos dados reais.</p></div>
   </div>
 </div></section>
 
@@ -214,7 +214,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justif
 </div></section>
 
 <section class="final"><div class="wrap">
-  <img class="baxi" data-baxi src="assets/img/baxi-head.png" alt="Baxi">
+  <video class="caxy-vid baxi" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-conquista.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-conquista.mp4" type="video/mp4"></video>
   <h2>Menos cliques. <span class="g">Mais canais.</span></h2>
   <p class="lead" style="margin-inline:auto">Comece pelo Muse e abra a sua central de comando.</p>
   <div class="cta" style="justify-content:center"><a class="btn btn-p" href="https://muse.ai/join" target="_blank" rel="noopener">Entrar no Muse com o código 7T4DYH →</a><a class="btn btn-s" href="index.html">Abrir o painel</a></div>
@@ -225,7 +225,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justif
 
 <script>
 document.documentElement.classList.add('js');
-fetch('assets/img/caxy-mascote.txt').then(function(r){return r.text()}).then(function(t){document.querySelectorAll('[data-baxi]').forEach(function(i){i.src=t.trim()})});
 var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.05}):null;
 document.querySelectorAll('.reveal').forEach(function(el){io?io.observe(el):el.classList.add('in')});
 </script>

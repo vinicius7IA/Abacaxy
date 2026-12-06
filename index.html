@@ -18,7 +18,7 @@
        flag localStorage['caxy_autenticado']='sim'. Não é segurança real.) -->
   <div id="login-gate" class="login-gate" hidden>
     <div class="login-card">
-      <img class="baxi" data-mascote src="" alt="Baxi, o mascote da Abacaxy">
+      <video class="caxy-vid login-vid" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-acordando.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-acordando.mp4" type="video/mp4"></video>
       <div class="brand-logo"><svg viewBox="0 0 48 64" aria-hidden="true"><defs><clipPath id="pb"><ellipse cx="24" cy="42" rx="17" ry="20.5"/></clipPath></defs><path d="M24 2c2 6 1 9 0 13-1-4-2-7 0-13zM14 9c4 2 6 5 7 9-4-1-7-4-7-9zM34 9c0 5-3 8-7 9 1-4 3-7 7-9zM9 17c5 0 9 2 11 6-5 1-9-1-11-6zM39 17c-2 5-6 7-11 6 2-4 6-6 11-6z" fill="#A3E635"/><ellipse cx="24" cy="42" rx="17" ry="20.5" fill="#A3E635"/><g clip-path="url(#pb)" stroke="#0B0F14" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M0 30l48 28M0 44l48 28M0 16l48 28M0 58l30 14"/><path d="M48 30L0 58M48 44L0 72M48 16L0 44M48 58L18 72M48 2L0 30"/></g></svg><span class="wordmark">Abacaxy</span></div>
       <p class="login-tagline">O sistema operacional dos seus canais dark.</p>
       <form id="login-form" autocomplete="off">
@@ -29,7 +29,7 @@
         <p id="login-erro" class="login-error" role="alert"></p>
         <button class="btn btn-primary" type="submit">Entrar</button>
       </form>
-      <p class="caption login-warning">O portão de senha não é segurança real — a senha está visível no código-fonte. Não compartilhe o link com quem não deve ver os dados.</p>
+      <p class="caption login-warning">A senha é conferida no servidor. Não compartilhe com quem não deve ver os dados.</p>
     </div>
   </div>
 
@@ -47,7 +47,7 @@
       <div class="sidebar-brand"><div><div class="brand-logo"><svg viewBox="0 0 48 64" aria-hidden="true"><defs><clipPath id="pb2"><ellipse cx="24" cy="42" rx="17" ry="20.5"/></clipPath></defs><path d="M24 2c2 6 1 9 0 13-1-4-2-7 0-13zM14 9c4 2 6 5 7 9-4-1-7-4-7-9zM34 9c0 5-3 8-7 9 1-4 3-7 7-9zM9 17c5 0 9 2 11 6-5 1-9-1-11-6zM39 17c-2 5-6 7-11 6 2-4 6-6 11-6z" fill="#A3E635"/><ellipse cx="24" cy="42" rx="17" ry="20.5" fill="#A3E635"/><g clip-path="url(#pb2)" stroke="#0B0F14" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M0 30l48 28M0 44l48 28M0 16l48 28M0 58l30 14"/><path d="M48 30L0 58M48 44L0 72M48 16L0 44M48 58L18 72M48 2L0 30"/></g></svg><span class="wordmark">Abacaxy</span></div><div class="brand-sub">Central de canais · conectada ao Muse</div></div></div>
       <nav class="sidebar-nav" id="sidebar-nav" aria-label="Áreas"></nav>
       <div class="sidebar-foot">
-        <div class="user-card"><img data-mascote src="" alt="Baxi"><div><div class="u-name">Vinícius</div><div class="u-sub" id="data-mode"><span class="dot-off"></span>Dados estáticos</div></div></div>
+        <div class="user-card"><img data-mascote src="assets/img/caxy/caxy-cabeca.webp" alt="Caxy"><div><div class="u-name">Vinícius</div><div class="u-sub" id="data-mode"><span class="dot-off"></span>Dados estáticos</div></div></div>
         <span class="caption" id="sidebar-updated">Última atualização dos dados: —</span>
         <a href="vendas.html" target="_blank" rel="noopener">Vendas do kit</a>
       </div>

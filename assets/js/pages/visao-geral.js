@@ -141,7 +141,7 @@
     var html = '<div class="hero"><div><h1>' + saudacao() + ', Vinícius. <em>Sua operação em um só lugar.</em></h1>' +
       '<p>' + canais.length + ' canais cadastrados, ' + noAr + ' no ar. ' + publicados + ' vídeo publicado, ' + emProd + ' em produção' + (travados ? ', ' + travados + ' travado' : '') + '. Dados do snapshot de ' + data + '.</p>' +
       '<div class="mt-4" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#/producao">Abrir produção</a><a class="btn btn-secondary" href="#/agentes">Ver agentes</a></div></div>' +
-      '<img data-mascote src="' + esc((document.querySelector('[data-mascote]') || {}).src || '') + '" alt="Baxi"></div>';
+      '<video class="caxy-vid hero-vid" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-trabalhando.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-trabalhando.mp4" type="video/mp4"></video></div>';
 
     html += '<div class="kpi-grid">' +
       kpi('Canais', U.fmtInt(canais.length), noAr + ' no ar · ' + (canais.length - noAr) + ' em preparação · 0 monetizados', { fonte: 'canais.json · ' + data }) +
