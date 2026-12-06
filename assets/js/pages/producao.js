@@ -100,61 +100,46 @@
   }
 
   /* ------------------------------------------------------------------ card */
+  var CURTO = { dobra: 'Dobra', 'explicando-financas': 'Explicando', 'goat-gta6': 'GOAT', 'infantil-cristao': 'Kids' };
+
+  function achaEp(id, eps) { for (var j = 0; j < eps.length; j++) if (eps[j].id === id) return eps[j]; return null; }
+
+  /* Cartão enxuto: o que importa de relance. O resto abre no painel de detalhe. */
   function cardHTML(ep, canais, extra) {
-    var ex = extraPorEpisodio(extra, ep.id);
     var etapaNum = etapaEfetiva(ep);
-    var etapa = etapaPorNumero(etapaNum) || { n: etapaNum, label: ep.etapa_label || 'não disponível', badge: 'badge-neutral' };
-    var canalNome = nomeCanal(ep.canal_id, canais, extra);
-    var responsavel = (extra && extra.responsavel_padrao && extra.responsavel_padrao.responsavel) || 'não disponível';
-    var titulo = ep.numero != null ? 'Ep' + ep.numero + ' — ' + ep.titulo : ep.titulo;
-    var autor = ep.autor ? ' · ' + ep.autor : '';
-    var movido = overrides[ep.id] != null;
+    var etapa = etapaPorNumero(etapaNum) || { n: etapaNum, label: ep.etapa_label || '', badge: 'badge-neutral' };
+    var ex = extraPorEpisodio(extra, ep.id);
+    var titulo = ep.numero != null ? ep.titulo : ep.titulo;
+    var estado = ep.travado ? 'danger' : (ex && ex.refazendo ? 'warn' : (etapaNum === 11 ? 'ok' : ''));
+    return '<article class="kcard ' + estado + '" draggable="true" data-episodio-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(titulo) + '">' +
+      '<div class="kc-top"><span class="kc-canal">' + esc(CURTO[ep.canal_id] || ep.canal_id) + '</span>' +
+      (ep.numero != null ? '<span class="kc-ep">Ep ' + ep.numero + '</span>' : '') +
+      (ep.travado ? '<span class="kc-flag">Travado</span>' : '') + '</div>' +
+      '<h4>' + esc(titulo) + '</h4>' +
+      '<div class="kc-foot"><span>' + (ep.data_prevista ? esc(fmtData(ep.data_prevista).slice(0, 5)) : '—') + '</span>' +
+      (ep.duracao_segundos ? '<span>' + esc(fmtDuracao(ep.duracao_segundos)) + '</span>' : '') +
+      '<span class="kc-ag" title="Responsável: Muse — coordenador de produção"><img src="assets/img/baxi-head.png" alt=""></span></div></article>';
+  }
 
-    var arquivoHTML;
-    if (ex && ex.arquivo_workspace) {
-      arquivoHTML = '<span class="caption" style="word-break:break-all;">' + esc(ex.arquivo_workspace) + '</span>' +
-        '<span class="caption"> (arquivo no workspace — sem link público)</span>';
-    } else {
-      arquivoHTML = '<span>sem arquivo</span>';
-    }
-
-    var obsHTML = '';
-    if (ex && ex.status_detalhe) {
-      obsHTML += '<p><strong>Status:</strong> ' + esc(ex.status_detalhe) + '</p>';
-    }
-    if (ep.observacoes && ep.observacoes.length) {
-      obsHTML += ep.observacoes.map(function (o) { return '<p>' + esc(o) + '</p>'; }).join('');
-    }
-    if (ep.travado && ep.travado_motivo) {
-      obsHTML += '<p><strong>Motivo do travamento:</strong> ' + esc(ep.travado_motivo) + '</p>';
-    }
-
-    var afiliadoHTML = '';
-    if (ep.afiliado && ep.afiliado.url) {
-      afiliadoHTML = '<p>Afiliado: <a href="' + esc(ep.afiliado.url) + '" target="_blank" rel="noopener">' +
-        esc(ep.afiliado.plataforma || 'Shopee') + (ep.afiliado.loja ? ' · ' + esc(ep.afiliado.loja) : '') + '</a>' +
-        (ep.afiliado.comissao_pct != null ? ' · ' + Abacaxi.utils.fmtPct(ep.afiliado.comissao_pct, 2) : '') + '</p>';
-    }
-
-    var badges = '<span class="badge ' + etapa.badge + '">Etapa ' + etapa.n + ' · ' + esc(etapa.label) + '</span>';
-    if (ep.travado) badges += ' <span class="badge badge-danger">Travado</span>';
-    if (ex && ex.refazendo) badges += ' <span class="badge badge-warning">Sendo refeito</span>';
-    if (movido) badges += ' <span class="badge badge-info">Movido nesta sessão</span>';
-
-    return '<article class="kanban-card' + (ep.travado ? ' card-blocker-danger' : '') + '" draggable="true" data-episodio-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(titulo) + ', ' + esc(canalNome) + ', etapa ' + etapa.n + ' ' + esc(etapa.label) + '">' +
-      '<h4>' + esc(titulo) + autor + '</h4>' +
-      '<p>' + esc(canalNome) + ' · ' + esc(plataformaCanal(ep.canal_id, canais)) + '</p>' +
-      '<div class="card-tags">' + badges + '</div>' +
-      '<p>Responsável/agente: ' + esc(responsavel) + '</p>' +
-      '<p>Data de criação: não disponível</p>' +
-      '<p>Prazo (data prevista): ' + esc(fmtData(ep.data_prevista)) + '</p>' +
-      '<p>Prioridade: não disponível</p>' +
-      '<p>Status: ' + esc(statusTexto(ep)) + '</p>' +
-      '<p>Duração: ' + esc(fmtDuracao(ep.duracao_segundos)) + '</p>' +
-      '<p>Arquivo/material: ' + arquivoHTML + '</p>' +
-      afiliadoHTML + obsHTML +
-      (ep.url_publica ? '<p><a href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">Ver publicado</a></p>' : '') +
-      '</article>';
+  /* Painel de detalhe (dialog): aqui ficam os campos longos. */
+  function detalheHTML(ep, canais, extra) {
+    var ex = extraPorEpisodio(extra, ep.id);
+    var etapa = etapaPorNumero(etapaEfetiva(ep)) || { n: ep.etapa, label: ep.etapa_label, badge: 'badge-neutral' };
+    var linha = function (k, v) { return '<div class="dl-row"><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>'; };
+    var h = '<div class="dlg-head"><div><span class="kc-canal">' + esc(nomeCanal(ep.canal_id, canais, extra)) + '</span><h3>' + esc((ep.numero != null ? 'Ep' + ep.numero + ' — ' : '') + ep.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div><dl class="dl">';
+    h += linha('Etapa', '<span class="badge ' + etapa.badge + '">' + etapa.n + ' · ' + esc(etapa.label) + '</span>' + (ep.travado ? ' <span class="badge badge-danger">Travado</span>' : ''));
+    h += linha('Plataforma', esc(plataformaCanal(ep.canal_id, canais)));
+    h += linha('Responsável', 'Muse — coordenador de produção');
+    h += linha('Prazo', esc(fmtData(ep.data_prevista)));
+    h += linha('Duração', esc(fmtDuracao(ep.duracao_segundos)));
+    if (ep.autor) h += linha('Livro / autor', esc(ep.autor));
+    if (ex && ex.arquivo_workspace) h += linha('Arquivo', '<span class="caption" style="word-break:break-all">' + esc(ex.arquivo_workspace) + '</span>');
+    if (ex && ex.status_detalhe) h += linha('Status', esc(ex.status_detalhe));
+    if (ep.travado && ep.travado_motivo) h += linha('Motivo do bloqueio', esc(ep.travado_motivo));
+    if (ep.afiliado && ep.afiliado.url) h += linha('Afiliado', '<a href="' + esc(ep.afiliado.url) + '" target="_blank" rel="noopener">' + esc(ep.afiliado.plataforma || 'Shopee') + '</a>');
+    if (ep.url_publica) h += linha('Publicado', '<a href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">Abrir no YouTube</a>');
+    (ep.observacoes || []).forEach(function (o) { h += linha('Obs.', esc(o)); });
+    return h + '</dl>';
   }
 
   /* ------------------------------------------------------------------ kanban */
@@ -175,8 +160,8 @@
       });
       var corpo = cards.length
         ? cards.map(function (ep) { return cardHTML(ep, canais, extra); }).join('')
-        : '<div class="empty-state"><p>Nenhum vídeo nesta etapa.</p></div>';
-      return '<section class="kanban-column" data-etapa="' + etapa.n + '" aria-label="Etapa ' + etapa.n + ' — ' + esc(etapa.label) + '">' +
+        : '<div class="kempty">—</div>';
+      return '<section class="kanban-column' + (cards.length ? '' : ' vazia') + '" data-etapa="' + etapa.n + '" aria-label="Etapa ' + etapa.n + ' — ' + esc(etapa.label) + '">' +
         '<h3><span class="badge ' + etapa.badge + '">' + etapa.n + '</span> ' + esc(etapa.label) +
         ' <span class="count">' + cards.length + '</span></h3>' + corpo + '</section>';
     }).join('');
@@ -184,16 +169,11 @@
   }
 
   function resumoHTML(eps) {
-    var total = eps.length;
-    var publicados = eps.filter(function (e) { return etapaEfetiva(e) === 11; }).length;
-    var prontos = eps.filter(function (e) { return etapaEfetiva(e) === 9; }).length;
-    var travados = eps.filter(function (e) { return e.travado; }).length;
-    return '<div class="kpi-grid">' +
-      '<div class="card"><div class="kpi-label">Vídeos no Kanban</div><div class="kpi-value num">' + total + '</div><div class="kpi-sub">30 do Dobra + 1 de cada outro canal com ep1</div></div>' +
-      '<div class="card"><div class="kpi-label">Publicados</div><div class="kpi-value num">' + publicados + '</div><div class="kpi-sub">etapa 11 · só o ep1 do Dobra</div></div>' +
-      '<div class="card"><div class="kpi-label">Prontos p/ upload</div><div class="kpi-value num">' + prontos + '</div><div class="kpi-sub">etapa 9 · aguardando verificação de identidade</div></div>' +
-      '<div class="card"><div class="kpi-label">Travados</div><div class="kpi-value num">' + travados + '</div><div class="kpi-sub">ep26 — TTS sobrecarregado, 4 tentativas</div></div>' +
-      '</div>';
+    var n = function (f) { return eps.filter(f).length; };
+    var stat = function (v, l, c) { return '<div class="stat ' + (c || '') + '"><b class="num">' + v + '</b><span>' + l + '</span></div>'; };
+    return '<div class="statbar">' + stat(eps.length, 'vídeos') + stat(n(function (e) { return etapaEfetiva(e) === 11; }), 'publicados', 'ok') +
+      stat(n(function (e) { return etapaEfetiva(e) === 9; }), 'prontos p/ upload') + stat(n(function (e) { return etapaEfetiva(e) >= 5 && etapaEfetiva(e) < 9; }), 'em produção') +
+      stat(n(function (e) { return e.travado; }), 'travados', 'danger') + '</div>';
   }
 
   /* ------------------------------------------------------------------ biblioteca */
@@ -264,49 +244,20 @@
       }
     }
 
+    var travadoN = eps.filter(function (e) { return e.travado; }).length;
     mount.innerHTML =
-      '<div class="page-head"><h1 class="page-title">Produção</h1>' +
-      '<p>Kanban das 11 etapas e biblioteca de publicados. Arraste um cartão entre as colunas para simular a mudança de etapa — a alteração vale só nesta sessão.</p></div>' +
-      (bloqueadorDobra
-        ? '<div class="notice notice-warning"><strong>Bloqueador ativo:</strong> ' + esc(bloqueadorDobra) + '</div>'
-        : '') +
-      '<div class="notice notice-neutral" id="producao-aviso-movimento" hidden>' +
-      '<strong>Alteração local, só nesta sessão.</strong> O cartão foi movido no Kanban, mas nada foi salvo: ' +
-      'a persistência definitiva depende do backend. Para a mudança valer, edite o campo <span class="caption">etapa</span> ' +
-      'em data/episodios.json e suba na main. ' +
-      '<button class="btn btn-ghost btn-sm" type="button" id="producao-repor">Repor posições originais</button></div>' +
-      '<div class="section"><h2 class="section-title">Kanban — 11 etapas</h2>' +
-      '<div class="card" style="margin-bottom:16px;"><div style="display:flex;flex-wrap:wrap;gap:12px;">' +
-      '<div class="field" style="flex:1 1 220px;margin-bottom:0;"><label for="producao-busca">Buscar por título</label>' +
-      '<input class="input" id="producao-busca" type="search" placeholder="Ex.: Psicologia Financeira" value="' + esc(filtros.busca) + '"></div>' +
-      '<div class="field" style="flex:1 1 180px;margin-bottom:0;"><label for="producao-canal">Canal</label>' +
-      '<select class="select" id="producao-canal">' +
-      '<option value="todos"' + (filtros.canal === 'todos' ? ' selected' : '') + '>Todos os canais</option>' +
-      '<option value="dobra"' + (filtros.canal === 'dobra' ? ' selected' : '') + '>Dobra da Página</option>' +
-      '<option value="explicando-financas"' + (filtros.canal === 'explicando-financas' ? ' selected' : '') + '>Explicando Finanças</option>' +
-      '<option value="goat-gta6"' + (filtros.canal === 'goat-gta6' ? ' selected' : '') + '>GOAT Momentos GTA 6</option>' +
-      '<option value="infantil-cristao"' + (filtros.canal === 'infantil-cristao' ? ' selected' : '') + '>Durma com a Bíblia (Kids)</option>' +
-      '</select></div>' +
-      '<div class="field" style="flex:1 1 180px;margin-bottom:0;"><label for="producao-etapa">Etapa</label>' +
-      '<select class="select" id="producao-etapa">' +
-      '<option value="todas"' + (filtros.etapa === 'todas' ? ' selected' : '') + '>Todas as etapas</option>' +
-      ETAPAS.map(function (e) {
-        return '<option value="' + e.n + '"' + (String(filtros.etapa) === String(e.n) ? ' selected' : '') + '>' + e.n + ' — ' + esc(e.label) + '</option>';
-      }).join('') +
-      '</select></div>' +
-      '</div>' +
-      '<p class="caption" style="margin-top:12px;">GOAT Momentos GTA 6 não tem vídeos no Kanban: o 1º lote (9 Shorts) ainda não foi iniciado. ' +
-      '“Travado” é um sinalizador sobre a etapa, nunca uma etapa.</p></div>' +
+      '<div class="page-bar"><div><h1 class="page-title">Produção</h1></div>' +
+      '<div class="bar-filters"><input class="input" id="producao-busca" type="search" placeholder="Buscar vídeo…" value="' + esc(filtros.busca) + '" aria-label="Buscar">' +
+      '<select class="select" id="producao-canal" aria-label="Canal"><option value="todos">Todos os canais</option>' +
+      ['dobra', 'explicando-financas', 'goat-gta6', 'infantil-cristao'].map(function (c) { return '<option value="' + c + '"' + (filtros.canal === c ? ' selected' : '') + '>' + esc(nomeCanal(c, canais, extra)) + '</option>'; }).join('') + '</select>' +
+      '<select class="select" id="producao-etapa" aria-label="Etapa"><option value="todas">Todas as etapas</option>' +
+      ETAPAS.map(function (e) { return '<option value="' + e.n + '"' + (String(filtros.etapa) === String(e.n) ? ' selected' : '') + '>' + e.n + ' · ' + esc(e.label) + '</option>'; }).join('') + '</select>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="producao-repor" hidden>Desfazer movimentos</button></div></div>' +
       '<div id="producao-resumo">' + resumoHTML(eps) + '</div>' +
       '<div id="producao-kanban">' + kanbanHTML(eps, canais, extra) + '</div>' +
-      '<p class="source-line">Fonte: data/episodios.json (quadro-producao-dobra-da-pagina.md, atualizado 06/12/2026 ~12:20) + data/producao-extra.json · 06/12/2026. ' +
-      'Eps 2, 3, 4, 8, 9, 10, 17, 18, 19 foram renderizados a 5 fps e aguardam re-render a 30 fps (ep2 primeiro) — registrado como observação na etapa 7, não como etapa separada.</p>' +
-      '</div>' +
-      '<div class="section"><h2 class="section-title">Biblioteca de publicados</h2>' +
-      '<p>Só itens realmente publicados. Clique abre o vídeo na plataforma original (sem embed).</p>' +
-      '<div id="producao-biblioteca">' + bibliotecaHTML(extra) + '</div>' +
-      '<p class="source-line">Fonte: data/producao-extra.json · 06/12/2026. Sem thumbnail no workspace, o item usa placeholder com a inicial — nenhuma imagem foi inventada.</p>' +
-      '</div>';
+      '<div class="section"><h2 class="section-title">Publicados</h2>' +
+      '<div id="producao-biblioteca">' + bibliotecaHTML(extra) + '</div></div>' +
+      '<dialog id="producao-dialog" class="dlg"></dialog>';
 
     /* --- interações: filtros --- */
     var busca = mount.querySelector('#producao-busca');
@@ -326,8 +277,7 @@
     var repor = mount.querySelector('#producao-repor');
     if (repor) repor.addEventListener('click', function () {
       overrides = {};
-      var aviso = mount.querySelector('#producao-aviso-movimento');
-      if (aviso) aviso.hidden = true;
+      repor.hidden = true;
       redesenharKanban();
     });
 
@@ -343,6 +293,15 @@
             e.dataTransfer.effectAllowed = 'move';
           });
           card.addEventListener('dragend', function () { arrastadoId = null; });
+          card.addEventListener('click', function () {
+            var ep = achaEp(card.getAttribute('data-episodio-id'), eps);
+            var dlg = mount.querySelector('#producao-dialog');
+            if (!ep || !dlg) return;
+            dlg.innerHTML = detalheHTML(ep, canais, extra);
+            dlg.showModal();
+            dlg.querySelector('[data-fechar]').addEventListener('click', function () { dlg.close(); });
+            dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
+          });
           /* Teclado: Enter no card move para a próxima etapa (acessibilidade). */
           card.addEventListener('keydown', function (e) {
             if (e.key !== 'Enter') return;
@@ -376,8 +335,7 @@
       for (var j = 0; j < eps.length; j++) if (eps[j].id === id) ep = eps[j];
       if (!ep || etapaEfetiva(ep) === etapa) return;
       overrides[id] = etapa;
-      var aviso = mount.querySelector('#producao-aviso-movimento');
-      if (aviso) aviso.hidden = false;
+      var rp = mount.querySelector('#producao-repor'); if (rp) rp.hidden = false;
       redesenharKanban();
     }
     ligarDragDrop();

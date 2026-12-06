@@ -148,7 +148,7 @@
   }
 
   /* ------------------------------------------------------------------ render */
-  function render(params, mount) {
+  function render(params, mount, modo) {
     var rotinasDados = Abacaxi.data.rotinas || {};
     var metasDados = Abacaxi.data.metas || {};
     var agentesDados = Abacaxi.data.agentes || {};
@@ -335,13 +335,32 @@
       '<p class="source-line">Fontes: data/rotinas.json, data/metas.json, data/agentes.json · ' + fmtDate(atualizadoEm) + '</p></div></div>';
 
     mount.innerHTML = html;
+    /* Rotinas e Objetivos são páginas separadas: mantém só as seções do modo. */
+    var secoes = mount.querySelectorAll('.section');
+    var ph = mount.querySelector('.page-head h1');
+    var quer = modo === 'objetivos' ? /Objetivos|Prospec/ : /^Rotinas$/;
+    for (var i = 0; i < secoes.length; i++) {
+      var t = secoes[i].querySelector('.section-title');
+      var ok = t ? quer.test(t.textContent) : false;
+      if (!ok) secoes[i].remove();
+    }
+    var nt = mount.querySelector('.notice'); if (nt) nt.remove();
+    var pp = mount.querySelector('.page-head p'); if (pp) pp.remove();
+    if (ph) ph.textContent = modo === 'objetivos' ? 'Objetivos' : 'Rotinas';
   }
 
   Abacaxi.registerPage({
     id: 'rotinas',
     rota: '/rotinas',
-    titulo: 'Rotinas e Objetivos',
+    titulo: 'Rotinas',
     data: ['rotinas', 'metas', 'agentes'],
-    render: render
+    render: function (p, m) { render(p, m, 'rotinas'); }
+  });
+  Abacaxi.registerPage({
+    id: 'objetivos',
+    rota: '/objetivos',
+    titulo: 'Objetivos',
+    data: ['rotinas', 'metas', 'agentes'],
+    render: function (p, m) { render(p, m, 'objetivos'); }
   });
 })();

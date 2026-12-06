@@ -217,19 +217,38 @@
     rotinas: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     alerta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
     vazio: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>',
+    escritorio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6M7 11h2M15 11h2"/></svg>',
+    receita: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+    objetivos: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+    biblioteca: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+    relatorios: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg>',
+    conta: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    muse: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.3L20 9l-4.2 3.9L17 19l-5-2.9L7 19l1.2-6.1L4 9l5.8-.7L12 3z"/></svg>',
     cadeado: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
   };
 
   /* ------------------------------------------------------------------ navegação */
   var NAV = [
-    { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao' },
-    { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true },
-    { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao' },
-    { id: 'agentes', rota: '/agentes', label: 'Agentes', icon: 'agentes' },
-    { id: 'chat', rota: '/chat', label: 'Chat', icon: 'chat' },
+    { id: 'chat', rota: '/chat', label: 'Chat com Baxi', icon: 'chat', baxi: true, mobile: true },
+    { secao: 'Operação' },
+    { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
+    { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true, mobile: true },
+    { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao', mobile: true },
+    { id: 'escritorio', rota: '/escritorio', label: 'Escritório virtual', icon: 'escritorio' },
+    { secao: 'Agentes e automação' },
+    { id: 'agentes', rota: '/agentes', label: 'Agentes', icon: 'agentes', mobile: true },
+    { id: 'rotinas', rota: '/rotinas', label: 'Rotinas', icon: 'rotinas' },
+    { id: 'objetivos', rota: '/objetivos', label: 'Objetivos', icon: 'objetivos' },
+    { secao: 'Receita' },
+    { id: 'receita', rota: '/receita', label: 'Receita dos canais', icon: 'receita' },
     { id: 'afiliados', rota: '/afiliados', label: 'Afiliados', icon: 'afiliados' },
+    { secao: 'Conteúdo' },
+    { id: 'biblioteca', rota: '/biblioteca', label: 'Biblioteca e Brand', icon: 'biblioteca' },
+    { id: 'relatorios', rota: '/relatorios', label: 'Relatórios', icon: 'relatorios' },
+    { secao: 'Sistema' },
     { id: 'integracoes', rota: '/integracoes', label: 'Integrações', icon: 'integracoes' },
-    { id: 'rotinas', rota: '/rotinas', label: 'Rotinas e Objetivos', icon: 'rotinas', badge: 'rotinas' }
+    { id: 'muse', rota: '/muse', label: 'Conectar agentes', icon: 'integracoes', museLogo: true },
+    { id: 'conta', rota: '/conta', label: 'Conta e configurações', icon: 'conta' }
   ];
 
   /* Nomes dos canais para o submenu, antes dos JSONs carregarem. */
@@ -260,6 +279,7 @@
       : CANAIS_FALLBACK;
 
     var html = NAV.map(function (item) {
+      if (item.secao) return '<div class="nav-section">' + escapeHtml(item.secao) + '</div>';
       var ativo = path === item.rota || (item.id !== 'visao-geral' && path.indexOf(item.rota + '/') === 0) || (item.id === 'canais' && path.indexOf('/canais') === 0);
       var badgeHtml = '';
       if (item.badge === 'producao' && badges.producao > 0) {
@@ -268,10 +288,11 @@
       if (item.badge === 'rotinas' && badges.rotinas > 0) {
         badgeHtml = '<span class="nav-badge"><span class="dot"></span>pendente</span>';
       }
-      var out = '<a class="nav-item' + (ativo ? ' active' : '') + '" href="#' + item.rota + '"' +
+      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/baxi-head.png" alt="">' : (item.museLogo ? '<span class="nav-muse">M</span>' : (ICONS[item.icon] || ''));
+      var out = '<a class="nav-item' + (item.baxi ? ' nav-chat' : '') + (ativo ? ' active' : '') + '" href="#' + item.rota + '"' +
         (ativo ? ' aria-current="page"' : '') + '>' +
-        (ICONS[item.icon] || '') + '<span>' + escapeHtml(item.label) + '</span>' + badgeHtml + '</a>';
-      if (item.submenu) {
+        icone + '<span>' + escapeHtml(item.label) + '</span>' + (item.baxi ? '<span class="nav-ia">IA</span>' : '') + badgeHtml + '</a>';
+      if (item.submenu && path.indexOf('/canais') === 0) {
         out += '<div class="nav-sub">' + subs.map(function (c) {
           var subAtivo = path === '/canais/' + c.slug;
           return '<a class="nav-item' + (subAtivo ? ' active' : '') + '" href="#/canais/' + c.slug + '"' +
@@ -281,6 +302,15 @@
       return out;
     }).join('');
     nav.innerHTML = html;
+    var bn = DOC.getElementById('bottom-nav');
+    if (bn) {
+      var curtos = { 'visao-geral': 'Visão', canais: 'Canais', producao: 'Produção', agentes: 'Agentes', chat: 'Baxi' };
+      var ordemM = ['visao-geral', 'canais', 'producao', 'agentes', 'chat'];
+      bn.innerHTML = ordemM.map(function (id) { return NAV.filter(function (n) { return n.id === id; })[0]; }).map(function (item) {
+        var at = path === item.rota || path.indexOf(item.rota + '/') === 0;
+        return '<a href="#' + item.rota + '"' + (at ? ' class="active" aria-current="page"' : '') + '>' + (ICONS[item.icon] || '') + '<span>' + (curtos[item.id] || item.label) + '</span></a>';
+      }).join('');
+    }
   }
 
   /* Atualiza os badges de atenção a partir dos dados reais. */
@@ -309,7 +339,14 @@
     '/chat': ['metricas', 'episodios', 'metas', 'afiliados', 'agentes', 'rotinas', 'canais', 'integracoes'],
     '/afiliados': ['afiliados', 'episodios', 'metricas', 'metas'],
     '/integracoes': ['integracoes'],
-    '/rotinas': ['rotinas', 'metas', 'agentes']
+    '/rotinas': ['rotinas', 'metas', 'agentes'],
+    '/muse': ['integracoes', 'agentes'],
+    '/objetivos': ['rotinas', 'metas', 'agentes', 'metricas'],
+    '/escritorio': ['agentes', 'rotinas'],
+    '/receita': ['metricas', 'metas', 'canais', 'afiliados'],
+    '/biblioteca': ['producao-extra', 'episodios', 'canais'],
+    '/relatorios': ['metricas', 'metas', 'canais', 'episodios', 'agentes', 'afiliados', 'rotinas'],
+    '/conta': ['canais', 'integracoes', 'meta']
   };
 
   function matchRoute(pattern, path) {
@@ -486,14 +523,8 @@
 
   function injetarMascote() {
     if (!DOC) return;
-    var aplicar = function (src) {
-      var imgs = DOC.querySelectorAll('[data-mascote]');
-      for (var i = 0; i < imgs.length; i++) imgs[i].src = src;
-    };
-    fetch('assets/img/caxy-mascote.txt')
-      .then(function (resp) { if (!resp.ok) throw new Error('HTTP ' + resp.status); return resp.text(); })
-      .then(function (txt) { aplicar(txt.trim()); })
-      .catch(function () { aplicar(MASCOTE_FALLBACK); });
+    var imgs = DOC.querySelectorAll('[data-mascote]');
+    for (var i = 0; i < imgs.length; i++) imgs[i].src = 'assets/img/baxi-head.png';
   }
 
   /* ------------------------------------------------------------------ rodapé */
@@ -505,6 +536,11 @@
       var el2 = DOC.getElementById('sidebar-updated');
       if (el1) el1.textContent = 'Dados atualizados em ' + data;
       if (el2) el2.textContent = 'Última atualização dos dados: ' + data;
+      var origem = ROOT.Abacaxi && ROOT.Abacaxi.origem === 'supabase';
+      var modo = DOC.getElementById('data-mode');
+      if (modo) modo.innerHTML = '<span class="' + (origem ? 'dot-live' : 'dot-off') + '"></span>' + (origem ? 'Supabase conectado' : 'Dados estáticos');
+      var pill = DOC.getElementById('status-pill');
+      if (pill) pill.innerHTML = '<span class="' + (origem ? 'dot-live' : 'dot-off') + '"></span>' + (origem ? 'Banco Supabase · sincronizado' : 'Modo estático (JSON do repositório)') + ' · dados de ' + data;
     }).catch(function () { /* mantém o texto estático do HTML */ });
   }
 
@@ -632,7 +668,8 @@
 
   /* ------------------------------------------------------------------ API pública */
   var Abacaxi = {
-    versao: 'fundacao-1.0.0',
+    versao: 'abacaxy-2.0.0',
+    origem: 'json',
     data: cache,
     pages: pages,
     registerPage: registerPage,
@@ -656,13 +693,17 @@
   if (DOC) {
     var autenticado = false;
     try { autenticado = ROOT.localStorage.getItem('caxy_autenticado') === 'sim'; } catch (err) { autenticado = false; }
-    if (autenticado) {
-      mostrarShell();
-      boot();
-    } else {
-      mostrarGate();
-      injetarMascote();
-      initGate();
-    }
+    /* Espera todos os scripts de página se registrarem (DOMContentLoaded), senão a 1ª rota cai no render provisório. */
+    var iniciar = function () {
+      if (autenticado) {
+        mostrarShell();
+        boot();
+      } else {
+        mostrarGate();
+        injetarMascote();
+        initGate();
+      }
+    };
+    if (DOC.readyState === 'loading') DOC.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }
 })();

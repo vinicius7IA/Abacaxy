@@ -1,0 +1,13 @@
+// POST /api/ingest {tipo, payload} — entrada de eventos REAIS (agentes, rotinas, integrações, snapshots).
+// Autenticação: Bearer INGEST_TOKEN (env). tipos: metricas_snapshot | agente_execucao | rotina_execucao |
+// integracao_sync | atividade | chat. Snapshots são imutáveis (o banco recusa sobrescrever um dia).
+const { env, bearer, safeEqual, rpc, send } = require('./_lib');
+const TIPOS = ['metricas_snapshot', 'agente_execucao', 'rotina_execucao', 'integracao_sync', 'atividade', 'chat'];
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
+  if (!env('INGEST_TOKEN') || !safeEqual(bearer(req), env('INGEST_TOKEN'))) return send(res, 401, { erro: 'nao_autorizado' });
+  const { tipo, payload } = req.body || {};
+  if (!TIPOS.includes(tipo) || !payload || typeof payload !== 'object') return send(res, 400, { erro: 'tipo_ou_payload_invalido', tipos: TIPOS });
+  try { send(res, 200, await rpc('abacaxi_ingest', { p_tipo: tipo, p_payload: payload })); }
+  catch (e) { send(res, e.status || 500, { erro: e.message }); }
+};

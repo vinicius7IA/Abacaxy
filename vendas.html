@@ -3,221 +3,231 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Caxy — Instale o Caxy no seu Muse</title>
-<meta name="description" content="O kit Caxy é o método que transforma o seu Muse em um operador de canais de YouTube: roteiro, vídeo, thumb, postagem agendada e monetização, todos os dias. Menos cliques. Mais campanhas.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<title>Abacaxy — O sistema operacional dos seus canais dark. Conecta com o Muse.</title>
+<meta name="description" content="Abacaxy é a central de comando dos seus canais dark: produção, agentes, métricas e afiliados em um só painel, conectado ao Muse.">
+<meta property="og:title" content="Abacaxy — a central de comando dos seus canais dark">
+<meta property="og:description" content="Veja o que temos, o que produzimos, o que publicamos e o que os agentes estão fazendo — sem abrir cinco plataformas.">
+<link rel="icon" type="image/png" href="assets/img/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  /* ============================================================
-     PÁGINA DE VENDAS — KIT CAXY
-     Identidade visual oficial ABACAXY (manual v1.0, maio 2025)
-     "O sistema operacional do gestor de tráfego."
-     Tagline: "Menos cliques. Mais campanhas."
-     Cores: verde #A3E635 · amarelo #FFD23F · preto #0B0F14
-            cinza escuro #161B22 · branco #FFFFFF · roxo #7C3AED
-     Fundo escuro é o preferencial.
-     Tipografia: Satoshi Bold / General Sans Semibold não estão
-     no Google Fonts — Inter (Google Fonts) para corpo e títulos.
-     Mascote: Caxy (imagem embutida como data URI — as ferramentas do GitHub não aceitam upload binário).
-     ============================================================ */
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background: #0B0F14; color: #FFFFFF; line-height: 1.6; }
-  a { color: #A3E635; }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px 60px; }
-
-  /* ---------- Nav ---------- */
-  nav { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
-  nav .marca { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; letter-spacing: 0.5px; text-decoration: none; color: #fff; }
-  nav .marca img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #A3E635; }
-  nav .marca span { color: #A3E635; }
-  nav a.dash { font-size: 14px; font-weight: 700; color: #B9C0CC; text-decoration: none; }
-  nav a.dash:hover { color: #A3E635; }
-
-  /* ---------- Hero ---------- */
-  header.hero { text-align: center; padding: 40px 0 8px; }
-  header.hero img.caxy { width: 168px; height: 168px; border-radius: 50%; object-fit: cover;
-    border: 4px solid #A3E635; margin-bottom: 24px; }
-  .selo { display: inline-block; background: #A3E635; color: #0B0F14; font-size: 12px; font-weight: 800;
-    letter-spacing: 2px; padding: 6px 14px; border-radius: 999px; margin-bottom: 20px; }
-  header.hero h1 { font-size: 42px; font-weight: 900; line-height: 1.15; }
-  header.hero h1 span { color: #A3E635; }
-  header.hero p.sub { font-size: 18px; color: #B9C0CC; margin-top: 18px; max-width: 640px; margin-left: auto; margin-right: auto; }
-  header.hero p.tagline { color: #A3E635; font-weight: 800; font-size: 16px; margin-top: 14px; }
-  .cta { text-align: center; margin: 36px 0 12px; }
-  .btn { display: inline-block; background: #A3E635; color: #0B0F14; font-weight: 800; font-size: 19px;
-    padding: 18px 38px; border-radius: 999px; text-decoration: none; }
-  .btn:hover { background: #8fd11f; }
-  .btn.sec { background: transparent; border: 2px solid #A3E635; color: #A3E635; font-size: 16px; padding: 14px 28px; }
-  .btn.sec:hover { background: #A3E635; color: #0B0F14; }
-  .codigo { font-size: 15px; color: #B9C0CC; text-align: center; }
-  .codigo strong { color: #0B0F14; background: #FFD23F; padding: 2px 10px; border-radius: 6px; }
-
-  /* ---------- Seções ---------- */
-  h2 { font-size: 26px; font-weight: 800; margin: 52px 0 16px; }
-  h2 .bar { display: inline-block; width: 10px; height: 26px; background: #A3E635; border-radius: 3px; margin-right: 10px; vertical-align: -4px; }
-  p { font-size: 16px; color: #D6DBE3; margin-bottom: 14px; }
-  p strong { color: #fff; }
-  ul { list-style: none; margin: 8px 0 20px; }
-  ul li { font-size: 16px; color: #D6DBE3; margin-bottom: 12px; padding-left: 26px; position: relative; }
-  ul li::before { content: ""; position: absolute; left: 0; top: 9px; width: 10px; height: 10px; background: #A3E635; border-radius: 2px; }
-  ul li strong { color: #fff; }
-  ul.dor li::before { background: #FFD23F; }
-
-  .card { background: #161B22; border: 1px solid #232B36; border-radius: 16px; padding: 24px; margin: 20px 0; }
-  .card h3 { font-size: 19px; font-weight: 800; margin-bottom: 12px; }
-  .card.roxo { border-color: #7C3AED; }
-  .card.roxo h3 { color: #B79CFF; }
-  .card.amarelo { border-color: #FFD23F; }
-  .card.amarelo h3 { color: #FFD23F; }
-  .preco { font-size: 30px; font-weight: 900; margin: 8px 0 4px; color: #FFD23F; }
-  .preco small { font-size: 15px; font-weight: 600; color: #B9C0CC; }
-
-  .prova { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
-  .prova .item { background: #161B22; border: 1px solid #232B36; border-radius: 14px; padding: 18px; }
-  .prova .item h4 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
-  .prova .item p { font-size: 14px; color: #B9C0CC; margin-bottom: 0; }
-
-  .faq details { background: #161B22; border: 1px solid #232B36; border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; }
-  .faq summary { font-weight: 800; font-size: 16px; cursor: pointer; color: #fff; }
-  .faq details p { margin: 12px 0 0; font-size: 15px; }
-
-  .honesto { background: #161B22; border: 1px solid #FFD23F; border-radius: 14px; padding: 22px; font-size: 14px; color: #B9C0CC; margin-top: 40px; }
-  .honesto strong { color: #FFD23F; }
-  .voltar { display: block; text-align: center; margin-top: 36px; font-size: 14px; font-weight: 700; }
-  footer { text-align: center; margin-top: 40px; font-size: 12px; color: #7A8494; }
-  @media (max-width: 720px) {
-    header.hero h1 { font-size: 30px; }
-    .prova { grid-template-columns: 1fr; }
-    header.hero img.caxy { width: 132px; height: 132px; }
-  }
+:root{--bg:#0b0f14;--s:#161b22;--s2:#1c232d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);--t:#fff;--t2:#c7d0db;--t3:#8a96a5;--g:#a3e635;--gd:#7cb824;--y:#ffd23f;--p:#7c3aed;--lilac:#a78bfa}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{background:radial-gradient(1000px 520px at 80% -8%,rgba(163,230,53,.10),transparent 60%),radial-gradient(800px 500px at -10% 40%,rgba(124,58,237,.08),transparent 60%),var(--bg);color:var(--t);font-family:Inter,system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;letter-spacing:-.005em;overflow-x:hidden}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:23px;letter-spacing:-.04em}.logo svg{width:24px;height:32px}
+nav.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);background:rgba(11,15,20,.72);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:14px}
+nav.top .links{display:flex;gap:26px;font-size:14px;color:var(--t2);font-weight:500}nav.top .links a:hover{color:#fff}
+@media(max-width:860px){nav.top .links{display:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:15px;padding:14px 22px;border-radius:14px;border:1px solid transparent;transition:.18s;cursor:pointer;min-height:48px;white-space:nowrap}
+.btn-p{background:var(--g);color:#0b1503}.btn-p:hover{background:#b6f04a;transform:translateY(-1px);box-shadow:0 12px 34px -10px rgba(163,230,53,.6)}
+.btn-s{background:rgba(255,255,255,.05);border-color:var(--line2);color:#fff}.btn-s:hover{background:rgba(255,255,255,.09)}
+.btn-sm{padding:10px 16px;min-height:40px;font-size:14px;border-radius:12px}
+.muse{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;padding:6px 12px 6px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--t2)}
+.muse .mk{background:#fff;color:#0b0f14;border-radius:999px;padding:2px 9px;font-weight:800;letter-spacing:.02em;display:inline-flex;align-items:center;height:22px}
+.muse .mk img{height:14px;width:auto}
+section{padding:96px 0}
+@media(max-width:700px){section{padding:64px 0}}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--g);margin-bottom:14px}
+h1{font-size:clamp(38px,6.2vw,72px);line-height:1.02;font-weight:900;letter-spacing:-.05em}
+h2{font-size:clamp(28px,4vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.04em}
+h3{font-size:19px;font-weight:700;letter-spacing:-.02em}
+.g{color:var(--g)}.lead{font-size:clamp(17px,2vw,20px);color:var(--t2);max-width:60ch;margin-top:20px}
+.sub{color:var(--t3);max-width:58ch;margin-top:14px;font-size:17px}
+.hero{padding:72px 0 40px}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:44px;align-items:center}
+@media(max-width:940px){.hero .grid{grid-template-columns:minmax(0,1fr)}}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.note{font-size:13px;color:var(--t3);margin-top:16px}
+.baxi-stage{position:relative;display:grid;place-items:center;min-height:380px}
+.baxi-stage:before{content:"";position:absolute;width:min(420px,90%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(163,230,53,.28),transparent 66%)}
+.baxi-stage img.baxi{position:relative;width:min(330px,72vw);aspect-ratio:1;object-fit:cover;border-radius:50%;background:#fff;box-shadow:0 30px 80px -20px rgba(163,230,53,.45)}
+.chip{position:absolute;background:rgba(22,27,34,.92);backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:14px;padding:10px 14px;font-size:12.5px;box-shadow:0 18px 40px -12px #000}
+.chip b{display:block;font-size:15px}.chip small{color:var(--t3)}
+.chip.a{left:-6px;top:26px}.chip.b{right:-6px;bottom:44px}
+@media(max-width:520px){.chip.a{left:0}.chip.b{right:0}}
+.shot{border-radius:20px;border:1px solid var(--line2);overflow:hidden;background:var(--s);box-shadow:0 50px 120px -30px rgba(0,0,0,.9),0 0 0 1px rgba(163,230,53,.08)}
+.shots{display:grid;grid-template-columns:1fr 280px;gap:22px;align-items:end;margin-top:48px}
+.shots .m{border-radius:30px;border:1px solid var(--line2);overflow:hidden;box-shadow:0 40px 100px -30px #000}
+@media(max-width:800px){.shots{grid-template-columns:1fr}.shots .m{max-width:260px;margin:0 auto}}
+.strip{border-block:1px solid var(--line);background:rgba(255,255,255,.02)}
+.strip .wrap{display:flex;gap:14px 38px;flex-wrap:wrap;justify-content:center;padding-block:22px;color:var(--t3);font-size:14px;font-weight:600}
+.strip span:before{content:"✓";color:var(--g);margin-right:8px}
+.cards{display:grid;gap:16px;margin-top:44px}
+.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:940px){.c3,.c4{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.c2,.c3,.c4{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),var(--s);border:1px solid var(--line);border-radius:20px;padding:26px;transition:.2s}
+.card:hover{border-color:rgba(163,230,53,.3);transform:translateY(-3px)}
+.card p{color:var(--t3);margin-top:10px;font-size:15px}
+.ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:rgba(163,230,53,.12);border:1px solid rgba(163,230,53,.25);margin-bottom:18px;color:var(--g)}
+.ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pain{border-left:3px solid var(--y)}.pain h3{font-size:17px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
+@media(max-width:820px){.steps{grid-template-columns:1fr}}
+.step{position:relative;padding:28px;border-radius:20px;border:1px solid var(--line);background:var(--s)}
+.step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--g);color:#0b1503;font-weight:900;margin-bottom:18px}
+.step p{color:var(--t3);margin-top:8px;font-size:15px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;align-items:center}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.split>*{min-width:0}.tool{flex-wrap:wrap;word-break:break-word}
+pre{background:#0a0d11;border:1px solid var(--line2);border-radius:16px;padding:20px;overflow-x:auto;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#c7d0db}
+pre .k{color:var(--lilac)}pre .s{color:var(--g)}
+.tool{display:flex;gap:10px;align-items:center;font:13px ui-monospace,Menlo,monospace;color:var(--t2);padding:9px 0;border-bottom:1px solid var(--line)}
+.tool i{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;font-family:Inter}
+.tool .r{background:rgba(124,58,237,.18);color:var(--lilac)}.tool .w{background:rgba(163,230,53,.14);color:var(--g)}
+.principle{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:34px;border-radius:26px;border:1px solid rgba(163,230,53,.22);background:radial-gradient(500px 220px at 100% 0,rgba(163,230,53,.12),transparent 70%),var(--s)}
+@media(max-width:820px){.principle{grid-template-columns:1fr;padding:24px}}
+ul.ok{list-style:none;padding:0;display:grid;gap:12px}ul.ok li{display:flex;gap:12px;color:var(--t2)}ul.ok li:before{content:"✓";color:var(--g);font-weight:800}
+ul.no li:before{content:"×";color:#f87171}
+.price{max-width:520px;margin:44px auto 0;text-align:center;padding:40px 30px;border-radius:28px;border:1px solid rgba(163,230,53,.35);background:radial-gradient(420px 220px at 50% 0,rgba(163,230,53,.16),transparent 70%),var(--s);box-shadow:0 0 0 6px rgba(163,230,53,.04)}
+.price .v{font-size:64px;font-weight:900;letter-spacing:-.05em;margin:10px 0}.price .v small{font-size:22px;color:var(--t3);font-weight:600}
+.price ul{text-align:left;margin:24px auto;max-width:360px}
+details{border:1px solid var(--line);background:var(--s);border-radius:16px;padding:0 22px;margin-top:12px}
+summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:600;font-size:17px;display:flex;justify-content:space-between;gap:14px}
+summary::-webkit-details-marker{display:none}summary:after{content:"+";color:var(--g);font-size:24px;line-height:1}details[open] summary:after{content:"–"}
+details p{color:var(--t3);padding:0 0 20px}
+.final{text-align:center;padding:100px 0;position:relative}
+.final img.baxi{width:140px;height:140px;border-radius:50%;margin:0 auto 22px;background:#fff;box-shadow:0 20px 60px -10px rgba(163,230,53,.5)}
+footer{border-top:1px solid var(--line);padding:34px 0;color:var(--t3);font-size:13.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justify-content:space-between}
+.js .reveal{opacity:0;transform:translateY(18px);transition:.6s cubic-bezier(.2,.7,.2,1)}.js .reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;transition:none}}
+.mobile-cta{display:none}
+@media(max-width:700px){.mobile-cta{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:60}.mobile-cta .btn{width:100%;box-shadow:0 14px 40px -8px rgba(163,230,53,.6)}footer{padding-bottom:90px}}
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <nav>
-    <a class="marca" href="index.html"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAEAAQADASIAAhEBAxEB/8QAHQABAAICAwEBAAAAAAAAAAAAAAYHBQgDBAkCAf/EAD8QAAEDAwMCAwYEBAMHBQAAAAEAAgMEBREGEiEHMRNBUQgUImFxkTJigaEVQlKxI3LBCRYXJTOSoiQ00eHx/8QAGwEBAAIDAQEAAAAAAAAAAAAAAAECAwQFBgf/xAAxEQACAgEBBgUDAwQDAAAAAAAAAQIDEQQFEiExQWETIlFxsQYUgUKh0TKR4fAVI8H/2gAMAwEAAhEDEQA/ANyx2RAiAIiIAiIgCIiAIiIAiIgCIiAIi6OobpTWSxV13qziCjgfO/nuGgnH1PZQ2kssHeRYPQ18OodNUlykY2OeSNpmjb2a4tBwPlghZxUptjdBWQfBkyi4vDCIiyEBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBYrUmorPpyCnqL1WNo4J5hCyV7HFm8jIBcBhuccZWVWM1TZKDUmnq6x3SIS0lZCYpB5jPZw9CDgg+oVLN7de5zJWM8Tu0VXS1tO2po6iKoheMtkjeHNP6hVH7VmoP4boimsjJNj7tPtfz3iZhxH6uLQqe0VqnUXT/AFfX6cqKyQ1dsndHJG4/BVRtP4seuMH6HPqut7SWq/8Ae7V2n6imjkioY7edrnfhMpeTKM/lAbnK87btfxap0TW7Z+z7r+DO61BqUeKL66PXFsDqShMg2VNFEWj8zWA/2yrSJAGScBa2ac1BS2N1nuFTM3womQuD2nIc3AyR68ZWQ1f1ErtSSSCndJR2tn4IQ7DpB5F+PM+nYfPuuXsvblei0bjZxafBe/8AkyWwdk88i8Ke/wBmqLqLXT3CGerLXO8OI7sAdySOAsmoN0c06LRp0XKqZ/zC5ASyEjlkf8jB6DBz9SpyvX6Ky22mNlqw3xx6Lp+TWmop4iERFtFAiIgCIiAIiIAiIgCIiAIiIAiIgCIiEBERCQiIgCIiA61dcaCgDTXV1NSh34TNK1mfuV8Ut1tdXn3W40c+Dg+HO13PpwVjNaaN0zrGg9z1HZ6WvYARG97cSRZ82PHxNP0K1X6w9MtQ9NKhlzs9zrKuxuk2wVJcfEpnE8Ry44c09g719D30dXdfSt6EU0ZIRjJ4bO17YVG/T3U23akpWhvv9KH7scGSP4HA/Vpaqev1+qK21vpoZM01RJ4jWnB24GDj0znB9QFKpNT0msLRHZ9TGepNPudC10x3RkjBdE7y7DLTkcdlX99t8lifHCZveKMgiCoDdu7kktcPJwzyP1C8w7q9Vc5Shuz9H/4+payLqeU8ot3EdZpyi8WR26lhZNG0eY2DcPsM/opJ0+pmX69263glwqJ27h+XzP8A2gqsLfqCKlhomSvzuhDdo5428/phZaw3+pt48W3VslJIGlnjMO1+0jBAPlkei4H2jrac1lZ/bPFFlc7ZJ8jeV9RSUsQEk8MLGfD8Tw0D5cr5p7jQVLwynraaVx8mStJ+wK1D0PbtVa2vAttoq52Fw31FTI9xZCw8F7/6ieQB5/utktAdNdN6PjZNTQOrrmB8dwqvjlJ89vkwfJv7r3eg12q1fm8NRj7/ABwK2QhB4TyTNERdkwhERAEREICIiEhERCAiIhIREQBERAEREAREQBERAEREBEOoWqNR6djEll0LctRR7dz301RE3b8thO936NVQ1HtBWG80tTYtWabhpaeqa+nqKSepeJWg8EOBjADvkXAjuro6g680poO0/wAS1TeKegidnwo3HdLMR5MYPicfoOPPC0j9o/rvpTqBIaa06HZHI07Y7rUzbal7R2BZHxj5OcSPktPUU3T41zx2wv4LxlFc0RPW1rqrLd6mutniVVqY8vhqGPa6RjM8eI0cg+pxj5rgptUxuoIZX0lNWOfIJPDqRujaWHh23zPf9PqoPT3+4NjbC6pnbEBwN+MLrOrouAwQDHkTwP3WhHZuY4taz2J/VvIv/Ups2p45rtR2mltddBCJWe7ZDJYwNzmuHbdjJBAHbCwtilFU8bdgiacGR7g1o+WfM/IKrqLUlZSv2idm0N24Erhxjt+L0WUt2o2RsaDTSAN4YYZ8hv0DgQtD/hpRhuqxP0zkmz/slvYx7G42hupujtD6ditFuiifOW+LUzzvMRnkxzgBp+Edm5I/dWXobXl11O6KRuibzS0UmC2sm2xsI9Q15DiPoCtLOjvV3TekdRe837TUd4fuBZLUybZIj/UAcsJ9MgYxxhbtdNOp+j9f0wdYriBVBu59HOAyZo9QM4cPm0kLp6HSaqtLxLOC5JJY+CZyh+mJNURF1zCEREAREQBERAEREICIiEhERAEREAREQBERCAiIhIVfdd+p1s6XaLku9S1lTcagmK3UZdgzy47n0Y3u4/p3IVgrVDWGmaH2kOuVZFSXSSi01pakZTSVUPxPq5HSEuDWuOGty143Afy55yFDYKd0PoPqX7RmtK3UFyuggoGSbKy6TguZH5iCGMHyBHwjAAIJOTzZQ6H9O9BVTKOen/341HEN8xr3GG3UYGPxRMOZHcjDC45zk4WwGra63dOdKWrSekqGKlnqB7vRQR4HhsaMvkJPd35j3Jyc4VOVdJLUTu8Oud7yxxyQ7EcpJBc1zjl3P9XfPJXmtvbb+wShD+p9fQ6mz9D4/mly+SLs6V6RnudTcai3QGqmeZIm08QZFA484bHy0NH9JzwpTbrBbaAw09ys9uhjJDYHw07fBc4euRkO+R/RdnTdayatfSVEDqeaB2HwkYc0/wCo+fmpPVVFNJTzWrwY6h0zMTF4yyMH+7vMendfK9XrtXfNxum2vf4PTV1VVryJI69x01ZWlkklvpXVL2DYGQs3u/zcY2/VRi/dJ9I32fx7pYaKlqC3bHNRN8ID6luMnPmchSqOGpskvvc00lZb5NuZ3gGSHIAG/wBW/m8vP1UmIo47f7xJKBEe5HO/P/z6LFTLUVS3qpuOOuWuBMlBrElkqy8dE+nOpKxtDc7SzTFwfHtgulpPhxPLcDE0DssB/M3GSeSPOsupPRHqF0WZBquxXoXmzUz2vlqKVhglon54cW7jhucDe0+fIAWy0UMzn+JMGg7dsUbhna3+kn1P/wBKW6OusNc2TTtyijmjMJ8Nkrd4ezkFjs8EY7fLI8l9C+mfqOepn9tqn5v0y9ez7/Jwdo7PVcfEq5dV/BE/Zq6wU/Uiw+5XGVjL9SMzK3Ab47RxvA8iDw4fQjg8XCtT9X9Nbb0F6l2fqhaamao03Pdfd6u3klpohM0hrmEHMgB3DBHAx37ram3VdPX0EFbSSiWnnjbJE8dnNIyCveJ+pw2c6IikgIiIAiIgCIiAIiIAOyIOyIAiIgCIiAIiIAiIgIr1duUtn6XanudPUCmnp7XUPilIztfsIafrkha8eyhrfpvoTR7TqLV1qp75f6jxHRML3injj/w2MleG4Yc7nfEf5go97XHVrUFXrC89PKCqbT2aKJsMzYx8UsnBIcfT5fJa22qenbWsZKI/+lJt3YDQ7wXEfrnb+uFVx45JRub1I1baZrzW3+rvFup3uqX0dA6WpaA2BmWbhk9iSXEjvwq7p+omjqes2P1FRFrAWg5c4H55A81q1UBxcxrS5uW5LvM+Xf8ARZKTTF6i/hRqKCqiF3P/AKFzwR443hmW+oyQMrzOt+ndPqpylfa8y9MLp3ydKracqopQiuBtZJrnRV4qKd1FqS2U1fDGWx1ksxjbgg/4bsgZGex/lPPyUk0fdqK40ZipJIS5jtshjkEmD58gnOfXzWo1/wBE3Ow1VwEwlqKGgr3W+Wupy7wDO0AloJ7d/PusZbautt9bJ7lX1EL2Y2yQyGNxB9S3C49n0VptRSvt7n2bw/jH+Daq25JPzQWOx6AOutBaLV7xcJ4YKRrMHx3BrcYxjJ4Kg8Ov9FWutppDqG3T0e53hU0VSZTSOPqGg5GPt2Wol7vFzraHxa64VNY8ENa6omdLtz5jcSv2x2SprbVWXcUdZU0VDs96n3uEce4gNBIwMkkcK9H0XXXBfc359kks/nIntt58kP7m7Q6laIq9pjv9Nzxgh4/uFlbTqO1SytrbbdqGoqIpA+IMmaSQPIjvyMrUiLRkM1ltVXSWk1M1zpKirigppJDMyGF210hAPbIOMZ7FQtlVLb7vBHT1VQ+nlcWlj5MuYe4Id38leP0jpp2eJp72pJ9nxT/HVGNbYnjEopo3b9ofXnTDV2hr9oOTWNqp70acT05mLhFHPGQ9rTKGlodxtIznkjupN7J14qr10Rs1TWTxzSML4wWA8NByAc9zz+60ImZFcq+Yhzcx0LZJCDnc7ec5x59lbvs+a+1V0/qLVb6WRk+n62ud73TvGQxvimIuB/lPw/svbxT5vmch9jfFECK5UIiIAiIgCIiAIeyIgCIiAIiIAiIgCIiAIURAeZXtFVhb1o1eM5eLiXAn/KFVta4vDQ09njH9lbHtdWue0e0BqeGSNwZUSMqYzjux7AQf7j9FUYxJIxhdtDpAM+nI5VVlR4krmSyhq6bTusKKqulphukFFUu8akmJDJgHZwcf5gftnhWrBUWy99WKbX0GopbvbKCgmvL6apZtlt/gD/Dp3NA2gbywN28EfvG+p+jqmenp73bAyY1jGNqaZx2vZOwBu5h7HLcZB+v0rf3W60xkicyrhD27HgMcA4ehwcELibtW0IK2M8ScXF/nnw6e6/dGe/Tzqm1jgWV0z1XbNN2G+ag1Bdf4tJd3SwP053ZUvPxGackYa0F3wlvxE55UO0Hp+s1hfJrfRRAb8yO5OGMBwBnvjJx6rD0VludbKIaWjqp3uPAbER+5V/8ARa3U3T0vdfINtZVbS94GWsaBwwH5Z5PqtXa2rhs2i2yh71s+S9uHJei682bGg0butW+sRXMpbV9grdLXetsNZC5kgYJWjyOOct+RAU0v2oLVrHplbbXaKz+A11o2RusTGn3e4yPcGieMjky5PIfnjJBV2dZtMWfqVpP3/T9O4ait7RJSzAf9QZ+KJx8we49D9StVa61V1ur3R1Vvr7bUxuy5giJDT6jsR+6x7I2jVtaiErJYtrfFd/XD6NfldGTtDRTosbivK+Ral8nhp+stDamaqGm6LSNvhoxXMyXh0DAZWxtH4pHSOeA08Hz9FDupGo7bq/qX/ErFZm26CeQBsTcbpX9vEcB8Ic4kEhvCjQpzPO6SWesmmkcS4+7Oc9xPckk8lW10N6W1tRqGn1Pdo3wUNC9s0cEuDNUPb8TG7R+FucHJOTgBbWot0uyqvuLp8Yxwu79ubbfry7cTX0+ltvmoRRWFTSSaf1LqS1ulDnQyzU7nE99r8f6KV6O1NLSwiheWSCqmbGzjlodMT98uKiHUOWSPqBqQzPY6R1yqNxby05kPZc/TSirL1rrTltp4nP8AfbpBEwjnnxBn7DJ+i7GmnKzTwk+bS+DHclGySXqerFE4upIXHOTG0nP0XKvxgDWho7AYC/VsJYWDEERFICIiAIiIAiIgCIiAIiIAiIgCIiAIiICFdS+l2i+oNO46islLPXNp3w09dsxPACDgtcMZwTkA5GVp9fvY06hU14ihs96sVdQvmAFTJI+F0bePiczafnw0lb7Kpfa0v98070XuFXYKuWiqppoqZ1TEcPiY8nJafInAbn5oCgNZWuWz3aa01kYL6GNjJHtPw+MSY9wHoWsP3C6Nhs1kklzPC17geWY8/kqz6Za0c2kn09fahzpSxzaWeV2d/wARdtJPOQXOx8jjyUvs9cImurBJhxOAzPZoOMj6r5xtXRW0zlCLa9O56vS3wsipPiY3qDctTdPdWRVzXwT2Gvx4TxSgincBzHxj689wsja+sVtnDfen2WcAcifxYj9i0hSWG82+82+W0XKngrqadn+JFKNzCPLPofQjBCiFT0o0N4kssFwno2HnwauN0ob8myM5I+oz81j0luzra1XtGrE1w3knxX445JlVqN/NFiUX69CWQ9dLVb6MCCo07TtDeGtkmlP/AGsj/wBVg7PqfU/VnWYprK6ipLRRN8WqrnW/G53lH8RJwf0OMlfdj6NaGuNJGZbq6ZmQS+ijcC4em5/A+uCs71AvNDoTQVTYdE00dukbA73d0PL9x/E8uPLn4zyfPCx3T2VGao2dVm2XDMs4jnr5v4Jdepj577MxXHh17dCeW7T1pFKx9TbIY6hv4wIgC1w/RZRs9PB4T4mbN8TmsYOPw8g/UgkD/wDFpja9ZXCNrMPrZ6rOTKKqbxHH9Hf6Kd6p6l6njoIrVcvdH1VXSlsxp5v8aIPbg7ztwxxHpk90u+jNRG6Kdyln3WPnJjr2zXKDe41gmN59knqNdtV3Cvmu2nqW31MpqvepKh/wtedxBYG5y0E9zg47q1PYy6WWeym86kc+O7MprjJS2itkgDQ5jMtdURg5Ld+cA5/D9VEPZd09fepOn62wXfV99otL2ox/8sp6gu8cP3HY6V3IaNv4QPPyW39jtVvslpprVaqWOloqZgjhiZ2aP7k+pPJX0yEFCKiuSPMSk5NtndREVyoREQBERAEREAREQBERAEREAREQBERAEREAVB+3Bf6q0dLaWhZCDSXKtENTKW5DQ1pe1ufLLh/4q/For7Y/WqfU14qdEWCcNsNFLsqZG4PvczTyc/0NPbHcgn0QGtVxkEkhLW+fDgV3bRqK6UEYgZOZohnax55H0KxLoX92ux8lxudK3iWLeB5hY7aYWrdmsovCyUHmLLKsusaQRNj8R0FR3c5/d588qW27Wop2tdLtlI7N7hUUJ2DhzC5nm14/sVIdIPs/8SbS3WeanikIDJNxLWE9t35fmOQuDrdiUSi54b7dTpafaE01FlyzdQmTUzTHH4M4HLgeH8eY8vqoDqfVdNPOTUVHiyns1vIZ9PVYHXMtkhr3UNjqX1TGu2yStcRG535Mnn6/ZRgOjjc4MacjjgZJWPZ2wqIpWpNZ/uW1O0Zt7vMk02pqqWJ8FKwUbHjDnjHiEHvj0WOw4yCR52jOSSfiP1XTp21Lx/hQ7M/zP7rtsosuzPIZT6dh9l6CnT10rEFg5k7Z2f1M2+9ge/STV9+sdPFupRTx1MsgH4JA7a0E/mBdx+Vbarzz9mnqvV9NtTtp53mTT9c9ra6DaCW44EjT3y3PbsRkei9CKWeGqpoqmnlZLDKwPjew5a5pGQQfQhZjGciIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIhIAJJwEBUvtUdRW6A6ZVPutQI7xdA6losH4mZHxyD/K08fNzV5uVUpnne52SSfNWp7U/UpuvuqNdNDVbrXQOdR0DQfh2MOC/wCrnZd9MeiqaQtc3fE9pcO4z3QHxA8F23zGV2ow13BWNpXHx3/Nd6J6A+6qMCCTHos1Y9KXi9wOqrfbnVFK2oippZwRshe/AaXnOWt/MeODysPPl9O8NGSQri6FxXFmnrhWi20dHTe8xxG7TTyshkGfihqI2hwliwcEkNDd/LhwtLaGplpqXZHnlc+/+/4ZKWSstTaVu9ipm1Vxt7qeD311NHOSC2Z8bsP8M5+No/qHHI5XUZEC45A7lXB18o7nJoukrf4XbK+ljqXwtu9NJI6KFocNkMETg0RRcYDmhwdt/EqjhdlgJ8+c4wo2fqpaqnxJYzl8v9+ePYNYZyhrWsXUrJdgy04OFzyP4wsReXENjOe5IK3iDK0U+GtcTz5Len2LOoY1Fo2XSFfPuuFmANPuPMlMTx9djuPoWrQWilb8LpHBrR2yVYHR/XztEa8tmoKSo/8AbygTxg4EsR4ew/UfuAgPT5F17ZW01xt1NcKOQS01TE2aF47OY4Ag/YrsIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAKP9SZKiHp3qSal3e8MtNU6Lb33CJ2MfNSBfE8Uc0L4ZWB8b2lrmnsQeCEB5CsY5rhmFrARwD3+pX7NSxyN7kO8jlTrr5oOv6d9S7jYp45PdnymW3ykcTU7idhHzH4T6FpUE94DX7GnJzjKA6LY301SWyA89ifNdpvf6rOW3S941LR1U1spnysoozLUTOcGxxgDPxOPA4zwsNFCGwMzy7GcqkbYSk4p8Vz7e5Zxkkm1wZysdghXtpGWoj6e2V7pad9q9xmcacR7/BlBIfUT4A3U+8gPjzyQD8Q+BUNtA7qW6N1xd9NU4pKYU1ZRCcVLaWsi8SNso7PbyMHz9M84zytDaelnqa0oc08/s1+GQngtnUcFQ3pve6v3umNoktLcRlhYyok8QYmpNwOynEvaLIJJ3ANGGmiGuUm1fru8anpXUVQKShopKg1UtNRReGyWY/zu5OT9hnnGeVGIo24xkqNl6WzT1y8Tm3nh7Ln6sN5P1wysZdo/F2RxAudu8llHsDWloOCRwfQrjqbJV0dRH7+Wt8dgfE6KZr2kEZAyPP5FdFySaTfFjDxk6dDbwMb8l31IKyTI/DAaW+IM9nnK4qafwJvdql2c/gk+SkOhtNXPWmtLfpi0Rl9XWziMHHEbRy55/K1uSforEHoN7MUtRN0F0g+pDhJ7htG487A9wZ/4gKyFj9NWmlsOn7fZKFu2moKaOniGP5WNDR+vCyCAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAr7rj0qsPVPTIt9yHu1wpSZLfXMbl9O8+R/qYcDLf1GCAV5say0PqzReoquz6istbSVFKXfEYXGORo/nY/GHMI5yF60LDa5s8uoNGXqxU87aeW4UE1KyR3ZpewtBPy55QHmBT6xqbb04k07QPEbLlITVOb+JzARkZ+eAPoFF2T54KyGudP1umNRV2n7pAymr7dO6nnYx2WlwPJa7zB45WCBIWCmiFO9u9Xl+7MlljnjPRYMgXghGv4XRbNjjuvrxfms5jO+yTHmueObbhYoTL99457oDKvqAe67ovM0unp7dLLhkY3MGBwQcj7H+6jgnJPddq100lfWRUkLHTTVD2xMjb3c4kAD78KGsg71rtV81JcKC32S0Vtwr6lwEUMEDnOdnj0xj5ngY5Xon7OfRa2dMLQa6rLa3UtdE0VtVj4YhgExRejc9z3cRntgCS9B9J1+iOk1g0zdXROrqKnImEZ3NY5z3PLAfPG7GfkpwpAREQBERAEREAREQgIiISEREAREQBERAEREAREQBERAeePtraCuemOpVTfqutp6ykv881XThgIfCA5uWOB443DBB5x5LX4NjPBdtK3B/wBorI/+OaZiJ+D3OYj6+IM/2C1F8MOHIQHE2Fp7SN+6+vdx5vaviaADlWd7OnRa7dYdQVlLBXNtVqt8bX1lc6EyYc4nZG1uRlxwT3AABPoCBWzKZpHL2j7L7bSwk4dM0Y+YVte0p0DunR80FfHcxerLXPMTar3fwnQzAZ2PbkjkZIIPOHcDHNOQsaTkgIDuxxULQCZA4+ndWh7OehK7X3UWktlqqIKEUgFZNPO12BGx7choHd3IwOB81W9K2MAbWgYWxPsJzuZ1mdFniS2VAP6FhQG+KIiAIiIAiIgCIiAIiIQEREJARB2RAEREAREQBERAEREAREPZAaM/7ROtk/4jWOjc4FjLSHsaO4LpX5z9gtX4pG8Bw2n5rZL2s7vbdYe0PUWO6XWG1260UXujap9K0uErW+I5hLiMgl2Ac/TuqL1BbLbbK91NRXOnusJp2SCeFu0Nc4ZLSMnkf6rF40fE8PrjPJ/PIGClZ5k/ZejXsVaVi010Es9QYQyrvLn3KoJGCd5xH+nhtZ9yvPyx2C6XbVFt01FStp6641UVLF4rsNa6RwaC7GSBzk+a9Uentik0xoWx6cmqRVSWyghpHzBu0SFjA0kDyHCyJp8gRL2ntLxat6Gaptrog+eGidW0xxy2WH/Ebj5naR9CV5dxDJ4+q9gb/QC62OvthlMIq6aSDxAMlm9hbnHyyvKTqVo656B13ctI3PwqiqoJAwyxZDJWloLXDPIBBHdSDCwPc3HBd9BlX17EdTK3r9ao2kNEtJVMkB8x4ROPuB9lSmnxSyV0cFe+OljdIGySPjc8RDzJaDk49FbHQW/WvSfW/TNZQV8FVSmbwaqY0HhljZQWENyST+Ic8fQqrkk8A9G0QdkVgEREICIiEhERAEREAREPZAB2REQBERAEREICIiEhERAFHeoes7BoXTM9+1BXRU8EfwxRlw8SokwS2KNv8zzjgD69gs3caqOht9RWzZ8OCJ0jsDkhozx81ofrLrt1WqdVz1cdsMdHFUPkpI6yyeN7uCMYY5zMt4HcHJ5QFU9ULlfdTaruOpr7SVVPPX1DpsSska1gJ+FjdxHAGAPosJR0skj444ozLNI5rY2NG8l2RgAEZzlXddev2t6i3+BXT2CdkrCJop7SHNI8wQ9xB+yqmyXKoZqyjuNptwqaqOubUR01LCS12H7gxrRkgeQ78YVJNqLwuJODsaDslzb1RorfI0xOoblEK2VxDhTbZWtc4u7Ag8A9ycYXqQOy0Lvti17qrUdNUs09S6VsLa6OtmhmlY2ad4eCXyhmXOfwcAgAfut843BzA4diMha+jtsthvWJKXVc8e7DR+nsV5oe1TRzO686kYxzJIp7kWskwBueQ0FpPq0nHPYYXpeV53dXoL1SdcdVVsFLBdLZV3aaV9Pvbva4O4IDuzh6jOVmuk4xzHiyCmHtnoq+elrmOiqI5CyQPwCHDjBOPLCkummXZtXFXWmkrp5oJGyxywRvcWPaQQePmFi7/cJp9SVVdcreI5ZKnxTDUMOMDGGkcEjjBVoaf9orqFbqGK326LT8VPGAyJkNrDQweQDWOA/ZWg5OKyuJKN4ukHUK0dQtLQ3GimjjuMLWsuNC44lpZschzTztJBLT5j6FTVaMW3rR1T/itNcaSnNVM/Z7wKawbXSsac7DIGlxb34z5lbsaduP8XsFvungSU5q6aOYxSNIdGXNBLSDyCM4/RXDO+iIhAREQBERAEREICIiEgIiIAiIgCIiAIiIAiIgMZqq2zXfTlfbKapbSzVMDo45nM3hjiOCW5GR+oVG0PTHq5ZZiaO56TuUWTjxJamBx/Ta4D7rYVFVxT5kptFM0lg6kStbFdNKaWmxwXtujnfs+ErN0ehr5PhsxtVpjd+P3XMj8eg+Fg/urLRR4cSd5kGoumGn4iw1tTc7iAcls9Tta4/NsYaCPkpyAAMAYARFMYqKwkVyFV+sOhWgtS3KpuM0FxoKuqeZJpaKrc3c8nJdtcHNBPyCtBFLSfMGud19n/UNHUOFiv1urqQHLI7ix0cgHoS0OaT88Bfdq6e9UbRIBR2bS8gH8xub2fsIVsSijcRbeZUFHYesErQyUaPomeZ96qZj9gwA/dWhp6kqqGy0tLXTxT1MbMSyRMLGOdnJwCSQPqV30RRS5ENthERWICIiAIiIAiIgCIiA/9k=" alt="Caxy, o mascote da Abacaxy">Abacaxy<span>.</span></a>
-    <a class="dash" href="index.html">← Dashboard do Caxy</a>
-  </nav>
+<nav class="top"><div class="wrap">
+  <a class="logo" href="#topo"><svg viewBox="0 0 48 64" aria-hidden="true"><defs><clipPath id="pb1"><ellipse cx="24" cy="42" rx="17" ry="20.5"/></clipPath></defs><path d="M24 2c2 6 1 9 0 13-1-4-2-7 0-13zM14 9c4 2 6 5 7 9-4-1-7-4-7-9zM34 9c0 5-3 8-7 9 1-4 3-7 7-9zM9 17c5 0 9 2 11 6-5 1-9-1-11-6zM39 17c-2 5-6 7-11 6 2-4 6-6 11-6z" fill="#A3E635"/><ellipse cx="24" cy="42" rx="17" ry="20.5" fill="#A3E635"/><g clip-path="url(#pb1)" stroke="#0B0F14" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M0 30l48 28M0 44l48 28M0 16l48 28M0 58l30 14"/><path d="M48 30L0 58M48 44L0 72M48 16L0 44M48 58L18 72M48 2L0 30"/></g></svg>Abacaxy</a>
+  <div class="links"><a href="#problema">O problema</a><a href="#painel">O painel</a><a href="#muse">Conecta com o Muse</a><a href="#preco">Preço</a><a href="#faq">Perguntas</a></div>
+  <a class="btn btn-p btn-sm" href="https://muse.ai/join" target="_blank" rel="noopener">Começar com o Muse</a>
+</div></nav>
 
-  <!-- ============ HERO ============ -->
-  <header class="hero">
-    <img class="caxy" src="data:image/jpeg;base64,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" alt="Caxy, o mascote da Abacaxy — abacaxi 3D de moletom preto, headset e óculos">
-    <br><span class="selo">KIT CAXY</span>
-    <h1>Instale o Caxy no seu Muse e tenha uma <span>máquina de canais</span> de YouTube</h1>
-    <p class="sub">O mesmo método que opera 4 canais todos os dias: roteiro, vídeo, thumb, postagem agendada e link de afiliado — sem você precisar gravar, editar ou aparecer.</p>
-    <p class="tagline">Menos cliques. Mais campanhas.</p>
-    <div class="cta">
-      <a class="btn" href="https://muse.ai/join" target="_blank" rel="noopener">Começar com o Muse →</a>
-      <p class="codigo" style="margin-top:16px;">Use o código de indicação <strong>7T4DYH</strong> ao entrar: <a href="https://muse.ai/join" target="_blank" rel="noopener">muse.ai/join</a></p>
+<header class="hero" id="topo"><div class="wrap grid">
+  <div>
+    <span class="muse"><span class="mk"><img src="assets/img/muse-logo.svg" alt="" onerror="this.remove()">Muse</span>Conecta com o Muse</span>
+    <h1 style="margin-top:22px">A central de comando dos seus <span class="g">canais dark.</span></h1>
+    <p class="lead">Veja o que temos, o que estamos produzindo, o que já publicamos e o que os agentes estão fazendo — em um único painel, sem abrir YouTube, Instagram e Shopee um por um.</p>
+    <div class="cta"><a class="btn btn-p" href="https://muse.ai/join" target="_blank" rel="noopener">Começar com o Muse →</a><a class="btn btn-s" href="#painel">Ver o painel por dentro</a></div>
+    <p class="note">Código de indicação ao entrar no Muse: <b style="color:#fff">7T4DYH</b> · Sem promessa de ganhos — método, painel e rotina.</p>
+  </div>
+  <div class="baxi-stage"><img class="baxi" data-baxi src="assets/img/baxi-head.png" alt="Baxi, o mascote da Abacaxy">
+    <div class="chip a"><small>Agentes</small><b>Execuções com registro real</b></div>
+    <div class="chip b"><small>Dados</small><b>Sem números fictícios</b></div></div>
+</div></header>
+
+<div class="strip"><div class="wrap"><span>Painel responsivo (computador e celular)</span><span>Banco de dados Supabase</span><span>Servidor MCP para o Muse</span><span>Publicação automática na Vercel</span></div></div>
+
+<section id="problema"><div class="wrap">
+  <div class="eyebrow">O problema</div><h2 class="reveal">Operar vários canais vira uma <span class="g">segunda jornada de trabalho.</span></h2>
+  <p class="sub">O trabalho não é falta de ideia. É falta de visão do todo e de um sistema que lembre, cobre e registre por você.</p>
+  <div class="cards c2">
+    <div class="card pain reveal"><h3>Cada número mora num lugar</h3><p>Inscritos no Studio, seguidores no Instagram, comissão na Shopee. Para saber como a operação está, você abre tudo — todo dia.</p></div>
+    <div class="card pain reveal"><h3>Ninguém sabe o que está travado</h3><p>Vídeo parado na edição, upload bloqueado, verificação pendente. Sem um quadro, o gargalo só aparece quando já custou dias.</p></div>
+    <div class="card pain reveal"><h3>Os agentes trabalham no escuro</h3><p>Rotinas rodam, falham ou ficam paradas — e o único jeito de saber é perguntar. Falta histórico: quem fez o quê, quando, com qual resultado.</p></div>
+    <div class="card pain reveal"><h3>Monetização sem mapa</h3><p>Quantos inscritos e horas faltam? Qual canal está perto? Sem metas medidas, o canal vira conteúdo solto.</p></div>
+  </div>
+</div></section>
+
+<section id="painel" style="background:rgba(255,255,255,.015);border-block:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">O painel</div><h2 class="reveal">Abra o Abacaxy e <span class="g">enxergue a operação inteira.</span></h2>
+  <p class="sub">Visão geral, canais, produção, agentes, afiliados, rotinas e integrações — organizados como software profissional, no computador e no celular.</p>
+  <div class="shots reveal"><div class="shot"><img src="assets/img/painel-desktop.png" alt="Painel Abacaxy — visão geral no computador" loading="lazy"></div><div class="m"><img src="assets/img/painel-mobile.png" alt="Painel Abacaxy no celular" loading="lazy"></div></div>
+  <p class="note" style="text-align:center">Capturas reais do painel, com os dados reais da operação em 06/12/2026.</p>
+  <div class="cards c4">
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></div><h3>Visão geral</h3><p>Inscritos, horas, views, seguidores e receita. Gráficos com meta e filtro de período.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M8 21h8M12 19v2"/></svg></div><h3>Canais</h3><p>Uma página por canal: status, métricas, bloqueadores e o que falta para monetizar.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M12 2v20"/></svg></div><h3>Produção em Kanban</h3><p>11 etapas, do livro escolhido ao vídeo publicado. Cada vídeo com seu histórico.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></div><h3>Central de agentes</h3><p>Status, última e próxima execução, resultados e erros — sempre com registro-fonte.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Rotinas e objetivos</h3><p>O que roda sozinho, quando rodou e como terminou. Metas com prazo e progresso.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div><h3>Afiliados e receita</h3><p>Shopee, Mercado Livre e Amazon lado a lado. Onde não há dado, o painel diz.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0V8zM12 17v5"/></svg></div><h3>Integrações</h3><p>Status, última sincronização e erros de cada conexão. Pronto para novas fontes.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></div><h3>Chat com o Baxi</h3><p>Pergunte “o que está travado?” e receba a resposta a partir dos dados reais.</p></div>
+  </div>
+</div></section>
+
+<section id="como"><div class="wrap">
+  <div class="eyebrow">Como funciona</div><h2 class="reveal">Três passos. <span class="g">Uma operação visível.</span></h2>
+  <div class="steps">
+    <div class="step reveal"><h3>Conecte ao Muse</h3><p>O Muse se liga ao Abacaxy por um servidor MCP e passa a ler e registrar a operação.</p></div>
+    <div class="step reveal"><h3>Os agentes operam</h3><p>Pesquisa, roteiro, produção e publicação rodam como rotinas — cada execução fica registrada.</p></div>
+    <div class="step reveal"><h3>Você acompanha e decide</h3><p>Abre o painel, vê gargalos, metas e resultados, e decide o próximo passo.</p></div>
+  </div>
+</div></section>
+
+<section id="muse" style="background:rgba(255,255,255,.015);border-block:1px solid var(--line)"><div class="wrap split">
+  <div>
+    <span class="muse"><span class="mk"><img src="assets/img/muse-logo.svg" alt="" onerror="this.remove()">Muse</span>MCP · Abacaxy</span>
+    <h2 style="margin-top:18px" class="reveal">Conecta com o <span class="g">Muse</span> em minutos.</h2>
+    <p class="sub">O Abacaxy expõe um servidor MCP. O Muse lê o estado da operação e registra execuções, métricas e rotinas reais — sem copiar e colar.</p>
+    <div style="margin-top:22px">
+      <div class="tool"><i class="r">lê</i>abacaxy_overview</div><div class="tool"><i class="r">lê</i>abacaxy_list_channels · list_videos · list_agents</div>
+      <div class="tool"><i class="w">escreve</i>abacaxy_report_agent_run</div><div class="tool"><i class="w">escreve</i>abacaxy_report_metrics_snapshot</div><div class="tool"><i class="w">escreve</i>abacaxy_report_routine_run · log_activity</div>
     </div>
-  </header>
-
-  <!-- ============ DOR ============ -->
-  <h2><span class="bar"></span>A dor: o canal que não sai do zero</h2>
-  <p>Você sabe que o YouTube pode vender por você todos os dias. Mas, na prática, o canal não anda:</p>
-  <ul class="dor">
-    <li><strong>Gravar todo dia é impossível</strong> — a rotina engole o tempo e o canal fica parado por semanas.</li>
-    <li><strong>Editar vira um segundo trabalho</strong> — roteiro, corte, thumb, descrição, postagem… cada vídeo custa horas.</li>
-    <li><strong>Nada é automático</strong> — sem rotina, sem agendamento e sem padrão, o canal depende da sua energia do dia.</li>
-    <li><strong>Sem monetização no radar</strong> — vídeo sem link de afiliado, sem meta e sem acompanhamento é só conteúdo solto.</li>
-  </ul>
-  <p>O problema não é falta de ideia. É falta de <strong>sistema</strong> — e é isso que o kit Caxy entrega.</p>
-
-  <!-- ============ O QUE É ============ -->
-  <h2><span class="bar"></span>O que é o kit Caxy</h2>
-  <p>O kit Caxy é o método completo para transformar o seu Muse em um operador de canais de YouTube: ele planeja, produz, agenda e publica por você, todos os dias, seguindo regras claras de qualidade e monetização.</p>
-  <p>Você não compra um robô pronto nem um canal pronto. Você recebe o método — prompts, regras, rotinas e fluxos — para aplicar no <strong>seu próprio Muse</strong> e construir a sua máquina de canais.</p>
-
-  <!-- ============ O QUE RECEBE ============ -->
-  <h2><span class="bar"></span>O que você recebe</h2>
-  <ul>
-    <li><strong>Prompts e regras do Caxy</strong> — o passo a passo para o seu Muse produzir vídeos longos, Shorts, Reels, cards e stories todos os dias.</li>
-    <li><strong>Rotinas prontas</strong> — produção noturna, postagem das 9h, agendamento nas plataformas e verificação de qualidade.</li>
-    <li><strong>Modelo de vídeo e de thumb</strong> — o padrão visual testado (apresentadores, onda sonora, thumb com destaque) para o canal ter cara de canal grande desde o primeiro vídeo.</li>
-    <li><strong>Estratégia de monetização</strong> — como usar links de afiliado em cada vídeo, o que medir (inscritos, horas de exibição, vendas) e o ritmo para bater as metas.</li>
-    <li><strong>Fluxo de 4 canais</strong> — o mesmo sistema aplicado a canais de livros, finanças, cortes e conteúdo infantil.</li>
-  </ul>
-
-  <!-- ============ PROVA ============ -->
-  <h2><span class="bar"></span>O método já roda todos os dias</h2>
-  <p>O kit Caxy não é teoria: é o sistema que opera os 4 canais do Vinícius, com rotina diária, metas e acompanhamento — começando do zero, com método.</p>
-  <div class="prova">
-    <div class="item"><h4>📚 Dobra da Página</h4><p>Um livro de negócios por dia, resumido em conversa. 1 episódio publicado, episódios 2 a 25 prontos.</p></div>
-    <div class="item"><h4>💰 Explicando Finanças</h4><p>Finanças e negócios explicados com desenho. Identidade pronta, episódio 1 em produção.</p></div>
-    <div class="item"><h4>🎮 GOAT Momentos GTA 6</h4><p>Cortes de streamer — só os melhores momentos e descobertas. Plano pronto.</p></div>
-    <div class="item"><h4>✝️ Infantil Cristão</h4><p>Histórias da Bíblia para crianças, em 3D cartoon. Em planejamento.</p></div>
   </div>
+  <div><pre><span class="k">{</span>
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"abacaxy"</span>: {
+      <span class="k">"type"</span>: <span class="s">"http"</span>,
+      <span class="k">"url"</span>: <span class="s">"https://abacaxy.vercel.app/api/mcp"</span>,
+      <span class="k">"headers"</span>: { <span class="k">"Authorization"</span>: <span class="s">"Bearer &lt;seu-token&gt;"</span> }
+    }
+  }
+<span class="k">}</span></pre>
+  <p class="note">Autenticação por token de integração, guardado só no servidor. Nenhuma credencial aparece no painel.</p></div>
+</div></section>
 
-  <!-- ============ PARA QUEM É ============ -->
-  <div class="card roxo">
-    <h3>Para quem é</h3>
-    <ul>
-      <li>Para quem quer um canal no YouTube mas não tem tempo de gravar e editar.</li>
-      <li>Para quem já tem um negócio e quer o canal vendendo por ele todos os dias.</li>
-      <li>Para quem quer começar do zero, com um método, e não no improviso.</li>
-    </ul>
+<section><div class="wrap"><div class="principle reveal">
+  <div><div class="eyebrow">Princípio do produto</div><h2>Dado real ou nada.</h2><p class="sub">Se uma integração não entrega um número, o painel mostra “dado não disponível” e explica o que conectar. Nunca um valor plausível para preencher o gráfico.</p></div>
+  <ul class="ok"><li>Todo número mostra a fonte e a data da última atualização</li><li>Diferencia dado sincronizado de dado em tempo real</li><li>Falhas de coleta aparecem na interface</li><li>Snapshots históricos são imutáveis</li></ul>
+</div></div></section>
+
+<section id="preco" style="background:rgba(255,255,255,.015);border-block:1px solid var(--line)"><div class="wrap" style="text-align:center">
+  <div class="eyebrow">Kit Caxy</div><h2 class="reveal">O método e a rotina para <span class="g">montar a sua operação.</span></h2>
+  <div class="price reveal">
+    <div style="font-weight:700;color:var(--t2)">Kit Caxy</div>
+    <div class="v"><small>R$</small> 997</div>
+    <ul class="ok"><li>Prompts e regras para o seu Muse produzir todos os dias</li><li>Rotinas prontas: produção noturna, postagem, verificação</li><li>Modelo de vídeo e de thumb testado</li><li>Estratégia de monetização com afiliados e metas</li><li>O fluxo dos 4 canais já em operação</li></ul>
+    <a class="btn btn-p" style="width:100%" href="https://muse.ai/join" target="_blank" rel="noopener">Começar com o Muse →</a>
+    <p class="note">O primeiro passo é entrar no Muse com o código <b style="color:#fff">7T4DYH</b> (plano gratuito) e ver o assistente funcionando.</p>
   </div>
+</div></section>
 
-  <!-- ============ O QUE NÃO INCLUI ============ -->
-  <div class="card amarelo">
-    <h3>O que o kit NÃO inclui</h3>
-    <ul>
-      <li><strong>Não há transferência de um Muse treinado</strong> — cada pessoa tem o próprio Muse; o kit é o método para configurar o seu.</li>
-      <li><strong>Não prometemos ganhos, inscritos ou viralização</strong> — resultado depende da constância, do nicho e do trabalho diário.</li>
-      <li><strong>Não é um canal pronto</strong> — você constrói o seu, com o sistema que usamos todos os dias.</li>
-    </ul>
-  </div>
+<section><div class="wrap split">
+  <div><div class="eyebrow">Para quem é</div><h2>Para quem opera <span class="g">mais de um canal.</span></h2>
+    <ul class="ok" style="margin-top:24px"><li>Quer canais no YouTube sem gravar e editar todo dia</li><li>Já tem negócio e quer o canal trabalhando por ele</li><li>Quer começar do zero com método, não no improviso</li><li>Precisa enxergar a operação toda num só lugar</li></ul></div>
+  <div class="card"><h3>O que não está incluído</h3>
+    <ul class="ok no" style="margin-top:16px"><li>Transferência de um Muse treinado — cada pessoa tem o seu</li><li>Promessa de ganhos, inscritos ou viralização</li><li>Canal pronto — você constrói o seu com o sistema</li></ul>
+    <p class="note">Resultado depende de constância, nicho e trabalho diário.</p></div>
+</div></section>
 
-  <!-- ============ PREÇO ============ -->
-  <h2><span class="bar"></span>Quanto custa</h2>
-  <div class="card">
-    <p class="preco">R$ 997</p>
-    <p>O valor do kit Caxy ainda será anunciado. O primeiro passo, sem custo, é entrar no Muse com o link de indicação abaixo e ver o assistente funcionando.</p>
-  </div>
+<section id="faq" style="padding-top:20px"><div class="wrap" style="max-width:820px">
+  <div class="eyebrow">Perguntas</div><h2>Antes de começar</h2>
+  <details><summary>Preciso saber programar?</summary><p>Não. O kit é um método de prompts, regras e rotinas para o seu Muse. O painel é só abrir e usar.</p></details>
+  <details><summary>O Abacaxy posta sozinho no meu canal?</summary><p>Ele organiza, registra e mostra a operação. Você continua no comando; o sistema tira o trabalho repetitivo de planejar e acompanhar.</p></details>
+  <details><summary>Preciso do Muse pago?</summary><p>Não para começar. O plano gratuito já permite usar o assistente e aplicar o método.</p></details>
+  <details><summary>O código 7T4DYH me dá dinheiro?</summary><p>Não. A indicação do Muse rende tokens para você e para quem indicou — não é dinheiro.</p></details>
+  <details><summary>Os dados do painel são em tempo real?</summary><p>Não. São sincronizados periodicamente (checagem diária e eventos registrados) e cada número mostra a data da última atualização.</p></details>
+  <details><summary>E se eu ainda não tiver canal?</summary><p>O método inclui a rotina de criação, o modelo de vídeo e thumb e a estratégia de monetização desde o primeiro vídeo.</p></details>
+</div></section>
 
-  <div class="cta">
-    <a class="btn" href="https://muse.ai/join" target="_blank" rel="noopener">Entrar no Muse com o código 7T4DYH →</a>
-    <p class="codigo" style="margin-top:16px;">Link de indicação: <a href="https://muse.ai/join" target="_blank" rel="noopener">muse.ai/join</a> · Código: <strong>7T4DYH</strong></p>
-  </div>
+<section class="final"><div class="wrap">
+  <img class="baxi" data-baxi src="assets/img/baxi-head.png" alt="Baxi">
+  <h2>Menos cliques. <span class="g">Mais canais.</span></h2>
+  <p class="lead" style="margin-inline:auto">Comece pelo Muse e abra a sua central de comando.</p>
+  <div class="cta" style="justify-content:center"><a class="btn btn-p" href="https://muse.ai/join" target="_blank" rel="noopener">Entrar no Muse com o código 7T4DYH →</a><a class="btn btn-s" href="index.html">Abrir o painel</a></div>
+</div></section>
 
-  <!-- ============ FAQ ============ -->
-  <h2><span class="bar"></span>Perguntas frequentes</h2>
-  <div class="faq">
-    <details>
-      <summary>Preciso saber programar para usar o kit Caxy?</summary>
-      <p>Não. O kit é um método de prompts, regras e rotinas para o seu Muse — você segue o passo a passo e aplica no seu próprio assistente.</p>
-    </details>
-    <details>
-      <summary>O Caxy é um robô que posta sozinho no meu canal?</summary>
-      <p>Não. O Caxy é o método que organiza a produção e o agendamento dos vídeos. Você continua no comando do canal; o sistema tira de você o trabalho repetitivo de planejar, roteirizar e organizar cada publicação.</p>
-    </details>
-    <details>
-      <summary>Preciso do Muse pago para começar?</summary>
-      <p>Não. O primeiro passo é entrar no Muse — o plano gratuito já permite começar a usar o assistente e aplicar o método.</p>
-    </details>
-    <details>
-      <summary>O código 7T4DYH me dá dinheiro?</summary>
-      <p>Não. A indicação do Muse rende tokens para você e para quem indicou — não é dinheiro. O código é a porta de entrada para começar no Muse com o método Caxy.</p>
-    </details>
-    <details>
-      <summary>E se eu ainda não tiver canal nenhum?</summary>
-      <p>O kit foi feito para quem começa do zero: o método inclui a rotina de criação, o modelo de vídeo e thumb e a estratégia de monetização desde o primeiro vídeo.</p>
-    </details>
-  </div>
+<footer><div class="wrap"><a class="logo" style="font-size:19px" href="#topo"><svg viewBox="0 0 48 64" aria-hidden="true"><defs><clipPath id="pb2"><ellipse cx="24" cy="42" rx="17" ry="20.5"/></clipPath></defs><path d="M24 2c2 6 1 9 0 13-1-4-2-7 0-13zM14 9c4 2 6 5 7 9-4-1-7-4-7-9zM34 9c0 5-3 8-7 9 1-4 3-7 7-9zM9 17c5 0 9 2 11 6-5 1-9-1-11-6zM39 17c-2 5-6 7-11 6 2-4 6-6 11-6z" fill="#A3E635"/><ellipse cx="24" cy="42" rx="17" ry="20.5" fill="#A3E635"/><g clip-path="url(#pb2)" stroke="#0B0F14" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M0 30l48 28M0 44l48 28M0 16l48 28M0 58l30 14"/><path d="M48 30L0 58M48 44L0 72M48 16L0 44M48 58L18 72M48 2L0 30"/></g></svg>Abacaxy</a><span>Central de canais dark · conectada ao Muse</span><span>© 2026 Abacaxy · Sem promessa de resultados</span></div></footer>
+<div class="mobile-cta"><a class="btn btn-p" href="https://muse.ai/join" target="_blank" rel="noopener">Começar com o Muse →</a></div>
 
-  <div class="honesto">
-    <strong>Transparência, sem promessa vazia:</strong> não existe transferência de um Muse treinado — cada pessoa tem o próprio Muse, e o kit Caxy é o método para configurar o seu. Não prometemos ganhos, inscritos ou viralização: resultado depende da constância, do nicho e do trabalho diário. O que o kit entrega é o sistema completo que usamos todos os dias nos nossos canais.
-  </div>
-
-  <div class="cta">
-    <a class="btn sec" href="https://muse.ai/join" target="_blank" rel="noopener">Quero começar — muse.ai/join · código 7T4DYH</a>
-  </div>
-
-  <a class="voltar" href="index.html">← Voltar ao dashboard do Caxy</a>
-  <footer>Caxy — Central de canais do Vinícius · Abacaxy · Menos cliques. Mais campanhas.<br>Repositório: vinicius7IA/Abacaxy</footer>
-
-</div>
+<script>
+document.documentElement.classList.add('js');
+fetch('assets/img/caxy-mascote.txt').then(function(r){return r.text()}).then(function(t){document.querySelectorAll('[data-baxi]').forEach(function(i){i.src=t.trim()})});
+var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.05}):null;
+document.querySelectorAll('.reveal').forEach(function(el){io?io.observe(el):el.classList.add('in')});
+</script>
 </body>
 </html>
