@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caxy — Central de Canais</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     CAXY — CENTRAL DE CANAIS (dashboard estático p/ GitHub Pages)
+     ------------------------------------------------------------
+     LOGIN: portão simples, NÃO é segurança real (site estático,
+     a senha fica visível no código-fonte). Para TROCAR A SENHA,
+     edite a constante SENHA no <script> no fim desta página e
+     publique novamente no GitHub. Senha inicial: caxy123
+     ============================================================ */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Montserrat', Arial, sans-serif; background: #fff; color: #111; line-height: 1.55; }
+  a { color: #E93F40; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ---------- Login (portão) ---------- */
+  #login-gate { position: fixed; inset: 0; background: #111; color: #fff; z-index: 100;
+    display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #login-gate.hidden { display: none; }
+  .login-box { width: 100%; max-width: 380px; text-align: center; }
+  .login-box .logo { font-size: 52px; font-weight: 900; letter-spacing: 2px; }
+  .login-box .logo span { color: #E93F40; }
+  .login-box p { color: #bbb; margin: 10px 0 24px; font-size: 14px; }
+  .login-box input { width: 100%; padding: 14px 16px; border: 2px solid #333; border-radius: 10px;
+    background: #1c1c1c; color: #fff; font-family: 'Montserrat', Arial, sans-serif; font-size: 16px; text-align: center; }
+  .login-box input:focus { outline: none; border-color: #E93F40; }
+  .login-box button { width: 100%; margin-top: 12px; padding: 14px; border: none; border-radius: 10px;
+    background: #E93F40; color: #fff; font-family: 'Montserrat', Arial, sans-serif;
+    font-size: 16px; font-weight: 800; cursor: pointer; }
+  .login-box button:hover { background: #d32f30; }
+  #login-erro { color: #ff8a8a; font-size: 13px; min-height: 20px; margin-top: 10px; }
+  .login-aviso { font-size: 11px; color: #888; margin-top: 18px; }
+
+  /* ---------- Header ---------- */
+  header { padding: 36px 0 8px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .brand h1 { font-size: 44px; font-weight: 900; letter-spacing: 1px; line-height: 1; }
+  .brand h1 span { color: #E93F40; }
+  .brand p { color: #555; margin-top: 8px; font-size: 15px; }
+  .btn-sair { border: 2px solid #111; background: #fff; color: #111; font-family: 'Montserrat', Arial, sans-serif;
+    font-weight: 700; font-size: 13px; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+  .btn-sair:hover { background: #111; color: #fff; }
+  .atualizado { font-size: 12px; color: #888; margin-top: 4px; }
+
+  /* ---------- KPIs ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 28px 0; }
+  .kpi { border: 2px solid #111; border-radius: 14px; padding: 18px; }
+  .kpi .num { font-size: 30px; font-weight: 900; }
+  .kpi .num small { font-size: 15px; color: #E93F40; }
+  .kpi .lbl { font-size: 13px; color: #555; margin-top: 2px; }
+  .kpi .meta { font-size: 12px; color: #999; }
+
+  /* ---------- Seções ---------- */
+  h2 { font-size: 24px; font-weight: 900; margin: 40px 0 16px; }
+  h2 .bar { display: inline-block; width: 10px; height: 24px; background: #E93F40; border-radius: 3px; margin-right: 10px; vertical-align: -3px; }
+
+  /* ---------- Metas ---------- */
+  .meta-card { border: 2px solid #111; border-radius: 14px; padding: 20px; margin-bottom: 14px; }
+  .meta-card .topo { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .meta-card .titulo { font-weight: 800; font-size: 17px; }
+  .meta-card .valores { font-weight: 700; color: #E93F40; }
+  .barra { height: 12px; background: #eee; border-radius: 999px; margin-top: 12px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: #E93F40; border-radius: 999px; }
+  .meta-card .detalhe { font-size: 13px; color: #555; margin-top: 10px; }
+
+  /* ---------- Canais ---------- */
+  .canais { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .canal { border: 2px solid #111; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; }
+  .canal h3 { font-size: 20px; font-weight: 900; }
+  .status { display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin: 10px 0 12px; }
+  .status.andamento { background: #E93F40; color: #fff; }
+  .status.aguardando { background: #111; color: #fff; }
+  .status.planejamento { background: #eee; color: #111; }
+  .canal ul { list-style: none; font-size: 14px; color: #333; }
+  .canal ul li { margin-bottom: 7px; padding-left: 18px; position: relative; }
+  .canal ul li::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; background: #E93F40; border-radius: 2px; }
+  .canal .prox { margin-top: 14px; padding-top: 14px; border-top: 1px solid #eee; font-size: 14px; }
+  .canal .prox strong { color: #E93F40; }
+  .canal .links { margin-top: 12px; font-size: 13px; }
+  .canal .links a { font-weight: 700; }
+
+  /* ---------- Rodapé ---------- */
+  footer { margin-top: 56px; border-top: 2px solid #111; padding-top: 28px; text-align: center; }
+  footer h2 { margin-top: 0; }
+  footer p { color: #555; max-width: 640px; margin: 0 auto 20px; font-size: 15px; }
+  .btn-vendas { display: inline-block; background: #E93F40; color: #fff; font-weight: 800; font-size: 17px;
+    padding: 16px 32px; border-radius: 999px; text-decoration: none; }
+  .btn-vendas:hover { background: #d32f30; }
+  .rodape-fino { margin-top: 28px; font-size: 12px; color: #999; }
+
+  @media (max-width: 720px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .canais { grid-template-columns: 1fr; }
+    .brand h1 { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN (portão simples — ver aviso no <style> e no README) ============ -->
+<div id="login-gate">
+  <div class="login-box">
+    <div class="logo">CAXY<span>.</span></div>
+    <p>Central de canais do Vinícius.<br>Digite a senha para entrar no dashboard.</p>
+    <input type="password" id="senha" placeholder="Senha" autocomplete="off">
+    <button onclick="entrar()">Entrar</button>
+    <div id="login-erro"></div>
+    <p class="login-aviso">Portão simples de site estático — não é segurança real. Troque a senha inicial na primeira entrada (veja o README do repositório).</p>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>CAXY<span>.</span></h1>
+      <p>Central de canais — Dobra da Página, Explicando Finanças, GOAT Momentos GTA 6 e Infantil Cristão.</p>
+      <p class="atualizado">Atualizado em 06/12/2026 · Números conferidos, nada inventado.</p>
+    </div>
+    <button class="btn-sair" onclick="sair()">Sair</button>
+  </header>
+
+  <!-- ============ KPIs — Dobra da Página ============ -->
+  <div class="kpis">
+    <div class="kpi"><div class="num">7 <small>/ 1.000</small></div><div class="lbl">Inscritos no YouTube</div><div class="meta">Dobra da Página</div></div>
+    <div class="kpi"><div class="num">2,7h <small>/ 4.000h</small></div><div class="lbl">Horas de exibição</div><div class="meta">Dobra da Página</div></div>
+    <div class="kpi"><div class="num">52</div><div class="lbl">Visualizações no YouTube</div><div class="meta">Dobra da Página</div></div>
+    <div class="kpi"><div class="num">1</div><div class="lbl">Seguidores no Instagram</div><div class="meta">@dobradapaginaoficial</div></div>
+  </div>
+
+  <!-- ============ METAS ============ -->
+  <h2><span class="bar"></span>Metas</h2>
+
+  <div class="meta-card">
+    <div class="topo"><span class="titulo">Monetizar o Dobra da Página no YouTube</span><span class="valores">7 / 1.000 inscritos · 2,7h / 4.000h</span></div>
+    <div class="barra"><i style="width:0.7%"></i></div>
+    <p class="detalhe">Faltam 993 inscritos e cerca de 3.997,3h. Episódio 2 pronto, aguardando a verificação de identidade do YouTube para subir.</p>
+  </div>
+
+  <div class="meta-card">
+    <div class="topo"><span class="titulo">Vender R$ 100 mil na Shopee em 6 meses</span><span class="valores">R$ 0 / R$ 100.000</span></div>
+    <div class="barra"><i style="width:0%"></i></div>
+    <p class="detalhe">Prazo até 06/06/2027. Ritmo necessário: cerca de R$ 549 por dia. Links de afiliado dos 30 livros já prontos.</p>
+  </div>
+
+  <div class="meta-card">
+    <div class="topo"><span class="titulo">Meta do Caxy — R$ 539 por mês</span><span class="valores">R$ 0 / R$ 539</span></div>
+    <div class="barra"><i style="width:0%"></i></div>
+    <p class="detalhe">O valor da maior assinatura mensal do Muse. Meta de 30 dias: gerar pelo menos R$ 539 por mês em vendas para o plano se pagar.</p>
+  </div>
+
+  <div class="meta-card">
+    <div class="topo"><span class="titulo">Pagar o plano Maximum com os ganhos — 60 dias</span><span class="valores">R$ 0 / R$ 1.141</span></div>
+    <div class="barra"><i style="width:0%"></i></div>
+    <p class="detalhe">Prazo até 04/02/2027. Plano Maximum do Muse Code (US$ 200/mês, cerca de R$ 1.141).</p>
+  </div>
+
+  <!-- ============ CANAIS ============ -->
+  <h2><span class="bar"></span>Canais</h2>
+
+  <div class="canais">
+    <div class="canal">
+      <h3>📚 Dobra da Página</h3>
+      <span class="status andamento">NO AR — EM ANDAMENTO</span>
+      <ul>
+        <li>1 vídeo por dia às 9h: um livro de negócios resumido em conversa (Rafael e Carol), 30 minutos</li>
+        <li>Episódio 1 publicado: Hábitos Atômicos</li>
+        <li>Episódios 2 a 25 prontos (vídeo 1080p, 30 fps)</li>
+        <li>Episódio 26 travado: serviço de voz sobrecarregado</li>
+        <li>Episódios 27 a 30 em fase 1 (roteiro, capa, thumb e descrição)</li>
+        <li>3 Shorts por dia + 3 Reels + 1 story + 1 card motivacional</li>
+      </ul>
+      <p class="prox"><strong>Próximo passo:</strong> episódio 2 sobe assim que a verificação de identidade do YouTube for aprovada.</p>
+      <p class="links"><a href="https://www.youtube.com/@dobradapagina" target="_blank" rel="noopener">youtube.com/@dobradapagina</a> · <a href="https://www.instagram.com/dobradapaginaoficial" target="_blank" rel="noopener">Instagram @dobradapaginaoficial</a></p>
+    </div>
+
+    <div class="canal">
+      <h3>💰 Explicando Finanças</h3>
+      <span class="status aguardando">EM CRIAÇÃO — AGUARDANDO VERIFICAÇÃO</span>
+      <ul>
+        <li>Finanças, negócios, dinheiro e investimento — explicado com desenho</li>
+        <li>Estilo cartoon 2D, em português</li>
+        <li>Identidade visual pronta (logo, banner e modelo de thumb)</li>
+        <li>Canal ainda NÃO criado: o YouTube bloqueia a criação enquanto a verificação de identidade está em análise</li>
+        <li>Episódio 1 em produção: “Como o dinheiro funciona” (8 a 10 min)</li>
+      </ul>
+      <p class="prox"><strong>Próximo passo:</strong> assim que a verificação aprovar, criar o canal, aplicar logo e banner e publicar o episódio 1.</p>
+      <p class="links">Canal ainda sem link — será adicionado aqui quando for criado.</p>
+    </div>
+
+    <div class="canal">
+      <h3>🎮 GOAT Momentos GTA 6</h3>
+      <span class="status planejamento">PLANO PRONTO — CANAL A CRIAR</span>
+      <ul>
+        <li>Cortes de streamer de GTA 6 — só os melhores momentos e descobertas</li>
+        <li>Conceito: aparecer no GOAT Moments é o selo, o sonho dos streamers</li>
+        <li>Formato: Shorts de 30 a 60 segundos, 3 por dia</li>
+        <li>Só cortar quem permite; sempre com crédito ao streamer</li>
+        <li>Nunca repostar sem transformar; sem final, cutscene isolada ou vazamento</li>
+      </ul>
+      <p class="prox"><strong>Próximo passo:</strong> criar o canal após a verificação do YouTube, gerar logo/banner e produzir os 9 primeiros Shorts.</p>
+      <p class="links">Canal ainda sem link — será adicionado aqui quando for criado.</p>
+    </div>
+
+    <div class="canal">
+      <h3>✝️ Infantil Cristão</h3>
+      <span class="status planejamento">EM PLANEJAMENTO — SEM NOME AINDA</span>
+      <ul>
+        <li>Vídeos cristãos infantis: histórias da Bíblia para crianças</li>
+        <li>Estilo 3D cartoon, linguagem simples, narração suave</li>
+        <li>Primeiro vídeo planejado: 5 a 8 minutos</li>
+        <li>Nome do canal ainda não definido</li>
+      </ul>
+      <p class="prox"><strong>Próximo passo:</strong> definir o nome do canal e produzir o primeiro vídeo (história da Bíblia em 3D cartoon).</p>
+      <p class="links">Canal ainda sem link — será adicionado aqui quando for criado.</p>
+    </div>
+  </div>
+
+  <!-- ============ REGRAS ============ -->
+  <h2><span class="bar"></span>Regras da casa</h2>
+  <div class="meta-card">
+    <p style="font-size:15px;">Todos os vídeos têm narração e áudio — nada mudo. Vídeos do YouTube sempre antes dos Reels. Tudo agendado nas plataformas, nunca postado na hora quando dá para agendar. Nunca marcar conteúdo como gerado por IA no YouTube. Nunca inventar números, links ou handles.</p>
+  </div>
+
+  <!-- ============ VENDAS ============ -->
+  <footer>
+    <h2>Quer uma máquina de canais como essa?</h2>
+    <p>O Caxy é o método que constrói e opera esses 4 canais todos os dias. Instale o Caxy no seu Muse e tenha a sua própria máquina de canais de YouTube monetizando.</p>
+    <a class="btn-vendas" href="vendas.html">Ver a página de vendas do Caxy →</a>
+    <p class="rodape-fino">Caxy — Central de canais do Vinícius · Repositório: vinicius7IA/Abacaxy</p>
+  </footer>
+</div>
+
+<script>
+  /* ============================================================
+     SENHA DO DASHBOARD — para trocar, edite o valor abaixo
+     (entre aspas) e publique o arquivo novamente no GitHub.
+     Senha inicial: caxy123 (trocar na primeira entrada).
+     Atenção: site estático não tem backend — a senha fica
+     visível no código-fonte. É um portão simples, não
+     segurança real. Não coloque aqui nenhuma informação
+     sensível.
+     ============================================================ */
+  var SENHA = 'caxy123';
+
+  var gate = document.getElementById('login-gate');
+  var input = document.getElementById('senha');
+  var erro = document.getElementById('login-erro');
+
+  if (localStorage.getItem('caxy_autenticado') === 'sim') {
+    gate.classList.add('hidden');
+  }
+
+  function entrar() {
+    if (input.value === SENHA) {
+      localStorage.setItem('caxy_autenticado', 'sim');
+      gate.classList.add('hidden');
+    } else {
+      erro.textContent = 'Senha incorreta. Tente novamente.';
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  function sair() {
+    localStorage.removeItem('caxy_autenticado');
+    gate.classList.remove('hidden');
+    input.value = '';
+    input.focus();
+  }
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') entrar();
+  });
+  input.focus();
+</script>
+</body>
+</html>
