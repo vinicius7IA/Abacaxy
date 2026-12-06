@@ -290,6 +290,7 @@
       requestAnimationFrame(loop);
     }
     quadro(0);
+    var scr = mount.querySelector('.px-scroll'); if (scr && scr.scrollWidth > scr.clientWidth) scr.scrollLeft = (scr.scrollWidth - scr.clientWidth) * 0.45;
     if (!reduz) requestAnimationFrame(loop);
 
     var dlg = mount.querySelector('#of-dlg');

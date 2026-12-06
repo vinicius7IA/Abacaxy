@@ -204,6 +204,7 @@
       var ln = mount.querySelector('#tb-local'); if (ln) ln.hidden = !Object.keys(lerLocal()).length;
     }
     desenhar();
+    if (window.innerWidth < 768 && !filtros.busca) { var cheia = board.querySelector('.tb-list:not(.vazia)'); if (cheia) board.scrollLeft = cheia.offsetLeft - 16; }
 
     function aplicar(ep, para, nota) {
       var erro = validar(ep, para); if (erro) { toast(erro, true); return; }
