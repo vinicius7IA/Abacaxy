@@ -1,0 +1,35 @@
+{
+  "snapshots": [
+    {
+      "data": "2026-12-06",
+      "fonte": "checagem diária (cron dobra-monetizacao-check-diario) + YouTube Studio + instagram-cli",
+      "youtube": {
+        "inscritos": 7,
+        "views_total": 52,
+        "horas_exibicao": 2.7,
+        "views_por_video": {
+          "ep1": 26,
+          "trailer": null
+        },
+        "views_sem_origem_identificada": 21,
+        "nota_divergencia": "Total 52; identificados 26 (ep1) + 5 do trailer v6 (excluído em 05/12, views não transferidas para o v7). 21 views sem origem identificada no workspace. Nunca somar 26+5 e chamar de total.",
+        "views_trailer_v6_excluido": 5,
+        "nota_trailer": "Trailer atual é o v7 (https://youtu.be/rxuQVIkBHmw), publicado 05/12 21:41-21:49; views do v7: não disponível. As 5 views do snapshot pertenciam ao trailer v6, EXCLUÍDO em 05/12 — não foram transferidas para o v7."
+      },
+      "instagram": {
+        "seguidores": 1,
+        "seguindo": 0,
+        "posts": 4,
+        "nota": "Conferido via instagram-cli 06/12 10:14. O quadro-producao diz '0 posts' — está desatualizado; 3 Reels motion do ep1 postados 05/12 21:33/22:19/23:10."
+      },
+      "shopee": {
+        "vendas_brl": 0,
+        "comissoes_brl": 0,
+        "links_ativos": 30
+      }
+    }
+  ],
+  "nota": "Existe UM único snapshot real (06/12/2026). Gráficos desenham só os pontos que existem em snapshots — com 1 ponto, mostram 1 ponto + linha da meta, com a nota 'Série histórica começa em 06/12/2026'. Nenhuma interpolação, nenhuma projeção desenhada como dado.",
+  "fonte": "dados-reais.json (auditoria fase 1)",
+  "atualizado_em": "2026-12-06"
+}
