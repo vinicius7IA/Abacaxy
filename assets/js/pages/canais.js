@@ -39,8 +39,9 @@
     return (a + b).toUpperCase();
   }
 
-  function avatarHtml(nome, tamanho) {
+  function avatarHtml(nome, tamanho, c) {
     var t = tamanho || 56;
+    if (c && c.logo_url) return '<img class="canal-logo" src="' + esc(c.logo_url) + '" alt="Logo de ' + esc(nome) + '" style="width:' + t + 'px;height:' + t + 'px">';
     return '<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;' +
       'width:' + t + 'px;height:' + t + 'px;border-radius:999px;flex-shrink:0;' +
       'background:var(--surface-2);border:1px solid var(--border);color:var(--text);' +
@@ -68,7 +69,7 @@
 
   function situacaoBadge(c) {
     if (c.slug === 'dobra') return '<span class="badge badge-warning">Ativo — aguardando verificação</span>';
-    if (c.slug === 'explicando-financas') return '<span class="badge badge-warning">Em criação — ep1 v1 pronto</span>';
+    if (c.slug === 'explicando-financas') return '<span class="badge badge-warning">Em criação — ep1 ' + (c.ep1 && /pronto/.test(c.ep1.video_v2 || '') ? 'v2 pronto' : 'v1 pronto') + '</span>';
     if (c.slug === 'goat-gta6') return '<span class="badge badge-info">Plano pronto — não iniciado</span>';
     return '<span class="badge badge-warning">Em criação — ep1 sendo refeito</span>';
   }
@@ -114,7 +115,7 @@
         U.fmtInt(m.views_sem_origem_identificada) + ' views sem origem identificada.';
     }
     if (c.slug === 'explicando-financas') {
-      return 'Nenhum vídeo publicado ainda. Ep1 v1 pronto (8min25s); v2 em renderização durante a auditoria 06/12 ~12:33 — re-verificar.';
+      return 'Nenhum vídeo publicado ainda. Ep1 “' + ((c.ep1 && c.ep1.titulo) || '') + '” (' + ((c.ep1 && c.ep1.duracao) || '—') + '): v2 ' + ((c.ep1 && c.ep1.video_v2) || 'não disponível') + '.';
     }
     if (c.slug === 'goat-gta6') {
       return 'Nenhum vídeo publicado ainda. Plano pronto; 1º lote (9 Shorts) não iniciado.';
@@ -132,45 +133,110 @@
     return '0 publicados · ep1 sendo refeito (formato final, mín. 10 min)';
   }
 
+  function bannerHtml(c, nome) {
+    if (c.banner_url) return '<div class="canal-banner"><img src="' + esc(c.banner_url) + '" alt="Banner de ' + esc(nome) + '" loading="lazy"></div>';
+    var cor = (c.identidade && c.identidade.cores && c.identidade.cores[0]) || '#161B22';
+    return '<div class="canal-banner vazio" style="--cb:' + esc(cor) + '"><span>' + esc(nome) + '</span><small>banner não enviado</small></div>';
+  }
+
   function renderCanais(params, mount) {
     var canais = (ROOT.Abacaxi.data.canais && ROOT.Abacaxi.data.canais.canais) || [];
-    var dataAtual = (ROOT.Abacaxi.data.canais && ROOT.Abacaxi.data.canais.atualizado_em) || '2026-12-06';
-
-    var html = '<div class="page-head"><h1 class="page-title">Canais</h1>' +
-      '<p>' + U.fmtInt(canais.length) + ' canais no total: 1 no ar, 3 em preparação, 0 monetizados. ' +
-      'Só o Dobra da Página tem métricas medidas — os demais ainda não foram criados.</p></div>' +
-      '<div class="notice notice-info"><strong>Nome do 4º canal (Vinícius, 06/12 12:50):</strong> ' +
-      '“Durma com a Bíblia (Kids)” — com “(Kids)”. O nome já está em data/canais.json.</div>';
-
-    html += '<div class="grid grid-2 mt-4">';
+    var noAr = canais.filter(function (c) { return c.status === 'no_ar'; }).length;
+    var html = '<div class="page-bar"><div><h1 class="page-title">Canais</h1><p class="caption">' + canais.length + ' canais · ' + noAr + ' no ar · ' + (canais.length - noAr) + ' em preparação · 0 monetizados</p></div></div>';
+    html += '<div class="canal-grid">';
     canais.forEach(function (c) {
-      var nome = nomeCanal(c);
-      var m = c.metricas;
-      html += '<div class="card"><div class="card-head">' +
-        '<div style="display:flex;gap:12px;align-items:center;">' + avatarHtml(nome, 56) +
-        '<div><h3 class="card-title">' + esc(nome) + '</h3>' +
-        '<p class="caption">' + esc(c.handle || 'sem handle — canal não criado') + ' · ' + esc(c.plataforma) + '</p></div></div>' +
-        statusBadge(c) + '</div>' +
-        '<p>' + esc(c.descricao_curta || '') + '</p>' +
-        '<div class="mt-3">' + monetizacaoBadge(c) + ' ' + situacaoBadge(c) + '</div>' +
-        '<div class="kv-list mt-3">' +
-        '<div class="kv-row"><span class="kv-key">Inscritos / seguidores</span><span class="kv-value">' +
-        (m ? U.fmtInt(m.inscritos) + ' inscritos' : '—') + '</span></div>' +
-        '<div class="kv-row"><span class="kv-key">Views</span><span class="kv-value">' +
-        (m ? U.fmtInt(m.views_total) : '—') + '</span></div>' +
-        '<div class="kv-row"><span class="kv-key">Publicações</span><span class="kv-value">' +
-        esc(publicacoesResumo(c)) + '</span></div>' +
-        '<div class="kv-row"><span class="kv-key">Última atualização</span><span class="kv-value">' +
-        U.fmtDate(c.atualizado_em) + '</span></div>' +
-        '</div>' +
-        '<p class="mt-3"><strong>Desempenho recente:</strong> ' + esc(desempenhoRecente(c)) + '</p>' +
-        '<p class="source-line">Fonte: ' + esc(c.fonte || '') + ' · ' + esc(U.fmtDate(c.atualizado_em)) + '</p>' +
-        '<a class="btn btn-secondary mt-3" href="#/canais/' + esc(c.slug) + '">Ver canal</a>' +
-        '</div>';
+      var nome = nomeCanal(c), m = c.metricas;
+      html += '<article class="canal-card">' + bannerHtml(c, nome) +
+        '<div class="canal-body"><div class="canal-id">' + avatarHtml(nome, 64, c) +
+        '<div class="canal-nome"><h3>' + esc(nome) + '</h3><p>' + (c.handle ? esc(c.handle) : 'canal ainda não criado') + (c.instagram ? ' · IG ' + esc(c.instagram) : '') + '</p></div>' + statusBadge(c) + '</div>' +
+        '<p class="canal-desc">' + esc(c.descricao_curta || '') + '</p>' +
+        '<div class="canal-kpis"><div><b class="num">' + (m ? U.fmtInt(m.inscritos) : '—') + '</b><span>inscritos</span></div><div><b class="num">' + (m ? U.fmtInt(m.views_total) : '—') + '</b><span>views</span></div><div><b class="num">' + (m ? U.fmtHoras(m.horas_exibicao) : '—') + '</b><span>exibição</span></div></div>' +
+        '<div class="canal-acoes"><a class="btn btn-secondary btn-sm" href="#/canais/' + esc(c.slug) + '">Ver canal</a>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-imagens="' + esc(c.id) + '">Logo e banner</button></div>' +
+        '</div></article>';
     });
-    html += '</div>';
-    html += '<p class="caption mt-4">Dados atualizados em ' + U.fmtDate(dataAtual) + ' · data/canais.json.</p>';
+    html += '</div><p class="caption mt-4">Métricas do snapshot de ' + U.fmtDate((ultimoSnapshot() || {}).data) + '. Canais não criados não têm métricas.</p><dialog class="dlg" id="canal-dlg"></dialog>';
     mount.innerHTML = html;
+    ligarImagens(mount, function () { renderCanais(params, mount); });
+  }
+
+  /* ------------------------------------------------------------------ upload de logo/banner */
+  function prepararArquivo(file, tipo) {
+    /* Lê, mede e — se passar de ~3 MB — reduz para caber no limite de envio (JPEG 0,9, mantendo a proporção). */
+    return new Promise(function (ok, erro) {
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return erro(new Error('Use PNG, JPG, WEBP ou GIF.'));
+      var leitor = new FileReader();
+      leitor.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.naturalWidth, h = img.naturalHeight, aviso = '';
+          if (tipo === 'logo_url' && Math.abs(w - h) > 2) aviso = 'A logo não é quadrada (' + w + '×' + h + ').';
+          if (tipo === 'banner_url' && (w !== 2560 || h !== 1440)) aviso = 'O banner recomendado é 2560×1440 (este é ' + w + '×' + h + ').';
+          if (file.size <= 3 * 1024 * 1024) return ok({ dataUrl: leitor.result, w: w, h: h, aviso: aviso, bytes: file.size });
+          var max = tipo === 'banner_url' ? 2560 : 1024, esc2 = Math.min(1, max / Math.max(w, h));
+          var cv = document.createElement('canvas'); cv.width = Math.round(w * esc2); cv.height = Math.round(h * esc2);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          var q = 0.9, d = cv.toDataURL('image/jpeg', q);
+          while (d.length * 0.75 > 3 * 1024 * 1024 && q > 0.5) { q -= 0.1; d = cv.toDataURL('image/jpeg', q); }
+          ok({ dataUrl: d, w: cv.width, h: cv.height, aviso: (aviso ? aviso + ' ' : '') + 'Reduzida para envio.', bytes: Math.round(d.length * 0.75) });
+        };
+        img.onerror = function () { erro(new Error('Não consegui ler a imagem.')); };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(file);
+    });
+  }
+
+  function ligarImagens(mount, aoSalvar) {
+    mount._aoSalvarImg = aoSalvar;          /* o mount é reaproveitado entre renders: liga o clique uma vez só */
+    if (mount._imgLigado) return; mount._imgLigado = true;
+    mount.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-imagens]'); if (!b) return;
+      var c = null, l = (ROOT.Abacaxi.data.canais && ROOT.Abacaxi.data.canais.canais) || [];
+      for (var i = 0; i < l.length; i++) if (l[i].id === b.getAttribute('data-imagens')) c = l[i];
+      if (c) abrirImagens(mount, c, function () { mount._aoSalvarImg(); });
+    });
+  }
+
+  function abrirImagens(mount, c, aoSalvar) {
+    var dlg = mount.querySelector('#canal-dlg'), online = ROOT.Abacaxi.temBackend && ROOT.Abacaxi.temBackend();
+    var zona = function (campo, titulo, dica, atual) {
+      return '<div class="drop" data-campo="' + campo + '"><div class="drop-prev ' + (campo === 'logo_url' ? 'q' : 'w') + '">' + (atual ? '<img src="' + esc(atual) + '" alt="">' : '<span>sem imagem</span>') + '</div>' +
+        '<div class="drop-txt"><b>' + titulo + '</b><small>' + dica + '</small><label class="btn btn-secondary btn-sm"' + (online ? '' : ' aria-disabled="true"') + '>Escolher arquivo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden' + (online ? '' : ' disabled') + '></label><span class="drop-msg"></span></div></div>';
+    };
+    dlg.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">Logo e banner</span><h3>' + esc(nomeCanal(c)) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
+      (online ? '<p class="caption">Arraste a imagem para o quadro ou escolha o arquivo. Confira a pré-visualização e salve.</p>' : '<p class="notice">Envio disponível no painel publicado (com o banco conectado).</p>') +
+      zona('logo_url', 'Logo (foto de perfil)', 'Quadrada · PNG/JPG/WEBP', c.logo_url) + zona('banner_url', 'Banner', '2560×1440 · PNG/JPG/WEBP', c.banner_url) +
+      '<div class="kc-actions" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost" data-fechar type="button">Fechar</button><button class="btn btn-primary" id="img-salvar" type="button" disabled>Salvar imagens</button></div>';
+    dlg.showModal();
+    var pend = {};
+    dlg.querySelectorAll('[data-fechar]').forEach(function (x) { x.onclick = function () { dlg.close(); }; });
+    dlg.querySelectorAll('.drop').forEach(function (z) {
+      var campo = z.getAttribute('data-campo'), msg = z.querySelector('.drop-msg');
+      var usar = function (file) {
+        if (!online || !file) return;
+        msg.textContent = 'Lendo…';
+        prepararArquivo(file, campo).then(function (r) {
+          pend[campo] = r; z.querySelector('.drop-prev').innerHTML = '<img src="' + r.dataUrl + '" alt="">';
+          msg.textContent = r.w + '×' + r.h + ' · ' + Math.round(r.bytes / 1024) + ' KB' + (r.aviso ? ' — ' + r.aviso : '');
+          dlg.querySelector('#img-salvar').disabled = false;
+        }).catch(function (er) { msg.textContent = er.message; });
+      };
+      z.querySelector('input').addEventListener('change', function (ev) { usar(ev.target.files[0]); });
+      z.addEventListener('dragover', function (ev) { if (online) { ev.preventDefault(); z.classList.add('over'); } });
+      z.addEventListener('dragleave', function () { z.classList.remove('over'); });
+      z.addEventListener('drop', function (ev) { ev.preventDefault(); z.classList.remove('over'); usar(ev.dataTransfer.files[0]); });
+    });
+    dlg.querySelector('#img-salvar').onclick = function () {
+      var bt = this; bt.disabled = true; bt.textContent = 'Enviando…';
+      var campos = Object.keys(pend), ultimo = null;
+      campos.reduce(function (p, campo) {
+        return p.then(function () { return ROOT.Abacaxi.api('/api/upload', { canal_id: c.id, campo: campo, image_base64: pend[campo].dataUrl }).then(function (r) { ultimo = r.registro; }); });
+      }, Promise.resolve()).then(function () {
+        if (ultimo) Object.assign(c, ultimo);
+        dlg.close(); aoSalvar();
+      }).catch(function (er) { bt.disabled = false; bt.textContent = 'Salvar imagens'; dlg.querySelector('.drop-msg').textContent = 'Erro: ' + er.message; });
+    };
   }
 
   /* ------------------------------------------------------------------ detalhe */
@@ -407,8 +473,8 @@
           '<span style="display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--border);background:' + esc(cor) + ';"></span>' +
           '<span class="num">' + esc(cor) + '</span></span>';
       }).join('') + '</div>';
-    } else {
-      html += '<p>Identidade visual ainda não definida no material consultado.</p>';
+    } else if (!id.nota) {
+      html += '<p>Identidade visual ainda não registrada.</p>';
     }
     html += '<div class="kv-list mt-3">' +
       kvRow('Fonte do canal', id.fonte ? esc(id.fonte) + ' (fonte do canal, não do Abacaxi)' : '—') +
@@ -472,20 +538,16 @@
     }
     var nome = nomeCanal(c);
 
-    var html = '<div class="page-head">' +
-      '<p><a href="#/canais">← Canais</a></p>' +
-      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' + avatarHtml(nome, 72) +
+    var html = '<p><a href="#/canais">← Canais</a></p>' + '<div class="canal-hero">' + bannerHtml(c, nome) + '</div>' + '<div class="page-head">' +
+      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' + avatarHtml(nome, 72, c) +
       '<div><h1 class="page-title">' + esc(nome) + '</h1>' +
       '<p>' + esc(c.handle || 'sem handle — canal não criado') + ' · ' + esc(c.plataforma) +
       (c.url ? ' · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.url) + '</a>' : '') + '</p></div></div>' +
       '<p class="mt-3">' + esc(c.descricao_curta || '') + '</p>' +
-      '<div class="mt-3">' + statusBadge(c) + ' ' + monetizacaoBadge(c) + ' ' + situacaoBadge(c) + '</div></div>';
+      '<div class="mt-3">' + statusBadge(c) + ' ' + monetizacaoBadge(c) + ' ' + situacaoBadge(c) + ' <button type="button" class="btn btn-ghost btn-sm" data-imagens="' + esc(c.id) + '">Logo e banner</button></div></div><dialog class="dlg" id="canal-dlg"></dialog>';
 
     if (c.slug === 'infantil-cristao') {
-      html += '<div class="notice notice-info"><strong>Nome do canal (Vinícius, 06/12 12:50):</strong> ' +
-        'o nome é <strong>“Durma com a Bíblia (Kids)”</strong> — com “(Kids)”, já em data/canais.json. ' +
-        'Formato: canal dark de histórias da Bíblia para dormir, ' +
-        'sem o Vinícius aparecer, vídeos de no mínimo 10 minutos.</div>';
+      html += '<div class="notice notice-info">Canal dark de histórias da Bíblia para dormir, sem o Vinícius aparecer, vídeos de no mínimo 10 minutos.</div>';
     }
     if (c.nome_status) {
       html += '<p class="caption">Nome: ' + esc(c.nome_status) + '.</p>';
@@ -545,6 +607,7 @@
       ' · data/canais.json, data/episodios.json, data/metricas.json, data/metas.json.</p>';
 
     mount.innerHTML = html;
+    ligarImagens(mount, function () { renderCanalDetalhe(params, mount); });
     if (ROOT.AbacaxiCharts) ROOT.AbacaxiCharts.bindTooltips(mount);
   }
 

@@ -46,8 +46,55 @@ async function rpc(fn, args) {
   return text ? JSON.parse(text) : null;
 }
 
+// Imagens: grava no Supabase Storage (bucket público abacaxy-midia). A escrita exige o header x-abacaxy-key,
+// conferido por uma policy do banco contra private.api_keys — sem service_role no servidor.
+const MIMES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+const MAX_IMG = 10 * 1024 * 1024;
+function mimeDosBytes(b) {
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') return 'image/webp';
+  if (b.slice(0, 3).toString() === 'GIF') return 'image/gif';
+  return null;
+}
+async function lerImagem({ image_base64, image_url }) {
+  let buf;
+  if (image_base64) buf = Buffer.from(String(image_base64).replace(/^data:[^,]+,/, ''), 'base64');
+  else if (image_url) {
+    if (!/^https:\/\//.test(image_url)) throw Object.assign(new Error('image_url precisa ser https'), { status: 400 });
+    const r = await fetch(image_url, { redirect: 'follow', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw Object.assign(new Error('não consegui baixar a imagem (HTTP ' + r.status + ')'), { status: 400 });
+    buf = Buffer.from(await r.arrayBuffer());
+  } else throw Object.assign(new Error('envie image_base64 ou image_url'), { status: 400 });
+  if (buf.length > MAX_IMG) throw Object.assign(new Error('imagem maior que 10 MB'), { status: 413 });
+  const mime = mimeDosBytes(buf);
+  if (!mime) throw Object.assign(new Error('formato não suportado (use PNG, JPG, WEBP ou GIF)'), { status: 415 });
+  return { buf, mime };
+}
+// destino: {canal_id, campo:'logo_url'|'banner_url'} ou {video_id, campo:'thumb_url'}
+async function salvarImagem(args, ator) {
+  const campo = args.campo;
+  const alvo = args.canal_id ? { tipo: 'canais', id: args.canal_id, ok: ['logo_url', 'banner_url'] } : args.video_id ? { tipo: 'videos', id: args.video_id, ok: ['thumb_url'] } : null;
+  if (!alvo) throw Object.assign(new Error('informe canal_id ou video_id'), { status: 400 });
+  if (!/^[a-z0-9-]{2,80}$/.test(alvo.id)) throw Object.assign(new Error('id inválido'), { status: 400 });
+  if (!alvo.ok.includes(campo)) throw Object.assign(new Error('campo deve ser: ' + alvo.ok.join(' | ')), { status: 400 });
+  const { buf, mime } = await lerImagem(args);
+  const caminho = alvo.tipo + '/' + alvo.id + '/' + campo.replace('_url', '') + '-' + Date.now() + '.' + MIMES[mime];
+  const base = env('SUPABASE_URL');
+  const r = await fetch(base + '/storage/v1/object/abacaxy-midia/' + caminho, {
+    method: 'POST', body: buf,
+    headers: { 'Content-Type': mime, apikey: env('SUPABASE_ANON_KEY'), Authorization: 'Bearer ' + env('SUPABASE_ANON_KEY'), 'x-abacaxy-key': env('ABACAXI_API_KEY'), 'cache-control': '31536000' },
+  });
+  if (!r.ok) throw Object.assign(new Error('falha ao gravar no Storage: ' + (await r.text()).slice(0, 160)), { status: 502 });
+  const url = base + '/storage/v1/object/public/abacaxy-midia/' + caminho;
+  const registro = alvo.tipo === 'canais'
+    ? await rpc('abacaxi_update_canal', { p_payload: { id: alvo.id, [campo]: url, ator } })
+    : await rpc('abacaxi_upsert_video', { p_payload: { id: alvo.id, [campo]: url, ator } });
+  return { ok: true, url, bytes: buf.length, mime, registro };
+}
+
 function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { env, sign, verify, bearer, safeEqual, rpc, send };
+module.exports = { env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem };

@@ -1,7 +1,7 @@
 // POST /api/mcp — servidor MCP (Streamable HTTP, JSON-RPC 2.0) do Abacaxy.
 // O Muse conecta aqui com: URL https://<seu-dominio>/api/mcp + header Authorization: Bearer <INGEST_TOKEN>.
 // Leitura = datasets do Supabase. Escrita = eventos REAIS (execuções, snapshots, rotinas) — nunca dados inventados.
-const { env, bearer, safeEqual, rpc } = require('./_lib');
+const { env, bearer, safeEqual, rpc, salvarImagem } = require('./_lib');
 
 const SERVER = { name: 'abacaxy', version: '2.0.0' };
 const tx = (o) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o, null, 2) }] });
@@ -15,12 +15,12 @@ const TOOLS = [
       const snaps = (ds(all, 'metricas') || {}).snapshots || [];
       const eps = (ds(all, 'episodios') || {}).episodios || [];
       const etapas = {}; eps.forEach((e) => { etapas[e.etapa_label] = (etapas[e.etapa_label] || 0) + 1; });
-      return tx({ atualizado_em: (all.datasets.meta || {}).updated_at, canais: canais.map((c) => ({ id: c.id, nome: c.nome, plataforma: c.plataforma, status: c.status_label, bloqueadores: c.bloqueadores || [] })), ultimo_snapshot: snaps[snaps.length - 1] || null, videos_por_etapa: etapas, metas: ((ds(all, 'metas') || {}).metas || []).map((m) => ({ id: m.id, titulo: m.titulo, atual: m.atual, alvo: m.alvo })), atividades_recentes: all.atividades.slice(0, 10) });
+      return tx({ atualizado_em: (all.datasets.meta || {}).updated_at, canais: canais.map((c) => ({ id: c.id, nome: c.nome, plataforma: c.plataforma, status: c.status_label, handle: c.handle || null, logo_url: c.logo_url || null, banner_url: c.banner_url || null, bloqueadores: c.bloqueadores || [] })), ultimo_snapshot: snaps[snaps.length - 1] || null, videos_por_etapa: etapas, metas: ((ds(all, 'metas') || {}).metas || []).map((m) => ({ id: m.id, titulo: m.titulo, atual: m.atual, alvo: m.alvo })), atividades_recentes: all.atividades.slice(0, 10) });
     } },
   { name: 'abacaxy_list_channels', description: 'Lista os canais com status, métricas e bloqueadores.', inputSchema: { type: 'object', properties: {} },
     run: async () => tx(((ds(await rpc('abacaxi_read', {}), 'canais')) || {}).canais || []) },
   { name: 'abacaxy_list_videos', description: 'Lista vídeos/episódios da produção. Filtro opcional por etapa (1-11) ou canal_id.', inputSchema: { type: 'object', properties: { etapa: { type: 'integer' }, canal_id: { type: 'string' } } },
-    run: async (a) => tx((((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || []).filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.canal_id || e.canal_id === a.canal_id)).map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, etapa: e.etapa, etapa_label: e.etapa_label, travado: e.travado, url_publica: e.url_publica, views: e.metricas && e.metricas.views }))) },
+    run: async (a) => tx((((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || []).filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.canal_id || e.canal_id === a.canal_id)).map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, travado: e.travado, url_publica: e.url_publica, thumb_url: e.thumb_url || null, views: e.metricas && e.metricas.views }))) },
   { name: 'abacaxy_list_agents', description: 'Lista agentes e suas execuções registradas.', inputSchema: { type: 'object', properties: {} },
     run: async () => tx(((ds(await rpc('abacaxi_read', {}), 'agentes')) || {}).agentes || []) },
   { name: 'abacaxy_report_agent_run', description: 'Registra uma execução REAL de agente (início/fim/resultado). resultado: em_execucao|concluido|parcial|falhou|bloqueado. Use o mesmo id para atualizar.',
@@ -37,7 +37,7 @@ const TOOLS = [
       const eps = ((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || [];
       const col = (e) => e.etapa <= 1 ? 'pauta' : e.etapa <= 7 ? 'producao' : e.etapa === 8 ? 'revisao_humana' : e.etapa === 9 ? 'aprovados' : e.etapa === 10 ? 'agendados' : 'publicados';
       const out = { pauta: [], producao: [], revisao_humana: [], aprovados: [], agendados: [], publicados: [] };
-      eps.filter((e) => !a.canal_id || e.canal_id === a.canal_id).forEach((e) => out[col(e)].push({ id: e.id, canal_id: e.canal_id, titulo: e.titulo, etapa: e.etapa, etapa_label: e.etapa_label, responsavel: e.responsavel || null, revisao: e.revisao || null, travado: e.travado }));
+      eps.filter((e) => !a.canal_id || e.canal_id === a.canal_id).forEach((e) => out[col(e)].push({ id: e.id, canal_id: e.canal_id, titulo: e.titulo, formato: e.formato || 'longo', thumb_url: e.thumb_url || null, etapa: e.etapa, etapa_label: e.etapa_label, responsavel: e.responsavel || null, revisao: e.revisao || null, travado: e.travado }));
       return tx(out);
     } },
   { name: 'abacaxy_move_video', description: 'Move um vídeo no fluxo de produção. Agentes podem mover entre as etapas 1-8 (8 = enviar para Revisão humana). Agente NUNCA aprova (etapa 9 é exclusiva de humano). Etapas 10 (agendado) e 11 (publicado) só para vídeos já aprovados — informe url_publica ao publicar. O banco recusa transições inválidas.',
@@ -45,6 +45,15 @@ const TOOLS = [
     run: async (a) => tx(await rpc('abacaxi_video_etapa', { p_payload: { ...a, ator_tipo: 'agente' } })) },
   { name: 'abacaxy_video_history', description: 'Histórico de movimentos/aprovações de um vídeo.', inputSchema: { type: 'object', required: ['video_id'], properties: { video_id: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_video_historico', { p_video: a.video_id })) },
+  { name: 'abacaxy_update_channel', description: 'Atualiza o cadastro de um canal: nome, url, handle, instagram, logo_url, banner_url, status, status_label, descricao_curta, identidade (objeto, mesclado), bloqueadores, proximo_passo. Só dados reais. Métricas NÃO entram aqui (use abacaxy_report_metrics_snapshot). Para enviar a imagem em si use abacaxy_upload_image.',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string', description: 'dobra | explicando-financas | goat-gta6 | infantil-cristao' }, ator: { type: 'string' }, nome: { type: 'string' }, url: { type: 'string' }, handle: { type: 'string' }, instagram: { type: 'string' }, logo_url: { type: 'string' }, banner_url: { type: 'string' }, status: { type: 'string' }, status_label: { type: 'string' }, descricao_curta: { type: 'string' }, identidade: { type: 'object' }, bloqueadores: { type: 'array', items: { type: 'string' } }, proximo_passo: { type: 'string' } } },
+    run: async (a) => tx(await rpc('abacaxi_update_canal', { p_payload: { ator: 'agente', ...a } })) },
+  { name: 'abacaxy_upload_image', description: 'Envia uma imagem para o Storage do Abacaxy e grava a URL no registro. Canal: canal_id + campo logo_url (quadrada) ou banner_url (2560x1440). Vídeo: video_id + campo thumb_url. Envie image_url (https público) OU image_base64 (PNG/JPG/WEBP/GIF, até 10 MB). Retorna a URL pública.',
+    inputSchema: { type: 'object', required: ['campo'], properties: { canal_id: { type: 'string' }, video_id: { type: 'string' }, campo: { type: 'string', enum: ['logo_url', 'banner_url', 'thumb_url'] }, image_url: { type: 'string' }, image_base64: { type: 'string' }, ator: { type: 'string' } } },
+    run: async (a) => tx(await salvarImagem(a, a.ator || 'agente')) },
+  { name: 'abacaxy_add_video', description: 'Coloca um vídeo NOVO na fila de produção (longo, short, reel ou trailer), entre as etapas 1 e 8. Também atualiza cadastro de vídeo existente (titulo, formato, thumb_url, data_prevista, duracao_segundos, observacoes, responsavel) — para mudar etapa use abacaxy_move_video. id: minúsculas e hífen, ex.: dobra-short1-ep02.',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, canal_id: { type: 'string' }, titulo: { type: 'string' }, formato: { type: 'string', enum: ['longo', 'short', 'reel', 'trailer'] }, etapa: { type: 'integer', minimum: 1, maximum: 8 }, numero: { type: 'integer' }, thumb_url: { type: 'string' }, data_prevista: { type: 'string' }, duracao_segundos: { type: 'integer' }, responsavel: { type: 'string' }, observacoes: { type: 'array', items: { type: 'string' } }, ator: { type: 'string' } } },
+    run: async (a) => tx(await rpc('abacaxi_upsert_video', { p_payload: { ator: 'agente', ...a } })) },
   { name: 'abacaxy_log_activity', description: 'Registra uma atividade na linha do tempo (quem fez o quê).',
     inputSchema: { type: 'object', required: ['ator', 'mensagem'], properties: { ator: { type: 'string' }, tipo: { type: 'string' }, entidade: { type: 'string' }, entidade_id: { type: 'string' }, mensagem: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'atividade', p_payload: a })) },

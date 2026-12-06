@@ -700,8 +700,32 @@
     renderSidebar();
     render();
     ROOT.addEventListener('hashchange', render);
+    iniciarTempoReal();
     /* Carrega em segundo plano os JSONs dos badges (episódios + integrações). */
     loadAll(['episodios', 'integracoes']).then(atualizarBadges).catch(function () { /* badges ficam zerados */ });
+  }
+
+  /* ------------------------------------------------------------------ tempo real
+     A cada 12 s (aba visível) pergunta ao servidor só a versão dos dados. Se mudou — por exemplo, o Caxy
+     registrou algo pelo MCP — recarrega os dados e redesenha a tela atual. Não interrompe quem está
+     digitando ou com uma janela aberta: espera o próximo ciclo. */
+  var versaoAtual = null, sincronizando = false;
+  function iniciarTempoReal() {
+    if (!backend) return;
+    var ciclo = function () {
+      if (sincronizando || DOC.hidden) return;
+      var foco = DOC.activeElement, ocupado = (foco && /INPUT|TEXTAREA|SELECT/.test(foco.tagName)) || DOC.querySelector('dialog[open]');
+      fetch('/api/data?versao=1', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+        if (!v) return;
+        var chave = v.versao + '|' + v.atividades;
+        if (versaoAtual === null) { versaoAtual = chave; return; }
+        if (chave === versaoAtual || ocupado) return;
+        sincronizando = true;
+        return carregarDoBackend().then(function () { versaoAtual = chave; render(); atualizarRodape(); loadAll(['episodios', 'integracoes']).then(atualizarBadges).catch(function () {}); });
+      }).catch(function () {}).then(function () { sincronizando = false; });
+    };
+    ciclo(); setInterval(ciclo, 12000);
+    DOC.addEventListener('visibilitychange', function () { if (!DOC.hidden) ciclo(); });
   }
 
   /* ------------------------------------------------------------------ API pública */

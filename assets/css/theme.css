@@ -397,3 +397,41 @@ textarea.input { resize: vertical; min-height: 72px; font-family: inherit; }
 .nav-baxi, .user-card img, .chat-avatar { background: #000 !important; }
 .media-th.fit { background: #000; }
 @media (prefers-reduced-motion: reduce) { .caxy-vid { animation: none; } }
+
+/* ---------------- Canais: banner + logo */
+.canal-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.canal-card { border-radius: 18px; border: 1px solid var(--line); background: var(--glass), var(--surface); overflow: hidden; display: flex; flex-direction: column; }
+.canal-banner { position: relative; aspect-ratio: 16 / 4.2; background: #0b0f14; overflow: hidden; }
+.canal-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.canal-banner.vazio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--cb) 55%, transparent), transparent 60%), linear-gradient(135deg, #1a2029, #0e1217); }
+.canal-banner.vazio span { font-weight: 800; font-size: 18px; letter-spacing: -.02em; color: rgba(255,255,255,.88); }
+.canal-banner.vazio small { font-size: 11px; color: rgba(255,255,255,.45); }
+.canal-body { padding: 0 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.canal-id { display: flex; align-items: flex-end; gap: 12px; margin-top: -30px; position: relative; }
+.canal-id > span[aria-hidden], .canal-id .canal-logo { box-shadow: 0 0 0 4px var(--surface, #12171e); background: #1c232d !important; }
+.canal-logo { border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #0b0f14; }
+.canal-nome { flex: 1; min-width: 0; } .canal-nome h3 { font-size: 16px; font-weight: 700; } .canal-nome p { font-size: 12.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canal-desc { font-size: 13.5px; color: var(--text-2); }
+.canal-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.canal-kpis div { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.canal-kpis b { display: block; font-size: 18px; } .canal-kpis span { font-size: 11.5px; color: var(--text-3); }
+.canal-acoes { display: flex; gap: 8px; margin-top: auto; }
+.canal-hero .canal-banner { border-radius: 18px; aspect-ratio: 16 / 3.6; margin: 8px 0 16px; border: 1px solid var(--line); }
+.page-head .canal-logo { box-shadow: 0 0 0 3px rgba(163,230,53,.25); }
+/* upload */
+.drop { display: flex; gap: 14px; align-items: center; padding: 12px; margin-top: 12px; border-radius: 14px; border: 1.5px dashed var(--line-strong); transition: .15s; }
+.drop.over { border-color: var(--brand); background: rgba(163,230,53,.06); }
+.drop-prev { flex-shrink: 0; display: grid; place-items: center; background: #0b0f14; border-radius: 10px; overflow: hidden; color: var(--text-3); font-size: 11px; }
+.drop-prev.q { width: 88px; height: 88px; border-radius: 50%; } .drop-prev.w { width: 160px; aspect-ratio: 16/9; }
+.drop-prev img { width: 100%; height: 100%; object-fit: cover; }
+.drop-txt { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; } .drop-txt small { color: var(--text-3); font-size: 12px; }
+.drop-msg { font-size: 12px; color: var(--text-2); } label.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+@media (max-width: 520px) { .drop { flex-direction: column; align-items: flex-start; } .drop-prev.w { width: 100%; } }
+/* fila: formato, thumb, logo */
+.kc-thumb { margin: -11px -12px 10px; aspect-ratio: 16/9; overflow: hidden; border-radius: 12px 12px 0 0; background: #0b0f14; }
+.kc-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kc-thumb.vert { aspect-ratio: 16/7; } .kc-thumb.vert img { object-position: 50% 35%; }
+.kc-fmt { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--text-2); }
+.kc-fmt.f-short { background: rgba(255,59,92,.14); color: #ff7a90; } .kc-fmt.f-reel { background: rgba(124,58,237,.18); color: #b79bff; }
+.kc-logo { width: 14px; height: 14px; border-radius: 50%; object-fit: cover; margin-right: 5px; vertical-align: -2px; }

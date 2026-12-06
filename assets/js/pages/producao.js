@@ -23,7 +23,8 @@
   var RESP = { 1: 'dobra-caca-oportunidades', 2: 'dobra-producao-noturna', 3: 'dobra-producao-noturna', 4: 'dobra-producao-noturna', 5: 'dobra-caca-oportunidades', 6: 'dobra-producao-noturna', 7: 'dobra-producao-noturna', 8: 'humano', 9: 'dobra-monetizacao-check-diario', 10: 'dobra-monetizacao-check-diario', 11: 'dobra-monetizacao-check-diario' };
   var TONS = ['#6b705c', '#2f4156', '#8b6f5a', '#4a5a52', '#5b6470', '#7a5c4a', '#3b4252'];
   var LOCAL_KEY = 'abacaxy_fluxo_local';
-  var filtros = { busca: '', canal: 'todos' };
+  var filtros = { busca: '', canal: 'todos', formato: 'todos' };
+  var FORMATO = { longo: 'Longo', short: 'Short', reel: 'Reel', trailer: 'Trailer' };
 
   function esc(v) { return A.utils.escapeHtml(v); }
   function fmtData(iso) { return iso ? A.utils.fmtDate(iso) : 'não disponível'; }
@@ -55,8 +56,13 @@
   }
   function colunaDe(etapa) { for (var i = 0; i < COLS.length; i++) if (COLS[i].etapas.indexOf(etapa) >= 0) return COLS[i]; return COLS[0]; }
 
+  function canalLogo(id) {
+    var l = (A.data.canais && A.data.canais.canais) || [];
+    for (var i = 0; i < l.length; i++) if (l[i].id === id && l[i].logo_url) return '<img class="kc-logo" src="' + esc(l[i].logo_url) + '" alt="">';
+    return '';
+  }
   function cardHTML(ep) {
-    var r = responsavel(ep), col = colunaDe(ep.etapa), rev = ep.revisao;
+    var r = responsavel(ep), col = colunaDe(ep.etapa), rev = ep.revisao, fmt = ep.formato || 'longo';
     var acoes = '';
     if (col.id === 'revisao') acoes = '<div class="kc-actions"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>';
     var linha = '';
@@ -66,13 +72,15 @@
     if (rev && rev.status === 'ajuste' && ep.etapa < 8) linha = '<div class="kc-note warn" title="' + esc(rev.nota) + '">Ajuste pedido: ' + esc(rev.nota) + '</div>';
     if (col.id === 'arte') linha = '<div class="kc-note">' + esc(LABEL[ep.etapa]) + '</div>' + linha;
     return '<article class="kcard' + (ep.travado ? ' danger' : '') + '" draggable="true" data-episodio-id="' + esc(ep.id) + '" tabindex="0">' +
-      '<div class="kc-top"><span class="kc-canal">' + esc(CURTO[ep.canal_id] || ep.canal_id) + '</span>' + (ep.numero != null ? '<span class="kc-ep">Ep ' + ep.numero + '</span>' : '') + (ep.travado ? '<span class="kc-flag">Travado</span>' : '') + '</div>' +
+      (ep.thumb_url ? '<div class="kc-thumb' + (fmt === 'short' ? ' vert' : '') + '"><img src="' + esc(ep.thumb_url) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>' : '') +
+      '<div class="kc-top"><span class="kc-canal">' + canalLogo(ep.canal_id) + esc(CURTO[ep.canal_id] || ep.canal_id) + '</span>' + (fmt !== 'longo' ? '<span class="kc-fmt f-' + fmt + '">' + FORMATO[fmt] + '</span>' : '') + (ep.numero != null && fmt === 'longo' ? '<span class="kc-ep">Ep ' + ep.numero + '</span>' : '') + (ep.travado ? '<span class="kc-flag">Travado</span>' : '') + '</div>' +
       '<h4>' + esc(ep.titulo) + '</h4>' + linha +
       '<div class="kc-foot">' + avatar(r.ag) + '<span class="kc-who">' + esc(r.ag.curto) + (r.registrado ? '' : '') + '</span><span class="kc-date">' + (ep.data_prevista ? esc(fmtData(ep.data_prevista).slice(0, 5)) : '') + '</span></div>' + acoes + '</article>';
   }
 
   function passa(ep) {
     if (filtros.canal !== 'todos' && ep.canal_id !== filtros.canal) return false;
+    if (filtros.formato !== 'todos' && (ep.formato || 'longo') !== filtros.formato) return false;
     if (filtros.busca && ((ep.titulo || '') + ' ' + (ep.autor || '') + ' Ep' + ep.numero).toLowerCase().indexOf(filtros.busca.toLowerCase()) < 0) return false;
     return true;
   }
@@ -103,6 +111,8 @@
     h += linha('Etapa', '<span class="badge badge-neutral">' + ep.etapa + ' · ' + esc(LABEL[ep.etapa]) + '</span>' + (ep.travado ? ' <span class="badge badge-danger">Travado</span>' : ''));
     h += linha('Responsável', avatar(r.ag) + ' ' + esc(r.ag.nome) + '<br><span class="caption">' + (r.registrado ? 'registrado pelo agente' : 'responsável padrão desta etapa') + '</span>');
     h += linha('Revisão', rev ? esc(rev.status === 'aprovado' ? 'Aprovado' : 'Ajuste pedido') + ' por ' + esc(rev.por) + ' · ' + esc(A.utils.fmtDateTime(rev.em)) + (rev.nota ? '<br>' + esc(rev.nota) : '') : (ep.etapa >= 9 ? 'sem registro (anterior ao fluxo)' : 'ainda não revisado'));
+    h += linha('Formato', esc(FORMATO[ep.formato || 'longo']));
+    if (ep.thumb_url) h += linha('Thumb', '<img src="' + esc(ep.thumb_url) + '" alt="" style="max-width:240px;border-radius:8px">');
     h += linha('Prazo', esc(fmtData(ep.data_prevista)));
     h += linha('Duração', esc(fmtDuracao(ep.duracao_segundos)));
     if (ep.autor) h += linha('Livro / autor', esc(ep.autor));
@@ -187,7 +197,8 @@
       '<div class="page-bar"><div><h1 class="page-title">Produção</h1></div>' +
       '<div class="bar-filters"><input class="input" id="producao-busca" type="search" placeholder="Buscar vídeo…" value="' + esc(filtros.busca) + '" aria-label="Buscar">' +
       '<select class="select" id="producao-canal" aria-label="Canal"><option value="todos">Todos os canais</option>' +
-      ['dobra', 'explicando-financas', 'goat-gta6', 'infantil-cristao'].map(function (c) { return '<option value="' + c + '"' + (filtros.canal === c ? ' selected' : '') + '>' + esc(nomeCanal(c, canais, extra)) + '</option>'; }).join('') + '</select></div></div>' +
+      ['dobra', 'explicando-financas', 'goat-gta6', 'infantil-cristao'].map(function (c) { return '<option value="' + c + '"' + (filtros.canal === c ? ' selected' : '') + '>' + esc(nomeCanal(c, canais, extra)) + '</option>'; }).join('') + '</select>' +
+      '<select class="select" id="producao-formato" aria-label="Formato"><option value="todos">Todos os formatos</option>' + Object.keys(FORMATO).map(function (f) { return '<option value="' + f + '"' + (filtros.formato === f ? ' selected' : '') + '>' + FORMATO[f] + 's</option>'; }).join('') + '</select></div></div>' +
       '<div class="flow-strip"><span style="--c:#7c3aed">Agentes produzem</span><i></i><span style="--c:#f5b83d">Você revisa</span><i></i><span style="--c:#a3e635">Aprovado</span><i></i><span style="--c:#a3e635">Agente publica sozinho</span></div>' +
       (!online ? '<div class="local-note" id="producao-local"' + (Object.keys(local).length ? '' : ' hidden') + '>Modo local: aprovações e movimentos ficam salvos só neste navegador até o backend ser publicado. <button type="button" class="btn btn-ghost btn-sm" id="producao-desfazer">Desfazer tudo</button></div>' : '') +
       '<div id="producao-resumo">' + resumoHTML(eps) + '</div>' +
@@ -234,6 +245,7 @@
 
     mount.querySelector('#producao-busca').addEventListener('input', function (e) { filtros.busca = e.target.value; redesenhar(); });
     mount.querySelector('#producao-canal').addEventListener('change', function (e) { filtros.canal = e.target.value; redesenhar(); });
+    mount.querySelector('#producao-formato').addEventListener('change', function (e) { filtros.formato = e.target.value; redesenhar(); });
     var desf = mount.querySelector('#producao-desfazer');
     if (desf) desf.addEventListener('click', function () { eps.forEach(function (e) { if (e._orig) { Object.assign(e, e._orig); e.revisao = e._orig.revisao; delete e._orig; } }); gravarLocal({}); redesenhar(); });
 
