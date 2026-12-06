@@ -1,16 +1,28 @@
-// POST /api/acao (Bearer token de sessão) — ações HUMANAS no fluxo de produção.
-// {acao:'aprovar'|'ajuste'|'mover', video_id, nota?, etapa?}. O ator_tipo 'humano' é definido AQUI,
-// no servidor (nunca pelo navegador). As regras do fluxo são aplicadas pelo banco (abacaxi_video_etapa).
+// POST /api/acao (Bearer token de sessão) — ações HUMANAS do painel.
+// Produção: {acao:'aprovar'|'ajuste'|'mover', video_id, nota?, etapa?} · {acao:'comentar', video_id, texto} · {acao:'historico', video_id}
+// Financeiro: {acao:'fin_lancar', lancamento:{...}} · {acao:'fin_remover', id}
+// O ator_tipo 'humano' é definido AQUI, no servidor (nunca pelo navegador). Regras de negócio ficam no banco.
 const { verify, bearer, rpc, send } = require('./_lib');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
   const sessao = verify(bearer(req));
   if (!sessao) return send(res, 401, { erro: 'nao_autenticado' });
-  const { acao, video_id, nota, etapa } = req.body || {};
-  if (!video_id) return send(res, 400, { erro: 'video_id_obrigatorio' });
-  const para = acao === 'aprovar' ? 9 : acao === 'ajuste' ? 7 : Number(etapa);
-  if (!para) return send(res, 400, { erro: 'acao_invalida' });
+  const ator = sessao.nome || 'Revisor humano';
+  const b = req.body || {};
   try {
-    send(res, 200, await rpc('abacaxi_video_etapa', { p_payload: { video_id, etapa: para, nota: nota || null, ator: sessao.nome || 'Revisor humano', ator_tipo: 'humano' } }));
+    if (b.acao === 'fin_lancar') return send(res, 200, await rpc('abacaxi_fin_lancar', { p_payload: { ...(b.lancamento || {}), ator, ator_tipo: 'humano' } }));
+    if (b.acao === 'fin_remover') return send(res, 200, await rpc('abacaxi_fin_remover', { p_id: b.id, p_ator: ator }));
+    if (b.acao === 'criar') {
+      const v = b.video || {};
+      if (!v.canal_id || !String(v.titulo || '').trim()) return send(res, 400, { erro: 'canal_e_titulo_obrigatorios' });
+      const id = v.canal_id + '-' + String(v.titulo).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + Date.now().toString(36);
+      return send(res, 200, await rpc('abacaxi_upsert_video', { p_payload: { id, canal_id: v.canal_id, titulo: String(v.titulo).trim(), formato: v.formato || 'longo', etapa: 1, data_prevista: v.data_prevista || null, ator } }));
+    }
+    if (!b.video_id) return send(res, 400, { erro: 'video_id_obrigatorio' });
+    if (b.acao === 'comentar') return send(res, 200, await rpc('abacaxi_video_comentar', { p_payload: { video_id: b.video_id, texto: b.texto, ator, ator_tipo: 'humano' } }));
+    if (b.acao === 'historico') return send(res, 200, await rpc('abacaxi_video_historico', { p_video: b.video_id }));
+    const para = b.acao === 'aprovar' ? 9 : b.acao === 'ajuste' ? 7 : Number(b.etapa);
+    if (!para) return send(res, 400, { erro: 'acao_invalida' });
+    send(res, 200, await rpc('abacaxi_video_etapa', { p_payload: { video_id: b.video_id, etapa: para, nota: b.nota || null, ator, ator_tipo: 'humano' } }));
   } catch (e) { send(res, e.status || 400, { erro: String(e.message).replace(/^supabase_\d+: /, '') }); }
 };

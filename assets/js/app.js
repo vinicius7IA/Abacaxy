@@ -234,20 +234,21 @@
     { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
     { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true, mobile: true },
     { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao', mobile: true },
-    { id: 'escritorio', rota: '/escritorio', label: 'Escritório virtual', icon: 'escritorio' },
+    { id: 'escritorio', rota: '/escritorio', label: 'Escritório', icon: 'escritorio' },
     { secao: 'Agentes e automação' },
     { id: 'agentes', rota: '/agentes', label: 'Agentes', icon: 'agentes', mobile: true },
     { id: 'rotinas', rota: '/rotinas', label: 'Rotinas', icon: 'rotinas' },
     { id: 'objetivos', rota: '/objetivos', label: 'Objetivos', icon: 'objetivos' },
-    { secao: 'Receita' },
-    { id: 'receita', rota: '/receita', label: 'Receita dos canais', icon: 'receita' },
+    { secao: 'Financeiro' },
+    { id: 'financeiro', rota: '/financeiro', label: 'Financeiro', icon: 'receita' },
+    { id: 'receita', rota: '/receita', label: 'Monetização', icon: 'objetivos' },
     { id: 'afiliados', rota: '/afiliados', label: 'Afiliados', icon: 'afiliados' },
     { secao: 'Conteúdo' },
     { id: 'biblioteca', rota: '/biblioteca', label: 'Biblioteca e Brand', icon: 'biblioteca' },
     { id: 'relatorios', rota: '/relatorios', label: 'Relatórios', icon: 'relatorios' },
     { secao: 'Sistema' },
-    { id: 'integracoes', rota: '/integracoes', label: 'Integrações', icon: 'integracoes' },
     { id: 'muse', rota: '/muse', label: 'Conectar agentes', icon: 'integracoes', museLogo: true },
+    { id: 'integracoes', rota: '/integracoes', label: 'Integrações', icon: 'integracoes' },
     { id: 'conta', rota: '/conta', label: 'Conta e configurações', icon: 'conta' }
   ];
 
@@ -334,7 +335,7 @@
   var ROUTE_DATA = {
     '/visao-geral': ['metricas', 'metas', 'canais', 'episodios'],
     '/canais': ['canais', 'episodios', 'metricas'],
-    '/producao': ['episodios', 'canais', 'producao-extra'],
+    '/producao': ['episodios', 'canais', 'agentes'],
     '/agentes': ['agentes'],
     '/chat': ['metricas', 'episodios', 'metas', 'afiliados', 'agentes', 'rotinas', 'canais', 'integracoes'],
     '/afiliados': ['afiliados', 'episodios', 'metricas', 'metas'],
@@ -342,8 +343,9 @@
     '/rotinas': ['rotinas', 'metas', 'agentes'],
     '/muse': ['integracoes', 'agentes'],
     '/objetivos': ['rotinas', 'metas', 'agentes', 'metricas'],
-    '/escritorio': ['agentes', 'rotinas'],
+    '/escritorio': ['agentes', 'rotinas', 'episodios'],
     '/receita': ['metricas', 'metas', 'canais', 'afiliados'],
+    '/financeiro': ['canais', 'episodios', 'metricas'],
     '/biblioteca': ['producao-extra', 'episodios', 'canais'],
     '/relatorios': ['metricas', 'metas', 'canais', 'episodios', 'agentes', 'afiliados', 'rotinas'],
     '/conta': ['canais', 'integracoes', 'meta']
@@ -650,7 +652,7 @@
       return r.json();
     }).then(function (all) {
       Object.keys(all.datasets || {}).forEach(function (n) { cache[n] = all.datasets[n].payload; });
-      Abacaxi.atividades = all.atividades || []; Abacaxi.chat = all.chat || [];
+      Abacaxi.atividades = all.atividades || []; Abacaxi.chat = all.chat || []; Abacaxi.financeiro = all.financeiro || [];
       Abacaxi.origem = 'supabase';
     });
   }

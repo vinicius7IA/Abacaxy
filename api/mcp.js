@@ -54,6 +54,23 @@ const TOOLS = [
   { name: 'abacaxy_add_video', description: 'Coloca um vídeo NOVO na fila de produção (longo, short, reel ou trailer), entre as etapas 1 e 8. Também atualiza cadastro de vídeo existente (titulo, formato, thumb_url, data_prevista, duracao_segundos, observacoes, responsavel) — para mudar etapa use abacaxy_move_video. id: minúsculas e hífen, ex.: dobra-short1-ep02.',
     inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, canal_id: { type: 'string' }, titulo: { type: 'string' }, formato: { type: 'string', enum: ['longo', 'short', 'reel', 'trailer'] }, etapa: { type: 'integer', minimum: 1, maximum: 8 }, numero: { type: 'integer' }, thumb_url: { type: 'string' }, data_prevista: { type: 'string' }, duracao_segundos: { type: 'integer' }, responsavel: { type: 'string' }, observacoes: { type: 'array', items: { type: 'string' } }, ator: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_upsert_video', { p_payload: { ator: 'agente', ...a } })) },
+  { name: 'abacaxy_finance_summary', description: 'Financeiro real: lançamentos de receita e despesa (R$), totais do mês atual e dos últimos 12 meses, por categoria e por canal. Sem lançamento = sem valor (nunca estimado).', inputSchema: { type: 'object', properties: { meses: { type: 'integer', description: 'janela em meses (padrão 12)' } } },
+    run: async (a) => {
+      const fin = (await rpc('abacaxi_read', {})).financeiro || [];
+      const n = a.meses || 12; const lim = new Date(); lim.setMonth(lim.getMonth() - n + 1); const ini = lim.toISOString().slice(0, 7);
+      const mes = {}, cat = {}, canal = {};
+      fin.filter((f) => f.data.slice(0, 7) >= ini).forEach((f) => {
+        const k = f.data.slice(0, 7), s = f.tipo === 'receita' ? 1 : -1;
+        mes[k] = mes[k] || { receita: 0, despesa: 0 }; mes[k][f.tipo] += f.valor;
+        cat[f.categoria] = (cat[f.categoria] || 0) + s * f.valor; const c = f.canal_id || 'geral'; canal[c] = (canal[c] || 0) + s * f.valor;
+      });
+      return tx({ moeda: 'BRL', meses: mes, saldo_por_categoria: cat, saldo_por_canal: canal, lancamentos: fin.slice(0, 50) });
+    } },
+  { name: 'abacaxy_add_transaction', description: 'Registra um lançamento financeiro REAL (receita ou despesa) com valor em reais. Só valores com comprovante/fonte — nunca estimativas como realizado (use status previsto). Informe id para editar.',
+    inputSchema: { type: 'object', required: ['data', 'tipo', 'descricao', 'valor'], properties: { id: { type: 'string' }, data: { type: 'string', description: 'YYYY-MM-DD' }, tipo: { type: 'string', enum: ['receita', 'despesa'] }, categoria: { type: 'string', description: 'ex.: adsense, afiliados, ferramentas, ia, voz, infraestrutura, freelancer, anuncios, outros' }, canal_id: { type: 'string' }, descricao: { type: 'string' }, valor: { type: 'number' }, recorrencia: { type: 'string', enum: ['nenhuma', 'mensal', 'anual'] }, status: { type: 'string', enum: ['previsto', 'realizado'] }, fonte: { type: 'string' }, ator: { type: 'string' } } },
+    run: async (a) => tx(await rpc('abacaxi_fin_lancar', { p_payload: { ...a, ator: a.ator || 'agente', ator_tipo: 'agente' } })) },
+  { name: 'abacaxy_comment_video', description: 'Comenta no cartão de um vídeo da fila (aparece no detalhe do cartão, estilo Trello).', inputSchema: { type: 'object', required: ['video_id', 'texto'], properties: { video_id: { type: 'string' }, texto: { type: 'string' }, ator: { type: 'string' } } },
+    run: async (a) => tx(await rpc('abacaxi_video_comentar', { p_payload: { video_id: a.video_id, texto: a.texto, ator: a.ator || 'agente', ator_tipo: 'agente' } })) },
   { name: 'abacaxy_log_activity', description: 'Registra uma atividade na linha do tempo (quem fez o quê).',
     inputSchema: { type: 'object', required: ['ator', 'mensagem'], properties: { ator: { type: 'string' }, tipo: { type: 'string' }, entidade: { type: 'string' }, entidade_id: { type: 'string' }, mensagem: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'atividade', p_payload: a })) },

@@ -23,7 +23,7 @@
     };
 
     mount.innerHTML =
-      '<div class="page-bar"><h1 class="page-title">Receita dos canais</h1><div class="bar-filters"><a class="btn btn-secondary btn-sm" href="#/afiliados">Ver afiliados →</a></div></div>' +
+      '<div class="page-bar"><h1 class="page-title">Monetização dos canais</h1><div class="bar-filters"><a class="btn btn-secondary btn-sm" href="#/afiliados">Ver afiliados →</a></div></div>' +
       '<div class="kpi-grid">' +
       '<div class="card kpi-card"><div class="kpi-label">Receita total</div><div class="kpi-value num">' + U.fmtBRL((receitaCanal || 0) + (afiliado || 0)) + '</div><div class="kpi-sub">canais (monetização) + afiliados</div></div>' +
       '<div class="card kpi-card"><div class="kpi-label">Monetização dos canais</div><div class="kpi-value" style="display:flex;align-items:center;gap:10px"><span class="lock">' + lock + '</span> Bloqueada</div><div class="kpi-sub">Desbloqueia quando o YouTube aprovar a monetização</div></div>' +
@@ -42,5 +42,5 @@
         return '<tr><td><b>' + esc(c.nome) + '</b></td><td>' + esc(c.plataforma) + '</td><td>' + (criado ? '<span class="badge badge-warning">Em preparação</span>' : '<span class="badge badge-neutral">' + esc(c.status_label) + '</span>') + '</td><td class="secondary">' + (criado ? 'bloqueada' : '—') + '</td><td>' + (criado ? U.fmtBRL(afiliado) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="source-line">Receita de monetização exige YouTube Analytics conectado (Integrações). Até lá aparece “bloqueada”, nunca um valor estimado.</p></div>';
   }
-  A.registerPage({ id: 'receita', rota: '/receita', titulo: 'Receita dos canais', data: ['metricas', 'metas', 'canais', 'afiliados'], render: render });
+  A.registerPage({ id: 'receita', rota: '/receita', titulo: 'Monetização', data: ['metricas', 'metas', 'canais', 'afiliados'], render: render });
 })();

@@ -73,7 +73,9 @@
           "2026-12-05 22:19",
           "2026-12-05 23:10"
         ]
-      }
+      },
+      "logo_url": "https://mttpfbxnlsfqvbfiilin.supabase.co/storage/v1/object/public/abacaxy-midia/canais/dobra/logo-1796589515338.webp",
+      "banner_url": "https://mttpfbxnlsfqvbfiilin.supabase.co/storage/v1/object/public/abacaxy-midia/canais/dobra/banner-1796589516380.webp"
     },
     {
       "id": "explicando-financas",
@@ -114,7 +116,9 @@
       "status_label": "Em criação",
       "atualizado_em": "2026-12-06T20:25:40.866771+00:00",
       "proximo_passo": "Confirmar o nome no Studio e criar o canal quando a verificação liberar",
-      "descricao_curta": "Finanças, negócios, dinheiro e investimento — cartoon 2D, em português."
+      "descricao_curta": "Finanças, negócios, dinheiro e investimento — cartoon 2D, em português.",
+      "logo_url": "https://mttpfbxnlsfqvbfiilin.supabase.co/storage/v1/object/public/abacaxy-midia/canais/explicando-financas/logo-1796589517169.webp",
+      "banner_url": "https://mttpfbxnlsfqvbfiilin.supabase.co/storage/v1/object/public/abacaxy-midia/canais/explicando-financas/banner-1796589517950.webp"
     },
     {
       "id": "goat-gta6",
@@ -153,7 +157,9 @@
       "nomes_descartados": [
         "Vice City Cortes (existe — site pago + Instagram + YouTube)",
         "Leonida Cortes (streamer)"
-      ]
+      ],
+      "logo_url": "https://mttpfbxnlsfqvbfiilin.supabase.co/storage/v1/object/public/abacaxy-midia/canais/goat-gta6/logo-1796589537139.webp",
+      "banner_url": "https://mttpfbxnlsfqvbfiilin.supabase.co/storage/v1/object/public/abacaxy-midia/canais/goat-gta6/banner-1796589520262.webp"
     },
     {
       "id": "infantil-cristao",
@@ -200,7 +206,9 @@
       "nomes_verificados": [
         "Bíblia Animada para Crianças (parece livre, genérico)"
       ],
-      "nome_anterior_descartado": "Pequenos Heróis da Fé — era só uma recomendação anterior à escolha do Vinícius; nunca foi o nome do canal."
+      "nome_anterior_descartado": "Pequenos Heróis da Fé — era só uma recomendação anterior à escolha do Vinícius; nunca foi o nome do canal.",
+      "logo_url": "https://mttpfbxnlsfqvbfiilin.supabase.co/storage/v1/object/public/abacaxy-midia/canais/infantil-cristao/logo-1796589521384.webp",
+      "banner_url": "https://mttpfbxnlsfqvbfiilin.supabase.co/storage/v1/object/public/abacaxy-midia/canais/infantil-cristao/banner-1796589522554.webp"
     }
   ],
   "atualizado_em": "2026-12-06",
