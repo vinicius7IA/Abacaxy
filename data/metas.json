@@ -1,0 +1,183 @@
+{
+  "metas": [
+    {
+      "id": "monetizacao-dobra",
+      "titulo": "Monetizar Dobra da Página no YouTube",
+      "alvo": "1.000 inscritos + 4.000 horas",
+      "alvo_inscritos": 1000,
+      "alvo_horas": 4000,
+      "atual": {
+        "inscritos": 7,
+        "horas": 2.7
+      },
+      "falta": {
+        "inscritos": 993,
+        "horas": 3997.3
+      },
+      "prazo": null,
+      "prazo_fonte": null,
+      "ritmo_necessario_dia": null,
+      "nota_ritmo": "Sem prazo definido — ritmo diário não calculável.",
+      "marcos": [],
+      "marcos_calculados_em_js": false,
+      "fonte": "GOAL.md goal_76295ad1b49f",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "youtube-10k",
+      "titulo": "YouTube 10 mil inscritos",
+      "alvo": "10.000 inscritos",
+      "alvo_inscritos": 10000,
+      "atual": {
+        "inscritos": 7
+      },
+      "falta": {
+        "inscritos": 9993
+      },
+      "prazo": "2027-02-05",
+      "prazo_fonte": "Data aplicada pelo dashboard anterior; no GOAL.md a data explícita (05/02/2027) é do IG — confirmar com o Vinícius.",
+      "ritmo_necessario_dia": 164,
+      "ritmo_unidade": "inscritos/dia",
+      "nota_ritmo": "Ritmo aproximado (~164/dia). Marcos calculados em JS: atual + ritmo x dias, com teto no alvo.",
+      "marcos": [],
+      "marcos_calculados_em_js": true,
+      "marcos_datas": [
+        "2026-12-31",
+        "2027-01-31",
+        "2027-02-05"
+      ],
+      "fonte": "GOAL.md + dashboard (auditoria §6.6)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "instagram-50k",
+      "titulo": "Instagram 50 mil seguidores",
+      "alvo": "50.000 seguidores @dobradapaginaoficial",
+      "alvo_seguidores": 50000,
+      "atual": {
+        "seguidores": 1
+      },
+      "falta": {
+        "seguidores": 49999
+      },
+      "prazo": "2027-02-05",
+      "prazo_fonte": "GOAL.md (data explícita para o IG)",
+      "ritmo_necessario_dia": 820,
+      "ritmo_unidade": "seguidores/dia",
+      "nota_ritmo": "Marcos calculados em JS: atual + ritmo x dias, com teto no alvo. Valores corretos: 31/12 = 20.501, 31/01 = 45.921, 05/02 = 50.000.",
+      "marcos": [],
+      "marcos_calculados_em_js": true,
+      "marcos_datas": [
+        "2026-12-31",
+        "2027-01-31",
+        "2027-02-05"
+      ],
+      "fonte": "GOAL.md + dashboard (auditoria §6.2)",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "shopee-100k",
+      "titulo": "Shopee R$ 100 mil em vendas",
+      "alvo": "R$ 100.000 em vendas por links de afiliado",
+      "alvo_vendas_brl": 100000,
+      "atual": {
+        "vendas_brl": 0
+      },
+      "falta": {
+        "vendas_brl": 100000
+      },
+      "prazo": "2027-06-06",
+      "prazo_fonte": "GOAL.md goal_0fc7388197c8 (6 meses)",
+      "ritmo_necessario_dia": 549.45,
+      "ritmo_unidade": "R$/dia",
+      "nota_ritmo": "Ritmo exibido como ~R$ 549/dia. Marcos calculados em JS (31/12 = R$ 13.736, reproduzindo o marco do dashboard, que batia com o ritmo).",
+      "pendencia": "Dados de pagamento/fiscais da Shopee NÃO completados — comissões só são pagas depois disso.",
+      "marcos": [],
+      "marcos_calculados_em_js": true,
+      "marcos_datas": [
+        "2026-12-31",
+        "2027-01-31",
+        "2027-06-06"
+      ],
+      "fonte": "GOAL.md goal_0fc7388197c8 + quadro-producao",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "caxy-539-mes",
+      "titulo": "Caxy — R$ 539/mês",
+      "alvo": "R$ 539/mês em vendas (valor da maior assinatura mensal do Muse)",
+      "alvo_vendas_brl": 539,
+      "atual": {
+        "vendas_brl": 0
+      },
+      "falta": {
+        "vendas_brl": 539
+      },
+      "prazo": "2027-01-05",
+      "prazo_fonte": "GOAL.md goal_ca3e03fd6ef5 (30 dias a partir de 06/12/2026)",
+      "ritmo_necessario_dia": 17.97,
+      "ritmo_unidade": "R$/dia",
+      "nota_ritmo": "Equivalência do dashboard: ~60 vendas de livros a ~R$ 9 de comissão média (a ~R$ 9,50, ~57 vendas). Marcos calculados em JS.",
+      "marcos": [],
+      "marcos_calculados_em_js": true,
+      "marcos_datas": [
+        "2026-12-31",
+        "2027-01-05"
+      ],
+      "fonte": "GOAL.md goal_ca3e03fd6ef5 + dashboard",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "maximum-60-dias",
+      "titulo": "Pagar o plano Maximum em 60 dias",
+      "alvo": "R$ 1.141 (plano Maximum Muse Code, US$ 200/mês)",
+      "alvo_vendas_brl": 1141,
+      "atual": {
+        "vendas_brl": 0
+      },
+      "falta": {
+        "vendas_brl": 1141
+      },
+      "prazo": "2027-02-04",
+      "prazo_fonte": "GOAL.md goal_2aa2e110d664 (60 dias)",
+      "ritmo_necessario_dia": 19.02,
+      "ritmo_unidade": "R$/dia",
+      "nota_ritmo": "Ritmo exibido como ~R$ 19/dia. Marcos calculados em JS (31/12 = R$ 475; 31/01 = R$ 1.065, reproduzindo os marcos do dashboard, que batiam com o ritmo).",
+      "marcos": [],
+      "marcos_calculados_em_js": true,
+      "marcos_datas": [
+        "2026-12-31",
+        "2027-01-31",
+        "2027-02-04"
+      ],
+      "fonte": "GOAL.md goal_2aa2e110d664 + dashboard",
+      "atualizado_em": "2026-12-06"
+    },
+    {
+      "id": "dobra-1m-views-100-reels",
+      "titulo": "1 milhão de visualizações + 100+ Reels (Dobra)",
+      "alvo": "1.000.000 views; 100+ Reels",
+      "alvo_views": 1000000,
+      "alvo_reels": 100,
+      "atual": {
+        "views": 52,
+        "reels": 3
+      },
+      "falta": {
+        "views": 999948,
+        "reels": 97
+      },
+      "prazo": null,
+      "prazo_fonte": null,
+      "ritmo_necessario_dia": null,
+      "nota_ritmo": "Sem prazo definido — ritmo diário não calculável.",
+      "marcos": [],
+      "marcos_calculados_em_js": false,
+      "fonte": "GOAL.md goal_76295ad1b49f",
+      "atualizado_em": "2026-12-06"
+    }
+  ],
+  "nota": "Marcos nunca são digitados: quando marcos_calculados_em_js é true, o JS calcula valor = min(alvo, atual + ritmo x dias desde o snapshot) para cada data em marcos_datas. O erro do dashboard anterior não se repete.",
+  "fonte": "dados-reais.json (auditoria fase 1)",
+  "atualizado_em": "2026-12-06"
+}
