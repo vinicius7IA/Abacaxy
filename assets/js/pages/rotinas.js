@@ -271,7 +271,7 @@
 
       if (marcos.length) {
         html += '<h4 class="mt-4 mb-2">Marcos (calculados pelo ritmo real)</h4>' +
-          '<div class="table-wrap"><table><thead><tr><th scope="col">Data</th><th scope="col" class="num">Marco</th></tr></thead><tbody>' +
+          '<div class="table-wrap"><table class="tabela-curta"><thead><tr><th scope="col">Data</th><th scope="col" class="num">Marco</th></tr></thead><tbody>' +
           marcos.map(function (mc) {
             var unidade = medidas.length ? medidas[0].unidade : 'int';
             return '<tr><td data-label="Data">' + fmtDate(mc.data) + '</td><td data-label="Marco" class="num">' + fmtValorMedida(mc.valor, unidade) + '</td></tr>';

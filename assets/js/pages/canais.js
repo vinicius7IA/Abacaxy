@@ -529,6 +529,36 @@
   }
 
   /* ------------------------------------------------------------------ detalhe */
+  /* Bloco do topo: onde o canal está, o que trava, o próximo passo e a produção dele. */
+  var FASES_C = ['Plano', 'Em criação', 'No ar', 'Monetizado'];
+  function situacaoAgora(c) {
+    var f = c.monetizado === true ? 3 : c.status === 'no_ar' ? 2 : (c.status === 'em_criacao' || c.status === 'ep1_pronto') ? 1 : 0;
+    var eps = episodiosDoCanal(c.id);
+    var cont = { producao: 0, revisao: 0, prontos: 0, publicados: 0 };
+    eps.forEach(function (e) { if (e.etapa === 11) cont.publicados++; else if (e.etapa >= 9) cont.prontos++; else if (e.etapa === 8) cont.revisao++; else cont.producao++; });
+    var destaque = eps.filter(function (e) { return e.etapa === 8 || e.travado; })
+      .concat(eps.filter(function (e) { return (e.etapa === 9 || e.etapa === 10) && !e.travado; }).sort(function (a, b) { return String(a.data_prevista || '9').localeCompare(String(b.data_prevista || '9')); }).slice(0, 3));
+    var h = '<div class="section"><h2 class="section-title">Situação agora</h2><div class="card mt-4 cs-card">' +
+      '<ol class="vg-fases" aria-label="Fase: ' + esc(FASES_C[f]) + '">' + FASES_C.map(function (x, i) { return '<li class="' + (i < f ? 'feito' : i === f ? 'atual' : '') + '"><span></span>' + esc(x) + '</li>'; }).join('') + '</ol>';
+    if ((c.bloqueadores || []).length) {
+      h += '<div class="cs-bloq"><b>O que trava</b><ul>' + c.bloqueadores.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>';
+    } else {
+      h += '<p class="vg-linha"><b>Nada travando</b> este canal agora.</p>';
+    }
+    if (c.proximo_passo) h += '<p class="vg-linha vg-prox"><b>Próximo passo:</b> ' + esc(c.proximo_passo) + '</p>';
+    h += eps.length
+      ? '<div class="vg-prod"><span><b class="num">' + cont.producao + '</b> produzindo</span><span class="' + (cont.revisao ? 'alerta' : '') + '"><b class="num">' + cont.revisao + '</b> p/ revisar</span><span><b class="num">' + cont.prontos + '</b> prontos</span><span><b class="num">' + cont.publicados + '</b> no ar</span></div>'
+      : '<div class="vg-prod vazio">Nenhum vídeo deste canal na fila de produção ainda.</div>';
+    if (destaque.length) {
+      h += '<ul class="vg-lista cs-lista">' + destaque.map(function (e) {
+        var tag = e.travado ? '<span class="cs-tag t-travado">Travado</span>' : e.etapa === 8 ? '<span class="cs-tag t-revisar">Esperando você</span>' : '<span class="cs-tag">Pronto</span>';
+        return '<li><div><b>' + esc((e.numero != null ? 'Ep' + e.numero + ' — ' : '') + e.titulo) + '</b><span>' + esc(e.travado ? (e.travado_motivo || 'travado') : (e.etapa_label || '')) + (e.data_prevista ? ' · previsto ' + esc(U.fmtDate(e.data_prevista)) : '') + '</span></div>' + tag + '</li>';
+      }).join('') + '</ul>';
+    }
+    h += '<div class="cs-acoes"><a class="btn btn-primary btn-sm" href="#/producao">Abrir produção</a>' + (c.url ? '<a class="btn btn-secondary btn-sm" href="' + esc(c.url) + '" target="_blank" rel="noopener">Ver no YouTube ↗</a>' : '') + '<a class="btn btn-ghost btn-sm" href="#/chat">Perguntar ao Caxy</a></div>';
+    return h + '</div></div>';
+  }
+
   function renderCanalDetalhe(params, mount) {
     var slug = params.slug;
     var c = canalPorSlug(slug);
@@ -553,17 +583,7 @@
       html += '<p class="caption">Nome: ' + esc(c.nome_status) + '.</p>';
     }
 
-    html += '<div class="section"><div class="grid grid-2">' +
-      '<div class="card"><div class="card-head"><h3 class="card-title">Identificação</h3></div><div class="kv-list">' +
-      kvRow('Plataforma', esc(c.plataforma)) +
-      kvRow('Status operacional', esc(c.status_label || c.status)) +
-      kvRow('Handle', c.handle ? esc(c.handle) : '— (canal não criado)') +
-      kvRow('Instagram', c.instagram ? esc(c.instagram) : '—') +
-      kvRow('Última atualização', U.fmtDate(c.atualizado_em)) +
-      '</div><p class="source-line">Fonte: ' + esc(c.fonte || '') + ' · ' + esc(U.fmtDate(c.atualizado_em)) + '</p></div>' +
-      '<div class="card"><div class="card-head"><h3 class="card-title">Identidade visual</h3></div>' +
-      secaoIdentidade(c) + '</div>' +
-      '</div></div>';
+    html += situacaoAgora(c);
 
     html += '<div class="section"><h2 class="section-title">Métricas</h2><div class="card mt-4">' + secaoMetricas(c) + '</div></div>';
 
@@ -585,20 +605,17 @@
     html += '<div class="section"><h2 class="section-title">Metas</h2><div class="mt-4">' +
       secaoMetas(c) + '</div></div>';
 
-    if (c.bloqueadores && c.bloqueadores.length) {
-      html += '<div class="section"><h2 class="section-title">Pendências</h2><div class="grid mt-4">';
-      c.bloqueadores.forEach(function (b) {
-        html += '<div class="card card-blocker-warning"><div class="card-head">' +
-          '<h3 class="card-title">Bloqueador</h3><span class="badge badge-warning">Pendente</span></div>' +
-          '<p>' + esc(b) + '</p></div>';
-      });
-      html += '</div>';
-      if (c.proximo_passo) {
-        html += '<div class="card mt-4"><div class="card-head"><h3 class="card-title">Próximo passo</h3></div>' +
-          '<p>' + esc(c.proximo_passo) + '</p></div>';
-      }
-      html += '</div>';
-    }
+    html += '<div class="section"><h2 class="section-title">Cadastro e identidade</h2><div class="grid grid-2 mt-4">' +
+      '<div class="card"><div class="card-head"><h3 class="card-title">Identificação</h3></div><div class="kv-list">' +
+      kvRow('Plataforma', esc(c.plataforma)) +
+      kvRow('Status operacional', esc(c.status_label || c.status)) +
+      kvRow('Handle', c.handle ? esc(c.handle) : '— (canal não criado)') +
+      kvRow('Instagram', c.instagram ? esc(c.instagram) : '—') +
+      kvRow('Última atualização', U.fmtDate(c.atualizado_em)) +
+      '</div><p class="source-line">Fonte: ' + esc(c.fonte || '') + ' · ' + esc(U.fmtDate(c.atualizado_em)) + '</p></div>' +
+      '<div class="card"><div class="card-head"><h3 class="card-title">Identidade visual</h3></div>' +
+      secaoIdentidade(c) + '</div>' +
+      '</div></div>';
 
     html += '<div class="section"><h2 class="section-title">Histórico de atividades</h2><div class="mt-4">' +
       secaoAtividades(c) + '</div></div>';
