@@ -296,14 +296,28 @@
     var nt = mount.querySelector('.notice'); if (nt) nt.remove();
     var pp = mount.querySelector('.page-head p'); if (pp) pp.remove();
     if (ph) ph.textContent = modo === 'objetivos' ? 'Objetivos' : 'Rotinas';
+    if (modo === 'rotinas' && Abacaxi.rotinaDia) {
+      /* Topo: agenda de reuniões, relatório da daily, rotina de hoje por time e POPs. As rotinas automáticas (crons) ficam embaixo. */
+      var wrap = document.createElement('div'); wrap.className = 'rd-wrap'; wrap.innerHTML = Abacaxi.rotinaDia.html();
+      var head = mount.querySelector('.page-head');
+      if (head && head.nextSibling) head.parentNode.insertBefore(wrap, head.nextSibling); else mount.insertBefore(wrap, mount.firstChild);
+      var velha = mount.querySelector('.section:not(.rd) .section-title'); if (velha && /^Rotinas$/.test(velha.textContent)) velha.textContent = 'Rotinas automáticas';
+      Abacaxi.rotinaDia.bind(mount);
+    }
   }
 
   Abacaxi.registerPage({
     id: 'rotinas',
     rota: '/rotinas',
     titulo: 'Rotinas',
-    data: ['rotinas', 'metas', 'agentes'],
-    render: function (p, m) { render(p, m, 'rotinas'); }
+    data: ['rotinas', 'metas', 'agentes', 'empresa'],
+    render: function (p, m) { render(p, m, 'rotinas'); },
+    atualizar: function (p, m) {
+      var w = m.querySelector('.rd-wrap');
+      if (!w || !Abacaxi.rotinaDia) return render(p, m, 'rotinas');
+      if (m.querySelector('.rd details[open]') && document.activeElement && w.contains(document.activeElement)) return;
+      w.innerHTML = Abacaxi.rotinaDia.html();
+    }
   });
   Abacaxi.registerPage({
     id: 'objetivos',

@@ -553,7 +553,32 @@
   var REU = { ctx: null, mount: null, est: null, entrou: false, mic: false, audio: localStorage.getItem('abacaxy_reu_voz') !== '0', painel: null,
     ultimo: 0, falas: [], fila: [], falando: null, timer: null, ping: null, sr: null, ouvindo: false, naoLidas: 0, ia: false, pensando: false, chave: '' };
   function hojeISO() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' }); }
-  function idReuniao() { var t = localStorage.getItem('abacaxy_reu_teste'); return 'reuniao-' + hojeISO() + (t && /^[a-z0-9]{1,12}$/.test(t) ? '-' + t : ''); } /* sufixo só para teste técnico */
+  /* Salas: '' = reunião geral; daily-<área> = daily do time; direcao; weekly; monthly (agenda em empresa.ritos). */
+  function idReuniao() {
+    var t = localStorage.getItem('abacaxy_reu_teste'), suf = REU.sala || '';
+    if (t && /^[a-z0-9]{1,12}$/.test(t)) suf = suf ? suf + '-' + t : t; /* sufixo só para teste técnico */
+    return 'reuniao-' + hojeISO() + (suf ? '-' + suf : '');
+  }
+  function nomeSala(sala, emp) {
+    var areas = (emp && emp.areas) || {};
+    if (!sala) return null;
+    if (sala.indexOf('daily-') === 0) return 'Daily — ' + (areas[sala.slice(6)] || sala.slice(6));
+    return { direcao: 'Reunião de direção', weekly: 'Weekly', monthly: 'Monthly' }[sala] || sala;
+  }
+  function ritoDaSala(sala, emp) {
+    var l = ((emp && emp.ritos && emp.ritos.lista) || []), id = !sala ? null : sala.indexOf('daily-') === 0 ? 'daily' : sala;
+    return l.filter(function (r) { return r.id === id; })[0] || null;
+  }
+  function salasHTML(emp) {
+    var areas = (emp && emp.areas) || {}, comGente = {};
+    ((emp && emp.cargos) || []).forEach(function (c) { if ((c.agentes || []).length) comGente[c.area] = 1; });
+    var op = function (v, t) { return '<option value="' + esc(v) + '"' + ((REU.sala || '') === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    return '<label class="meet-salas"><span>Sala</span><select class="select" data-sala>' + op('', 'Reunião geral') +
+      '<optgroup label="Todo dia">' + op('direcao', 'Reunião de direção (08:15)') + '</optgroup>' +
+      '<optgroup label="Daily de cada time (08:00)">' + Object.keys(areas).filter(function (k) { return comGente[k]; }).sort(function (a, b) { return String(areas[a]).localeCompare(String(areas[b])); })
+        .map(function (k) { return op('daily-' + k, areas[k]); }).join('') + '</optgroup>' +
+      '<optgroup label="Periódicas">' + op('weekly', 'Weekly (dias 1 e 16)') + op('monthly', 'Monthly (dia 1)') + '</optgroup></select></label>';
+  }
   function agendaHoje(emp) { return ((emp && emp.reunioes) || []).filter(function (r) { return r.dia === hojeISO(); })[0] || null; }
   function horaAgora() { return new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit' }); }
   function pessoaReu(quem) {
@@ -611,11 +636,17 @@
     var cont = m.querySelector('[data-mc-n]'); if (cont) cont.textContent = ps.length;
     var top = m.querySelector('.meet-n'); if (top) top.textContent = ps.length + (ps.length === 1 ? ' pessoa' : ' pessoas') + ' na sala';
   }
+  function tituloSala() { var emp = REU.ctx && REU.ctx.emp, ag = !REU.sala && agendaHoje(emp); return nomeSala(REU.sala, emp) || (ag ? ag.titulo : 'Reunião de hoje'); }
+  function subSala() {
+    var emp = REU.ctx && REU.ctx.emp;
+    if (!REU.sala) { var ag = agendaHoje(emp); return ag ? 'Hoje às ' + ag.hora + ' · ' : ''; }
+    var r = ritoDaSala(REU.sala, emp); return r ? (r.hora ? r.quando + ' às ' + r.hora : r.quando) + ' · ' : '';
+  }
   function lobbyHTML() {
-    var ps = presentes(), ag = agendaHoje(REU.ctx && REU.ctx.emp);
+    var ps = presentes();
     var nomes = ps.map(function (p) { return pessoaReu(p.quem).nome; });
     return '<div class="meet-lobby"><div class="mt lobby" style="--bg:' + corDe('presidente') + '"><div class="mt-av">' + avatarGrande(pessoaReu('presidente')) + '</div><span class="mt-mic">' + SVG_MUDO + '</span><span class="mt-nome">Você<small>microfone começa mudo</small></span></div>' +
-      '<div class="meet-lobby-tx"><h2>' + esc(ag ? ag.titulo : 'Reunião de hoje') + '</h2><p class="caption">' + (ag ? 'Hoje às ' + esc(ag.hora) + ' · ' : '') + 'Sala de Reunião do Abacaxy</p>' +
+      '<div class="meet-lobby-tx">' + salasHTML(REU.ctx && REU.ctx.emp) + '<h2>' + esc(tituloSala()) + '</h2><p class="caption">' + esc(subSala()) + 'Sala de Reunião do Abacaxy</p>' +
       '<div class="meet-quem">' + (ps.length ? '<div class="meet-avs">' + ps.slice(0, 5).map(function (p) { return '<span class="meet-mini">' + avatarGrande(pessoaReu(p.quem)) + '</span>'; }).join('') + '</div><p>' + esc(nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ' e mais ' + (nomes.length - 3) : '')) + (nomes.length > 1 ? ' estão' : ' está') + ' na reunião</p>' : '<p>Ninguém entrou ainda.</p>') + '</div>' +
       '<button type="button" class="btn btn-primary meet-entrar" data-mc="entrar">Participar agora</button>' +
       '<p class="caption">Só aparece quem entrar de verdade. ' + (REU.ia ? 'O Caxy entra junto com você.' : 'O Caxy do app entra quando a IA estiver ligada.') + ' Os agentes do Muse entram pelo conector.</p></div></div>';
@@ -802,11 +833,11 @@
     var emp = A.data.empresa;
     if (!emp || !emp.cargos) { mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Sala de Reunião</h1></div></div><div class="empty-state"><h3>Dados da empresa não disponíveis</h3></div>'; return; }
     pararSala();
+    REU.sala = params && params.sala && /^(daily-[a-z0-9-]{2,30}|direcao|weekly|monthly)$/.test(params.sala) ? params.sala : '';
     var ctx = novoCtx(params, mount); REU.ctx = ctx; REU.mount = mount; REU.entrou = false; REU.est = null; REU.ultimo = 0; REU.falas = []; REU.painel = null; REU.chave = ''; REU.naoLidas = 0;
     MUNDO.params = params; MUNDO.mount = mount; MUNDO.ctx = ctx; MUNDO.pronto = false;
-    var ag = agendaHoje(emp);
     mount.innerHTML =
-      '<div class="meet"><div class="meet-top"><div><b>' + esc(ag ? ag.titulo : 'Sala de Reunião') + '</b><small><span class="meet-hora">' + horaAgora() + '</span> · <span class="meet-n"></span></small></div>' +
+      '<div class="meet"><div class="meet-top"><div><b>' + esc(tituloSala()) + '</b><small><span class="meet-hora">' + horaAgora() + '</span> · <span class="meet-n"></span></small></div>' +
         '<span class="meet-tag">Sala de Reunião</span></div>' +
       '<div class="meet-corpo"><div class="meet-palco"></div><aside class="meet-lado" hidden></aside></div>' +
       '<div class="meet-ctl" hidden>' +
@@ -826,6 +857,11 @@
     var faltam = ctx.m.todos.some(function (p) { return !p.presidente && !RETRATOS[p.id]; });
     if (faltam) setTimeout(function () { var h = mount.querySelector('.reu-hb'); if (h && !h.firstChild) h.innerHTML = '<iframe src="/habblaud/index.html?v=' + HB_VERSAO + '" title="" tabindex="-1"></iframe>'; }, 600);
 
+    if (mount._reuS) mount.removeEventListener('change', mount._reuS);
+    mount.addEventListener('change', mount._reuS = function (ev) {
+      var sel = ev.target.closest('[data-sala]'); if (!sel || REU.entrou) return;
+      location.hash = '#/reuniao' + (sel.value ? '/' + sel.value : '');
+    });
     if (mount._reuH) mount.removeEventListener('click', mount._reuH);
     mount.addEventListener('click', mount._reuH = function (ev) {
       var t = ev.target.closest('[data-mc],[data-mc-p],[data-ms],.mt[data-q]'); if (!t || !REU.ctx) return;
@@ -856,6 +892,7 @@
   }
   window.addEventListener('hashchange', function () { if (!/^#\/reuniao/.test(location.hash) && REU.timer) pararSala(); });
   A.registerPage({ id: 'reuniao', rota: '/reuniao', titulo: 'Sala de Reunião', data: ['agentes', 'rotinas', 'episodios', 'empresa', 'canais', 'metas'], render: renderReuniao, atualizar: atualizarReuniao });
+  A.registerPage({ id: 'reuniao-sala', rota: '/reuniao/:sala', titulo: 'Sala de Reunião', data: ['agentes', 'rotinas', 'episodios', 'empresa', 'canais', 'metas'], render: renderReuniao, atualizar: atualizarReuniao });
 
   function render(params, mount) {
     if (aba === 'organograma') { MUNDO.ctx = null; return renderOrganograma(params, mount); }

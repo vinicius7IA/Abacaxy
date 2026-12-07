@@ -214,7 +214,7 @@ async function conversar(req, res, sessao, b) {
     { type: 'text', text: SISTEMA },
     { type: 'text', text: 'Hoje é ' + hoje + '. Você está conversando com ' + sessao.nome + ', dono da operação.' },
   ];
-  const reuniao = /^reuniao-\d{4}-\d{2}-\d{2}(-[a-z0-9]{1,12})?$/.test(conversa) ? conversa : null;
+  const reuniao = /^reuniao-\d{4}-\d{2}-\d{2}(-[a-z0-9][a-z0-9-]{0,40})?$/.test(conversa) ? conversa : null;
   if (reuniao) system.push({ type: 'text', text: 'VOCÊ ESTÁ NA SALA DE REUNIÃO do app (' + reuniao + '), estilo videochamada, conduzindo a reunião com o Presidente e quem entrou. Suas respostas são LIDAS EM VOZ ALTA: fale curto (3 a 6 frases), natural, sem tabelas, sem markdown, sem listas longas. Comece pelo fato mais importante, com o número real (consulte as ferramentas; sem dado = diga que não está disponível). Diga quem é o responsável por cada coisa (nome e cargo). Bloqueios que precisam do Presidente vêm primeiro. Quando o Presidente DECIDIR algo, registre com registrar_decisao (com o cargo responsável quando houver) e confirme em uma frase. Você não fala pelos outros agentes: se ele quiser ouvir alguém, diga que a pergunta vai para a caixa de entrada daquela pessoa (botão Conversar no perfil).' });
   const ctx = { nome: sessao.nome || 'usuário', reuniao };
   let resposta = ''; const usadas = []; let retentativas = 0;

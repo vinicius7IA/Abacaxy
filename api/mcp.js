@@ -31,7 +31,7 @@ const TOOLS = [
   { name: 'abacaxy_aprovar_video', description: 'Só para o Assistente de Aprovação do Presidente (cargo assistente-aprovacao, assuma com abacaxy_take_role). Depois de ASSISTIR o vídeo de revisão (video_revisao_url) inteiro: decisao aprovar (vai para Aprovados) ou ajuste (volta para Montagem; nota obrigatória dizendo o que corrigir). O banco recusa qualquer outro agente.',
     inputSchema: { type: 'object', required: ['video_id', 'agente_id', 'decisao'], properties: { video_id: { type: 'string' }, agente_id: { type: 'string' }, decisao: { type: 'string', enum: ['aprovar', 'ajuste'] }, nota: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_video_etapa', { p_payload: { video_id: a.video_id, etapa: a.decisao === 'aprovar' ? 9 : 7, nota: a.nota || null, ator: a.agente_id, ator_tipo: 'agente' } })) },
-  { name: 'abacaxy_reuniao', description: 'SALA DE REUNIÃO do app (estilo videochamada). Só aparece na sala quem ENTRA de verdade. acao: entrar (você aparece na sala), ver (quem está presente, últimas falas e decisões — leia antes de falar), falar (texto curto, como numa reunião: o app lê em voz alta para o Presidente), levantar_mao (pede a palavra), abaixar_mao, sair. Use o seu agente_id (o mesmo do abacaxy_take_role). reuniao padrão: a de hoje (reuniao-AAAA-MM-DD). Ao terminar sua participação, saia.',
+  { name: 'abacaxy_reuniao', description: 'SALA DE REUNIÃO do app (estilo videochamada). Só aparece na sala quem ENTRA de verdade. acao: entrar (você aparece na sala), ver (quem está presente, últimas falas e decisões — leia antes de falar), falar (texto curto, como numa reunião: o app lê em voz alta para o Presidente), levantar_mao (pede a palavra), abaixar_mao, sair. Use o seu agente_id (o mesmo do abacaxy_take_role). reuniao padrão: a reunião geral de hoje (reuniao-AAAA-MM-DD). Daily do seu time: reuniao-AAAA-MM-DD-daily-<area> (08:00); direção: reuniao-AAAA-MM-DD-direcao (08:15); weekly/monthly: -weekly / -monthly. Veja abacaxy_agenda_reunioes. Ao terminar sua participação, saia.',
     inputSchema: { type: 'object', required: ['acao', 'agente_id'], properties: { acao: { type: 'string', enum: ['entrar', 'ver', 'falar', 'levantar_mao', 'abaixar_mao', 'sair'] }, agente_id: { type: 'string' }, texto: { type: 'string' }, reuniao: { type: 'string' }, desde: { type: 'integer', description: 'em ver: só falas depois deste id' } } },
     run: async (a) => {
       const reuniao = a.reuniao || 'reuniao-' + new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' });
@@ -119,6 +119,48 @@ const TOOLS = [
   { name: 'abacaxy_log_activity', description: 'Registra uma atividade na linha do tempo (quem fez o quê).',
     inputSchema: { type: 'object', required: ['ator', 'mensagem'], properties: { ator: { type: 'string' }, tipo: { type: 'string' }, entidade: { type: 'string' }, entidade_id: { type: 'string' }, mensagem: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'atividade', p_payload: a })) },
+
+  /* ---------- Rotina do dia, reuniões e POPs (estrutura definida pelo Presidente em 07/12/2026) */
+  { name: 'abacaxy_minha_rotina', description: 'USE AO COMEÇAR O DIA. Mostra a SUA rotina diária (horário, o que fazer, entrega do dia), o que você já entregou hoje, as reuniões do seu time hoje (sala da daily às 08:00) e os POPs da sua área. Depois de fazer o trabalho, registre com abacaxy_entregar_rotina.',
+    inputSchema: { type: 'object', required: ['agente_id'], properties: { agente_id: { type: 'string' } } },
+    run: async (a) => {
+      const all = await rpc('abacaxi_read', {});
+      const ag = (((ds(all, 'agentes') || {}).agentes) || []).find((x) => x.id === a.agente_id);
+      if (!ag) return tx({ erro: 'agente ' + a.agente_id + ' não existe no painel — assuma um cargo com abacaxy_take_role' });
+      const emp = ds(all, 'empresa') || {}; const cargo = (emp.cargos || []).find((c) => c.id === ag.cargo_id) || {};
+      const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' });
+      const m = String(ag.objetivo || '').match(/^ROTINA DI[ÁA]RIA\s+(\d{1,2}:\d{2})\s*[—-]\s*([\s\S]*?)(?:\s*Entrega do dia:\s*([\s\S]*))?$/i);
+      const ritos = (emp.ritos && emp.ritos.lista) || [];
+      return tx({ agente: { id: ag.id, nome: ag.nome_pessoa || ag.nome, cargo: cargo.titulo || ag.cargo_id, area: cargo.area || null },
+        rotina: { horario: ag.horario || (m && m[1]) || null, tarefa: m ? m[2] : (ag.objetivo || null), entrega_do_dia: m && m[3] ? m[3] : (cargo.entrega || null) },
+        entregas_de_hoje: (all.entregas || []).filter((e) => e.agente_id === ag.id && e.dia === hoje),
+        reunioes_de_hoje: { inicio_da_agenda: emp.ritos && emp.ritos.inicio, daily_do_time: cargo.area ? { hora: '08:00', reuniao: 'reuniao-' + hoje + '-daily-' + cargo.area } : null, direcao: { hora: '08:15', reuniao: 'reuniao-' + hoje + '-direcao' }, geral: (emp.reunioes || []).filter((r) => r.dia === hoje) , ritos },
+        pops_da_area: (((ds(all, 'pops') || {}).pops) || []).filter((p) => !p.area || p.area === cargo.area).map((p) => ({ id: p.id, titulo: p.titulo, versao: p.versao })) });
+    } },
+  { name: 'abacaxy_entregar_rotina', description: 'Registra a ENTREGA DO DIA da sua rotina diária (o que você fez/entregou hoje). Aparece no app em Rotinas → Rotina de hoje, no seu cartão e no relatório. status: entregue | parcial | bloqueado (se bloqueado, diga o motivo e o que precisa). url: link https da entrega, se houver. Pode registrar mais de uma vez no dia (ex.: segunda passada).',
+    inputSchema: { type: 'object', required: ['agente_id', 'texto'], properties: { agente_id: { type: 'string' }, texto: { type: 'string', description: 'o que foi entregue (números e links reais)' }, status: { type: 'string', enum: ['entregue', 'parcial', 'bloqueado'] }, url: { type: 'string' }, dia: { type: 'string', description: 'AAAA-MM-DD (padrão: hoje)' } } },
+    run: async (a) => tx(await rpc('abacaxi_rotina_entregar', { p_payload: { agente_id: a.agente_id, texto: a.texto, status: a.status || 'entregue', url: a.url || null, dia: a.dia || null } })) },
+  { name: 'abacaxy_agenda_reunioes', description: 'Agenda fixa de reuniões da empresa: daily de cada time às 08:00 (todas ao mesmo tempo, cada time na sua sala), reunião de direção às 08:15, relatório da daily ao Presidente às 08:30, weekly nos dias 1 e 16, monthly no dia 1. Devolve os ids das salas de hoje para usar em abacaxy_reuniao.',
+    inputSchema: { type: 'object', properties: {} },
+    run: async () => {
+      const all = await rpc('abacaxi_read', {});
+      const emp = ds(all, 'empresa') || {}; const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' }); const dia = Number(hoje.slice(8));
+      const comGente = {}; (emp.cargos || []).forEach((c) => { if ((c.agentes || []).length) comGente[c.area] = 1; });
+      return tx({ hoje, ritos: emp.ritos || null,
+        salas_de_hoje: { daily: Object.keys(emp.areas || {}).filter((k) => comGente[k]).map((k) => ({ area: k, time: emp.areas[k], reuniao: 'reuniao-' + hoje + '-daily-' + k, hora: '08:00' })),
+          direcao: { reuniao: 'reuniao-' + hoje + '-direcao', hora: '08:15' }, geral: (emp.reunioes || []).filter((r) => r.dia === hoje).map((r) => ({ ...r, reuniao: 'reuniao-' + hoje })),
+          weekly: [1, 16].includes(dia) ? { reuniao: 'reuniao-' + hoje + '-weekly' } : null, monthly: dia === 1 ? { reuniao: 'reuniao-' + hoje + '-monthly' } : null },
+        relatorio_daily: 'Às 08:30 o Caxy registra o consolidado com abacaxy_relatorio_daily (area geral) e manda o resumo no WhatsApp do Presidente.' });
+    } },
+  { name: 'abacaxy_relatorio_daily', description: 'Registra o relatório da daily. Gerente de cada time: area = id da área (ex.: youtube) com o resumo da daily do time. Caxy às 08:30: area = geral, o consolidado para o Presidente (o que andou, o que travou, o que ele precisa decidir hoje) — depois mande o resumo no WhatsApp dele e marque whatsapp_enviado: true. Reenviar no mesmo dia substitui.',
+    inputSchema: { type: 'object', required: ['agente_id', 'texto'], properties: { agente_id: { type: 'string' }, texto: { type: 'string' }, area: { type: 'string', description: 'geral (padrão) ou id da área do organograma' }, whatsapp_enviado: { type: 'boolean' }, dia: { type: 'string' } } },
+    run: async (a) => tx(await rpc('abacaxi_relatorio_daily', { p_payload: { agente_id: a.agente_id, texto: a.texto, area: a.area || 'geral', whatsapp_enviado: !!a.whatsapp_enviado, dia: a.dia || null } })) },
+  { name: 'abacaxy_salvar_pop', description: 'Registra ou atualiza um POP (procedimento operacional padrão) no app, com o texto COMPLETO do arquivo (ex.: ~/workspace/abacaxy/pops/publicar-video.md). id curto (publicar-video, revisao, seguranca-comentarios, prospeccao, afiliados, financeiro, atendimento). Salvar de novo cria nova versão.',
+    inputSchema: { type: 'object', required: ['agente_id', 'id', 'titulo', 'conteudo'], properties: { agente_id: { type: 'string' }, id: { type: 'string' }, titulo: { type: 'string' }, conteudo: { type: 'string', description: 'texto completo do POP (markdown)' }, area: { type: 'string' }, responsavel: { type: 'string', description: 'cargo responsável' }, arquivo: { type: 'string', description: 'nome do arquivo de origem' } } },
+    run: async (a) => tx(await rpc('abacaxi_pop_salvar', { p_payload: { agente_id: a.agente_id, id: a.id, titulo: a.titulo, conteudo: a.conteudo, area: a.area || null, responsavel: a.responsavel || null, arquivo: a.arquivo || null } })) },
+  { name: 'abacaxy_ver_pops', description: 'Lista os POPs registrados no app (id, título, área, versão). Com id, devolve o texto completo do POP — siga o POP ao executar a tarefa.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } } },
+    run: async (a) => { const pops = (((ds(await rpc('abacaxi_read', {}), 'pops')) || {}).pops) || []; if (a.id) return tx(pops.find((p) => p.id === a.id) || { erro: 'POP não encontrado' }); return tx(pops.map(({ conteudo, ...r }) => r)); } },
 ];
 
 // O Caxy (CEO) tem um id só: caxy. Quem ainda mandar 'ceo' é tratado como caxy (não recria o agente duplicado).

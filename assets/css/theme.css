@@ -1322,3 +1322,41 @@ body.meet-on { overflow: hidden; }
   .mc-b { width: 44px; height: 44px; font-size: 17px; } .mc-b.sair { width: 56px; }
   .meet-lobby { gap: 18px; } .mt.lobby { aspect-ratio: 4 / 3; }
 }
+
+/* ---------------- Rotinas: agenda de reuniões, relatório da daily, rotina de hoje, POPs */
+.rd .card { padding: 16px; }
+.rd-ritos, .rd-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rd-rito, .rd-p { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); }
+.rd-rito.hoje { border-color: rgba(163,230,53,.35); }
+.rd-h { font: 700 15px/1.2 Inter, system-ui, sans-serif; color: var(--brand); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.rd-t { min-width: 0; display: grid; gap: 3px; }
+.rd-t small { color: var(--text-2); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.rd-t .rd-ent { color: var(--text-3); }
+.rd-a { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.rd-sub { margin: 16px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+.rd-dailies, .rd-areas { margin: 0 0 10px; }
+.chip-sala.on { background: rgba(163,230,53,.16); border-color: rgba(163,230,53,.45); color: var(--brand); }
+.chip-sala b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.rd-grupo { margin-top: 14px; }
+.rd-grupo h4 { margin: 0 0 8px; font-size: 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.rd-p.st-entregue { border-color: rgba(74,222,128,.35); }
+.rd-p.st-bloqueado { border-color: rgba(248,113,113,.45); }
+.rd-p.st-aguardando { border-style: dashed; }
+.rd-feito { margin-top: 4px; padding: 6px 9px; border-radius: 10px; background: rgba(74,222,128,.08); font-size: 12.5px; overflow-wrap: anywhere; }
+.rd-rel-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.rd-rel-txt { font-size: 14px; line-height: 1.6; color: var(--text-1, inherit); overflow-wrap: anywhere; }
+.rd-det { border-top: 1px solid var(--line); padding: 10px 0; }
+.rd-det summary, .rd-pop summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.rd-det .rd-rel-txt { margin-top: 8px; }
+.rd-pops { display: grid; gap: 10px; }
+.rd-pop[open] summary { margin-bottom: 10px; }
+.rd-kpis .stat.bad b { color: var(--danger, #f87171); }
+@media (max-width: 640px) {
+  .rd-rito, .rd-p { grid-template-columns: 46px minmax(0, 1fr); }
+  .rd-a { grid-column: 2; justify-content: flex-start; }
+  .rd-h { font-size: 13.5px; }
+}
+/* Sala de Reunião: escolher a sala (geral, daily do time, direção, weekly, monthly) */
+.meet-salas { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--text-3); }
+.meet-salas .select { max-width: 100%; min-width: 0; flex: 1; }
+a.chip-sala { text-decoration: none; display: inline-flex; align-items: center; }
