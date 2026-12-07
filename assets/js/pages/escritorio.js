@@ -597,7 +597,7 @@
     if (chave !== REU.chave || !palco.querySelector('.mt-grade')) {
       REU.chave = chave;
       palco.innerHTML = '<div class="mt-grade" style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '">' + ps.map(quadroHTML).join('') + '</div>' +
-        (n === 1 ? '<div class="mt-so">Só você na sala por enquanto. Os agentes do Muse entram pela ferramenta <b>abacaxy_reuniao</b>' + (REU.ia ? '.' : '; o Caxy do app entra quando a IA estiver ligada (chave da Anthropic na Vercel).') + ' Use 👥 para chamar alguém.</div>' : '');
+        (n === 1 ? '<div class="mt-so">Só você na sala por enquanto. Os agentes do Muse entram pela ferramenta <b>abacaxy_reuniao</b>' + (REU.ia ? '.' : '; o Caxy do app entra quando a IA estiver ligada (chave MODEL_API_KEY na Vercel).') + ' Use 👥 para chamar alguém.</div>' : '');
     } else {
       ps.forEach(function (pr) {
         var el = palco.querySelector('.mt[data-q="' + CSS.escape(pr.quem) + '"]'); if (!el) return;
@@ -759,7 +759,7 @@
   /* ---------- tempo real: estado da sala a cada 2,5 s enquanto a página está aberta */
   function atualizarSala(forcar) {
     if (!REU.mount || !document.body.contains(REU.mount) || !REU.mount.querySelector('.meet')) { pararSala(); return Promise.resolve(); }
-    return A.api('/api/acao', { acao: 'reuniao', op: 'listar', reuniao: idReuniao(), desde: REU.ultimo || null }).then(function (r) {
+    return A.api('/api/acao', { acao: 'reuniao', op: 'ver', reuniao: idReuniao(), desde: REU.ultimo || null }).then(function (r) {
       if (!r) return;
       var primeira = !REU.est; REU.est = r; REU.ia = !!r.ia;
       var novas = (r.falas || []).filter(function (f) { return f.id > REU.ultimo; });
@@ -845,7 +845,7 @@
         if (!SRClasse()) { avisar('Este navegador não liga o microfone aqui. Escreva no chat (💬) — ou use o ditado do teclado.'); if (REU.painel !== 'chat') abrirPainel('chat'); return; }
         REU.mic = !REU.mic; botaoMic(); pintarPalco(); if (REU.mic) escutar(); else pausarEscuta(); return;
       }
-      if (a === 'palavra') { var q = t.getAttribute('data-q'); A.api('/api/acao', { acao: 'reuniao', op: 'abaixar', quem: q, reuniao: idReuniao() }).then(function () { avisar(pessoaReu(q).nome + ' está com a palavra.'); atualizarSala(); }).catch(function (e) { avisar(e.message); }); return; }
+      if (a === 'palavra') { var q = t.getAttribute('data-q'); A.api('/api/acao', { acao: 'reuniao', op: 'abaixar_mao', quem: q, reuniao: idReuniao() }).then(function () { avisar(pessoaReu(q).nome + ' está com a palavra.'); atualizarSala(); }).catch(function (e) { avisar(e.message); }); return; }
       var qid = a === 'perfil' ? t.getAttribute('data-q') : t.classList.contains('mt') ? t.getAttribute('data-q') : null;
       if (qid && qid !== 'presidente') { var p = REU.ctx.m.porId[qid]; if (p) abrirPerfil(REU.ctx, p, 'perfil'); }
     });

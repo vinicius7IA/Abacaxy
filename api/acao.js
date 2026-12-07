@@ -1,6 +1,6 @@
 // POST /api/acao (Bearer token de sessão) — ações HUMANAS do painel.
 // Produção: {acao:'aprovar'|'ajuste'|'mover', video_id, nota?, etapa?} · {acao:'comentar', video_id, texto} · {acao:'historico', video_id}
-// Reunião: {acao:'reuniao', op:'entrar'|'sair'|'ping'|'falar'|'abaixar'|'decidir'|'encerrar'|'listar', reuniao:'reuniao-AAAA-MM-DD', texto?, cargo_id?, agente_id?, prazo?}
+// Reunião: {acao:'reuniao', op:'entrar'|'ver'|'falar'|'levantar_mao'|'abaixar_mao'|'sair'|'ping'|'decidir'|'encerrar', reuniao:'reuniao-AAAA-MM-DD', texto?, cargo_id?, agente_id?, prazo?}
 // Financeiro: {acao:'fin_lancar', lancamento:{...}} · {acao:'fin_remover', id}
 // O ator_tipo 'humano' é definido AQUI, no servidor (nunca pelo navegador). Regras de negócio ficam no banco.
 const { verify, bearer, rpc, send } = require('./_lib');
@@ -21,22 +21,24 @@ module.exports = async (req, res) => {
     }
     // Escritório: o Presidente comanda os agentes (tarefa, conversa, mover de sala, dar nome)
     if (b.acao === 'reuniao') {
-      if (b.op === 'iniciar') b.op = 'entrar'; /* botão da versão anterior da página */
-      const op = ['entrar', 'sair', 'ping', 'falar', 'abaixar', 'decidir', 'encerrar', 'listar'].includes(b.op) ? b.op : 'listar';
+      /* nomes oficiais (iguais aos da ferramenta abacaxy_reuniao): entrar, ver, falar, levantar_mao, abaixar_mao, sair.
+         Só do Presidente no app: ping (presença), decidir, encerrar. Nomes antigos continuam aceitos. */
+      const ALIAS = { iniciar: 'entrar', listar: 'ver', mao: 'levantar_mao', abaixar: 'abaixar_mao' };
+      const op = ALIAS[b.op] || (['entrar', 'ver', 'falar', 'levantar_mao', 'abaixar_mao', 'sair', 'ping', 'decidir', 'encerrar'].includes(b.op) ? b.op : 'ver');
       const reu = String(b.reuniao || '');
       const chamar = (extra) => rpc('abacaxi_reuniao', { p_payload: { reuniao: reu, ator, ator_tipo: 'humano', ...extra } });
       /* o Presidente só fala/entra/sai por ele mesmo; pode abaixar a mão de outra pessoa (dar a palavra) */
-      const quem = op === 'abaixar' && b.quem ? String(b.quem) : 'presidente';
+      const quem = op === 'abaixar_mao' && b.quem ? String(b.quem) : 'presidente';
       const r = await chamar({ acao: op, quem, texto: b.texto || null, cargo_id: b.cargo_id || null, agente_id: b.agente_id || null, prazo: b.prazo || null, desde: b.desde || null, via: op === 'entrar' ? 'app' : null });
-      const ia = !!process.env.ANTHROPIC_API_KEY;
+      const ia = !!process.env.MODEL_API_KEY;
       /* o Caxy do app (IA de verdade) entra e sai junto com o Presidente — só se a IA estiver ligada */
       if (ia && op === 'entrar') await chamar({ acao: 'entrar', quem: 'caxy', via: 'app' }).catch(() => null);
       if (ia && op === 'sair') {
-        const est = await chamar({ acao: 'listar' }).catch(() => null);
+        const est = await chamar({ acao: 'ver' }).catch(() => null);
         const cx = est && (est.presentes || []).find((p) => p.quem === 'caxy' && p.via === 'app');
         if (cx) await chamar({ acao: 'sair', quem: 'caxy' }).catch(() => null);
       }
-      if (op === 'listar' && r) r.ia = ia;
+      if (op === 'ver' && r) r.ia = ia;
       return send(res, 200, r);
     }
     if (b.acao === 'tarefa_criar') return send(res, 200, await rpc('abacaxi_tarefa_criar', { p_payload: { cargo_id: b.cargo_id, agente_id: b.agente_id || null, titulo: b.titulo, descricao: b.descricao || null, ator } }));

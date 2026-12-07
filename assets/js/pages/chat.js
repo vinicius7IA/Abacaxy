@@ -250,7 +250,7 @@
 
   /* ==================================================================
      Chat com IA (estilo Muse): conversas na lateral, streaming, anexos.
-     Com backend + chave da Anthropic: o Caxy responde de verdade (api/chat.js),
+     Com backend + chave da IA (Muse, MODEL_API_KEY): o Caxy responde de verdade (api/chat.js),
      lê os dados reais e só faz ações seguras (nunca aprova vídeo).
      Sem isso: modo painel — respostas a partir dos dados carregados (acima).
      ================================================================== */
@@ -356,7 +356,7 @@
       else status.innerHTML = '<i class="cx-off"></i> Modo painel (offline)';
       $('[data-nota]').textContent = estado.ia
         ? 'O Caxy usa os dados reais do painel e nunca aprova vídeos — quem aprova é você.'
-        : 'Modo painel: respostas montadas com os dados carregados. Para a IA responder de verdade, falta a chave da Anthropic na Vercel.';
+        : 'Modo painel: respostas montadas com os dados carregados. Para a IA responder de verdade, falta a chave da IA do Muse (MODEL_API_KEY) na Vercel.';
     }
 
     function desenharLista() {
@@ -496,7 +496,7 @@
         body: JSON.stringify({ acao: 'enviar', conversa_id: conversa, texto: texto, imagens: imagens.map(function (i) { return { media_type: i.media_type, data: i.data }; }) })
       }).then(function (r) {
         if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) {
-          throw new Error(j.erro === 'ia_nao_configurada' ? 'A IA ainda não está ligada (falta a chave da Anthropic na Vercel).' : (j.erro || 'HTTP ' + r.status));
+          throw new Error(j.erro === 'ia_nao_configurada' ? 'A IA ainda não está ligada (falta a chave da IA do Muse, MODEL_API_KEY, na Vercel).' : (j.erro || 'HTTP ' + r.status));
         });
         var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '';
         function ler() {

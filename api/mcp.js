@@ -35,8 +35,8 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['acao', 'agente_id'], properties: { acao: { type: 'string', enum: ['entrar', 'ver', 'falar', 'levantar_mao', 'abaixar_mao', 'sair'] }, agente_id: { type: 'string' }, texto: { type: 'string' }, reuniao: { type: 'string' }, desde: { type: 'integer', description: 'em ver: só falas depois deste id' } } },
     run: async (a) => {
       const reuniao = a.reuniao || 'reuniao-' + new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' });
-      const acao = { entrar: 'entrar', ver: 'listar', falar: 'falar', levantar_mao: 'mao', abaixar_mao: 'abaixar', sair: 'sair' }[a.acao];
-      if (!acao) throw new Error('acao inválida');
+      const acao = { entrar: 'entrar', ver: 'listar', falar: 'falar', levantar_mao: 'mao', abaixar_mao: 'abaixar', sair: 'sair', listar: 'listar', mao: 'mao', abaixar: 'abaixar' }[a.acao];
+      if (!acao) throw new Error('ação inválida — use: entrar, ver, falar, levantar_mao, abaixar_mao ou sair');
       return tx(await rpc('abacaxi_reuniao', { p_payload: { acao, reuniao, quem: a.agente_id, texto: a.texto || null, desde: a.desde || null, via: 'muse', ator: a.agente_id } }));
     } },
   { name: 'abacaxy_reportar_problema', description: 'Reporte um problema DO APP Abacaxy (tela errada, dado que não aparece, ferramenta que falhou, algo confuso). Vai para a lista que o desenvolvedor (Claude) lê e corrige. Seja específico: página, o que esperava, o que viu.',
@@ -121,6 +121,14 @@ const TOOLS = [
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'atividade', p_payload: a })) },
 ];
 
+// O Caxy (CEO) tem um id só: caxy. Quem ainda mandar 'ceo' é tratado como caxy (não recria o agente duplicado).
+const APELIDOS = { ceo: 'caxy' };
+function unificar(a) {
+  const o = { ...a };
+  ['agente_id', 'ator', 'de', 'quem'].forEach((k) => { if (typeof o[k] === 'string' && APELIDOS[o[k].trim().toLowerCase()]) o[k] = APELIDOS[o[k].trim().toLowerCase()]; });
+  return o;
+}
+
 async function handle(msg) {
   const { id, method, params } = msg;
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
@@ -132,7 +140,7 @@ async function handle(msg) {
   if (method === 'tools/call') {
     const t = TOOLS.find((x) => x.name === params.name);
     if (!t) return err(-32602, 'ferramenta desconhecida');
-    const args = params.arguments || {};
+    const args = unificar(params.arguments || {});
     const log = rpc('abacaxi_mcp_log', { p_ferramenta: t.name, p_agente: String(args.agente_id || args.ator || args.de || '') }).catch(() => {});
     try { const r = await t.run(args); await log; return ok(r); }
     catch (e) { await log; return ok({ isError: true, content: [{ type: 'text', text: 'Erro: ' + e.message }] }); }
@@ -148,6 +156,7 @@ module.exports = async (req, res) => {
   if (!env('INGEST_TOKEN') || !safeEqual(bearer(req), env('INGEST_TOKEN'))) return res.status(401).setHeader('WWW-Authenticate', 'Bearer').json({ erro: 'nao_autorizado' });
   const body = req.body;
   const batch = Array.isArray(body);
+  if (!body || typeof body !== 'object' || (batch && (!body.length || body.length > 20))) return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'pedido inválido (lote de 1 a 20 chamadas)' } });
   const out = (await Promise.all((batch ? body : [body]).map(handle))).filter(Boolean);
   if (!out.length) return res.status(202).end();
   res.status(200).json(batch ? out : out[0]);

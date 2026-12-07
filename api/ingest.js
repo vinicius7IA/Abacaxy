@@ -8,6 +8,7 @@ module.exports = async (req, res) => {
   if (!env('INGEST_TOKEN') || !safeEqual(bearer(req), env('INGEST_TOKEN'))) return send(res, 401, { erro: 'nao_autorizado' });
   const { tipo, payload } = req.body || {};
   if (!TIPOS.includes(tipo) || !payload || typeof payload !== 'object') return send(res, 400, { erro: 'tipo_ou_payload_invalido', tipos: TIPOS });
+  ['agente_id', 'ator'].forEach((k) => { if (payload[k] === 'ceo') payload[k] = 'caxy'; }); // Caxy tem um id só
   try { send(res, 200, await rpc('abacaxi_ingest', { p_tipo: tipo, p_payload: payload })); }
   catch (e) { send(res, e.status || 500, { erro: e.message }); }
 };

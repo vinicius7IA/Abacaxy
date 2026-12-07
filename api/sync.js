@@ -12,7 +12,6 @@ function autorizado(req) {
   if (sessao) return sessao.nome || 'painel';
   if (env('INGEST_TOKEN') && t && safeEqual(t, env('INGEST_TOKEN'))) return 'agente';
   if (env('CRON_SECRET') && t && safeEqual(t, env('CRON_SECRET'))) return 'agendamento diário';
-  if (!env('CRON_SECRET') && /vercel-cron/i.test(req.headers['user-agent'] || '')) return 'agendamento diário';
   return null;
 }
 

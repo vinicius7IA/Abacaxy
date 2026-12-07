@@ -679,10 +679,16 @@
       if (backend) {
         if (erro) erro.textContent = 'Entrando…';
         fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: input.value }) })
-          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro); return j; }); })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var x = new Error(j.erro); x.j = j; throw x; } return j; }); })
           .then(function (j) { salvarToken(j.token); return carregarDoBackend(); })
           .then(function () { if (erro) erro.textContent = ''; mostrarShell(); boot(); })
-          .catch(function (err) { if (erro) erro.textContent = err.message === 'senha_invalida' ? 'Senha incorreta.' : 'Não foi possível entrar agora.'; input.select(); });
+          .catch(function (err) {
+            var j = err.j || {};
+            if (erro) erro.textContent = err.message === 'senha_invalida' ? 'Senha incorreta.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
+              : err.message === 'muitas_tentativas' ? 'Muitas tentativas erradas. Por segurança, o acesso deste aparelho está bloqueado por ' + Math.ceil((j.espera_s || 900) / 60) + ' min.'
+              : 'Não foi possível entrar agora.';
+            input.select();
+          });
         return;
       }
       if (input.value === SENHA) {

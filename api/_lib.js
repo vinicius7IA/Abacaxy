@@ -17,8 +17,35 @@ function verify(token) {
   const good = crypto.createHmac('sha256', env('SESSION_SECRET')).update(body).digest('base64url');
   const a = Buffer.from(mac), b = Buffer.from(good);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  const data = JSON.parse(Buffer.from(body, 'base64url').toString());
-  return data.exp > Date.now() ? data : null;
+  let data; try { data = JSON.parse(Buffer.from(body, 'base64url').toString()); } catch (_) { return null; }
+  return data && typeof data.exp === 'number' && data.exp > Date.now() ? data : null;
+}
+
+// Origem do pedido para o limite de tentativas: HMAC do IP (o IP puro nunca é guardado).
+function origem(req) {
+  const ip = String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || (req.headers['x-forwarded-for'] || '').split(',')[0] || (req.socket && req.socket.remoteAddress) || 'sem-ip').trim();
+  return crypto.createHmac('sha256', env('SESSION_SECRET') || 'abacaxy').update('ip:' + ip).digest('base64url').slice(0, 32);
+}
+
+// Bloqueia endereços internos (evita usar o servidor para acessar a rede interna ao baixar imagens por link).
+const dns = require('dns').promises;
+const net = require('net');
+function ipInterno(ip) {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number);
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  const x = ip.toLowerCase();
+  if (x.startsWith('::ffff:')) return ipInterno(x.slice(7));
+  return x === '::1' || x === '::' || x.startsWith('fc') || x.startsWith('fd') || x.startsWith('fe80');
+}
+async function urlPublica(u) {
+  let url; try { url = new URL(u); } catch (_) { return false; }
+  if (url.protocol !== 'https:' || url.username || url.password) return false;
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if (/^(localhost|.*\.local|.*\.internal)$/i.test(host)) return false;
+  if (net.isIP(host)) return !ipInterno(host);
+  try { const ips = await dns.lookup(host, { all: true }); return ips.length > 0 && ips.every((r) => !ipInterno(r.address)); } catch (_) { return false; }
 }
 
 function bearer(req) {
@@ -61,8 +88,13 @@ async function lerImagem({ image_base64, image_url }) {
   let buf;
   if (image_base64) buf = Buffer.from(String(image_base64).replace(/^data:[^,]+,/, ''), 'base64');
   else if (image_url) {
-    if (!/^https:\/\//.test(image_url)) throw Object.assign(new Error('image_url precisa ser https'), { status: 400 });
-    const r = await fetch(image_url, { redirect: 'follow', signal: AbortSignal.timeout(20000) });
+    let alvo = String(image_url), r;
+    for (let saltos = 0; ; saltos++) { // segue até 3 redirecionamentos, conferindo cada destino
+      if (!(await urlPublica(alvo))) throw Object.assign(new Error('image_url precisa ser um link https público'), { status: 400 });
+      r = await fetch(alvo, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
+      if (r.status >= 300 && r.status < 400 && r.headers.get('location') && saltos < 3) { alvo = new URL(r.headers.get('location'), alvo).href; continue; }
+      break;
+    }
     if (!r.ok) throw Object.assign(new Error('não consegui baixar a imagem (HTTP ' + r.status + ')'), { status: 400 });
     buf = Buffer.from(await r.arrayBuffer());
   } else throw Object.assign(new Error('envie image_base64 ou image_url'), { status: 400 });
@@ -97,4 +129,4 @@ function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem };
+module.exports = { env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem };

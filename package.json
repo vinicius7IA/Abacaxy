@@ -2,8 +2,5 @@
   "name": "abacaxy",
   "private": true,
   "description": "Abacaxy — central de controle dos canais. Funções serverless em api/ (Vercel).",
-  "engines": { "node": ">=18" },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0"
-  }
+  "engines": { "node": ">=18" }
 }

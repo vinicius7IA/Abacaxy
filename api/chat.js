@@ -1,5 +1,5 @@
-// POST /api/chat (Bearer token de sessão) — Chat com o Caxy (IA da Anthropic) dentro do painel.
-//   {acao:'status'}                         -> {ia: true|false}  (se a chave da Anthropic está configurada)
+// POST /api/chat (Bearer token de sessão) — Chat com o Caxy dentro do painel. IA: Meta Model API (Muse).
+//   {acao:'status'}                         -> {ia: true|false}  (se MODEL_API_KEY está configurada na Vercel)
 //   {acao:'listar'}                         -> conversas (mais recentes primeiro)
 //   {acao:'abrir', conversa_id}             -> mensagens da conversa
 //   {acao:'arquivar', conversa_id}          -> some da lista (nada é apagado)
@@ -9,18 +9,59 @@
 // comentar em cartão, mover vídeo entre etapas 1–8, registrar lançamento financeiro. NUNCA aprova vídeo (etapa 9 é do humano).
 const { env, verify, bearer, rpc, send } = require('./_lib');
 
-const MODELO = env('ABACAXY_CHAT_MODEL') || 'claude-opus-5-5';
+// IA do Caxy: Meta Model API (compatível com o formato Messages). A chave fica SÓ na Vercel (MODEL_API_KEY).
+const MODELO = env('MODEL_NAME') || 'muse-spark-1.3';
+const BASE = (env('MODEL_BASE_URL') || 'https://api.meta.ai/v1').replace(/\/+$/, '');
 const MAX_VOLTAS = 8;
 const ds = (all, n) => (all.datasets && all.datasets[n] ? all.datasets[n].payload : null);
 
-let _cliente = null;
-function cliente() {
-  if (!_cliente) {
-    const mod = require('@anthropic-ai/sdk');
-    const Anthropic = mod.default || mod;
-    _cliente = { sdk: Anthropic, c: new Anthropic() }; // lê ANTHROPIC_API_KEY do ambiente
+class ErroIA extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+
+// Uma volta da conversa com streaming (SSE): repassa o texto conforme chega e devolve a mensagem completa.
+async function voltaIA({ system, tools, messages }, aoTexto) {
+  const r = await fetch(BASE + '/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'x-api-key': env('MODEL_API_KEY'), Authorization: 'Bearer ' + env('MODEL_API_KEY'), 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: MODELO, max_tokens: 8000, system, tools, messages, stream: true }),
+    signal: AbortSignal.timeout(110000),
+  });
+  if (!r.ok) {
+    let det = ''; try { const j = await r.json(); det = (j.error && j.error.message) || j.message || ''; } catch (_) {}
+    throw new ErroIA(r.status, det || ('HTTP ' + r.status));
   }
-  return _cliente;
+  const tipo = r.headers.get('content-type') || '';
+  if (!/event-stream/.test(tipo)) { // servidor respondeu sem streaming
+    const msg = await r.json();
+    (msg.content || []).forEach((b) => { if (b.type === 'text' && b.text) aoTexto(b.text); });
+    return msg;
+  }
+  const msg = { content: [], stop_reason: null }; const json = {};
+  const dec = new TextDecoder(); let buf = '';
+  const tratar = (dados) => {
+    let e; try { e = JSON.parse(dados); } catch (_) { return; }
+    if (e.type === 'message_start' && e.message) Object.assign(msg, e.message, { content: [] });
+    else if (e.type === 'content_block_start') { msg.content[e.index] = { ...e.content_block }; if (e.content_block.type === 'tool_use') json[e.index] = ''; }
+    else if (e.type === 'content_block_delta') {
+      const b = msg.content[e.index] || (msg.content[e.index] = { type: 'text', text: '' });
+      if (e.delta.type === 'text_delta') { b.text = (b.text || '') + e.delta.text; aoTexto(e.delta.text); }
+      else if (e.delta.type === 'input_json_delta') json[e.index] = (json[e.index] || '') + e.delta.partial_json;
+    } else if (e.type === 'content_block_stop' && json[e.index] !== undefined) {
+      try { msg.content[e.index].input = json[e.index] ? JSON.parse(json[e.index]) : {}; } catch (_) { msg.content[e.index].input = null; }
+    } else if (e.type === 'message_delta' && e.delta) { if (e.delta.stop_reason) msg.stop_reason = e.delta.stop_reason; }
+    else if (e.type === 'error') throw new ErroIA(500, (e.error && e.error.message) || 'erro da IA');
+  };
+  for await (const pedaco of r.body) {
+    buf += dec.decode(pedaco, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const bloco = buf.slice(0, i); buf = buf.slice(i + 2);
+      const dados = bloco.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('\n');
+      if (dados && dados !== '[DONE]') tratar(dados);
+    }
+  }
+  msg.content = msg.content.filter(Boolean);
+  if (msg.content.some((b) => b.type === 'tool_use' && b.input === null)) throw new ErroIA(0, 'entrada de ferramenta ilegível');
+  return msg;
 }
 
 const SISTEMA = `Você é o Caxy, o mascote e assistente do Abacaxy — a central de controle de canais dark do YouTube, Instagram e afiliados do usuário. Você conversa em português do Brasil, de forma direta, calorosa e curta, como um colega de operação.
@@ -131,10 +172,7 @@ const FERRAMENTAS = [
     run: async (a, ctx) => rpc('abacaxi_fin_lancar', { p_payload: { tipo: a.tipo, valor: a.valor, descricao: a.descricao, data: a.data, categoria: a.categoria, canal_id: a.canal_id || null, status: a.status || 'realizado', recorrencia: a.recorrencia || 'nenhuma', fonte: 'chat', ator: 'Caxy (a pedido de ' + ctx.nome + ')', ator_tipo: 'agente' } }) },
 ];
 const POR_NOME = Object.fromEntries(FERRAMENTAS.map((f) => [f.name, f]));
-const TOOLS_API = FERRAMENTAS.map((f, i) => ({
-  name: f.name, description: f.description, input_schema: f.input_schema, eager_input_streaming: true,
-  ...(i === FERRAMENTAS.length - 1 ? { cache_control: { type: 'ephemeral' } } : {}),
-}));
+const TOOLS_API = FERRAMENTAS.map((f) => ({ name: f.name, description: f.description, input_schema: f.input_schema }));
 
 // ---------------------------------------------------------------- conversa em streaming
 async function conversar(req, res, sessao, b) {
@@ -171,10 +209,9 @@ async function conversar(req, res, sessao, b) {
   res.setHeader('X-Accel-Buffering', 'no');
   const ev = (o) => res.write(JSON.stringify(o) + '\n');
 
-  const { sdk: Anthropic, c } = cliente();
   const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   const system = [
-    { type: 'text', text: SISTEMA, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: SISTEMA },
     { type: 'text', text: 'Hoje é ' + hoje + '. Você está conversando com ' + sessao.nome + ', dono da operação.' },
   ];
   const reuniao = /^reuniao-\d{4}-\d{2}-\d{2}(-[a-z0-9]{1,12})?$/.test(conversa) ? conversa : null;
@@ -185,16 +222,10 @@ async function conversar(req, res, sessao, b) {
   try {
     for (let volta = 0; volta < MAX_VOLTAS; volta++) {
       let textoVolta = '';
-      const stream = c.beta.messages.stream({
-        model: MODELO, max_tokens: 16000, thinking: { type: 'adaptive' },
-        betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-        system, tools: TOOLS_API, messages,
-      });
-      stream.on('text', (d) => { textoVolta += d; ev({ t: 'texto', d }); });
       let msg;
-      try { msg = await stream.finalMessage(); retentativas = 0; }
+      try { msg = await voltaIA({ system, tools: TOOLS_API, messages }, (d) => { textoVolta += d; ev({ t: 'texto', d }); }); retentativas = 0; }
       catch (err) {
-        if (err instanceof Anthropic.APIError || retentativas++ >= 2) throw err;
+        if ((err instanceof ErroIA && err.status) || retentativas++ >= 2) throw err;
         if (textoVolta) ev({ t: 'descartar', n: textoVolta.length });
         volta--; continue; // entrada de ferramenta ilegível ou conexão caiu: refaz a volta
       }
@@ -236,9 +267,10 @@ async function conversar(req, res, sessao, b) {
     if (reuniao && resposta.trim()) await rpc('abacaxi_reuniao', { p_payload: { acao: 'falar', reuniao, quem: 'caxy', texto: resposta.slice(0, 4000) } }).catch(() => null);
     ev({ t: 'fim', ferramentas: usadas });
   } catch (e) {
-    const msg = e instanceof Anthropic.AuthenticationError ? 'A chave da Anthropic é inválida. Confira ANTHROPIC_API_KEY na Vercel.'
-      : e instanceof Anthropic.RateLimitError ? 'Muitas mensagens seguidas — espere alguns segundos e tente de novo.'
-      : e instanceof Anthropic.APIError && e.status === 529 ? 'A IA está sobrecarregada agora — tente de novo em instantes.'
+    const st = e && e.status;
+    const msg = st === 401 || st === 403 ? 'A chave da IA (Muse) foi recusada. Confira MODEL_API_KEY na Vercel.'
+      : st === 429 ? 'Muitas mensagens seguidas — espere alguns segundos e tente de novo.'
+      : st === 529 || st === 503 ? 'A IA está sobrecarregada agora — tente de novo em instantes.'
       : 'Não consegui responder agora (' + String(e.message || e).slice(0, 160) + ').';
     ev({ t: 'erro', msg });
   }
@@ -250,7 +282,7 @@ module.exports = async (req, res) => {
   const sessao = verify(bearer(req));
   if (!sessao) return send(res, 401, { erro: 'nao_autenticado' });
   const b = req.body || {};
-  const ia = !!env('ANTHROPIC_API_KEY');
+  const ia = !!env('MODEL_API_KEY');
   try {
     if (b.acao === 'status') return send(res, 200, { ia });
     if (b.acao === 'listar') return send(res, 200, { ia, conversas: await rpc('abacaxi_chat_conversas', {}) });
