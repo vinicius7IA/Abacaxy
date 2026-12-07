@@ -654,7 +654,7 @@
       return r.json();
     }).then(function (all) {
       Object.keys(all.datasets || {}).forEach(function (n) { cache[n] = all.datasets[n].payload; });
-      Abacaxi.atividades = all.atividades || []; Abacaxi.chat = all.chat || []; Abacaxi.financeiro = all.financeiro || [];
+      Abacaxi.atividades = all.atividades || []; Abacaxi.chat = all.chat || []; Abacaxi.financeiro = all.financeiro || []; Abacaxi.tarefas = all.tarefas || [];
       Abacaxi.origem = 'supabase';
     });
   }

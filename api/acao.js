@@ -18,6 +18,12 @@ module.exports = async (req, res) => {
       const id = v.canal_id + '-' + String(v.titulo).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + Date.now().toString(36);
       return send(res, 200, await rpc('abacaxi_upsert_video', { p_payload: { id, canal_id: v.canal_id, titulo: String(v.titulo).trim(), formato: v.formato || 'longo', etapa: 1, data_prevista: v.data_prevista || null, ator } }));
     }
+    // Escritório: o Presidente comanda os agentes (tarefa, conversa, mover de sala, dar nome)
+    if (b.acao === 'tarefa_criar') return send(res, 200, await rpc('abacaxi_tarefa_criar', { p_payload: { cargo_id: b.cargo_id, agente_id: b.agente_id || null, titulo: b.titulo, descricao: b.descricao || null, ator } }));
+    if (b.acao === 'tarefa_status') return send(res, 200, await rpc('abacaxi_tarefa_atualizar', { p_payload: { id: b.id, status: b.status, ator, ator_tipo: 'humano' } }));
+    if (b.acao === 'agente_msg') return send(res, 200, await rpc('abacaxi_agente_msg', { p_payload: { agente_id: b.agente_id, texto: b.texto, de: 'presidente', ator } }));
+    if (b.acao === 'agente_conversa') return send(res, 200, { mensagens: await rpc('abacaxi_agente_conversa', { p_agente: String(b.agente_id || '') }) });
+    if (b.acao === 'agente_editar') return send(res, 200, await rpc('abacaxi_agente_editar', { p_payload: { agente_id: b.agente_id, cargo_id: b.cargo_id || null, nome_pessoa: b.nome_pessoa || null, ator } }));
     if (!b.video_id) return send(res, 400, { erro: 'video_id_obrigatorio' });
     if (b.acao === 'comentar') return send(res, 200, await rpc('abacaxi_video_comentar', { p_payload: { video_id: b.video_id, texto: b.texto, ator, ator_tipo: 'humano' } }));
     if (b.acao === 'video_link') {
