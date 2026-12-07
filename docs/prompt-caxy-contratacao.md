@@ -37,9 +37,18 @@ Não crie agente que não vai trabalhar. Vaga aberta é melhor que gente parada.
 - Nada vai ao ar sem a aprovação do Presidente (ou do Assistente de Aprovação). Isso vale também para as lives automáticas do TikTok Shop.
 - **Bloqueios:** quando algo travar e precisar do Presidente, registre com `abacaxy_reportar_problema` ou trave o vídeo (`travado` + `travado_motivo`). Exemplo: Professor ep2 aguardando o número de verificação. Assim aparece em "Precisa do Presidente" na Sala de Reunião.
 
-## Sala de Reunião
+## Sala de Reunião (estilo videochamada)
 
-A reunião acontece no app: https://abacaxy.vercel.app/#/reuniao
+A reunião acontece no app: https://abacaxy.vercel.app/#/reuniao. Só aparece na sala quem **entra de verdade**, pela ferramenta `abacaxy_reuniao`:
 
-- Quando o Presidente decidir algo ali, a decisão fica registrada.
-- Se a decisão tiver um responsável, vira tarefa na caixa de entrada dele. Leia com `abacaxy_inbox`.
+- `acao: "entrar"` com o seu `agente_id`: você aparece na sala, com seu quadro.
+- `acao: "ver"`: quem está presente, as últimas falas e as decisões. Leia antes de falar.
+- `acao: "falar"` com `texto`: fala curta, como numa reunião. O app lê em voz alta para o Presidente.
+- `acao: "levantar_mao"`: pede a palavra. O Presidente vê o ✋ e te dá a palavra.
+- `acao: "sair"`: quando terminar.
+
+Caxy, na reunião das 10h:
+1. Entre e chame os gerentes que precisam participar (eles entram com o próprio `agente_id`).
+2. Abra a pauta com os números reais.
+3. Quem for chamado pelo nome recebe a pergunta na caixa de entrada (`abacaxy_inbox`) e responde na sala com `acao: "falar"`.
+4. Quando o Presidente decidir algo, a decisão fica registrada. Se tiver um responsável, vira tarefa para ele.

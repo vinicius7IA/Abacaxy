@@ -31,6 +31,14 @@ const TOOLS = [
   { name: 'abacaxy_aprovar_video', description: 'Só para o Assistente de Aprovação do Presidente (cargo assistente-aprovacao, assuma com abacaxy_take_role). Depois de ASSISTIR o vídeo de revisão (video_revisao_url) inteiro: decisao aprovar (vai para Aprovados) ou ajuste (volta para Montagem; nota obrigatória dizendo o que corrigir). O banco recusa qualquer outro agente.',
     inputSchema: { type: 'object', required: ['video_id', 'agente_id', 'decisao'], properties: { video_id: { type: 'string' }, agente_id: { type: 'string' }, decisao: { type: 'string', enum: ['aprovar', 'ajuste'] }, nota: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_video_etapa', { p_payload: { video_id: a.video_id, etapa: a.decisao === 'aprovar' ? 9 : 7, nota: a.nota || null, ator: a.agente_id, ator_tipo: 'agente' } })) },
+  { name: 'abacaxy_reuniao', description: 'SALA DE REUNIÃO do app (estilo videochamada). Só aparece na sala quem ENTRA de verdade. acao: entrar (você aparece na sala), ver (quem está presente, últimas falas e decisões — leia antes de falar), falar (texto curto, como numa reunião: o app lê em voz alta para o Presidente), levantar_mao (pede a palavra), abaixar_mao, sair. Use o seu agente_id (o mesmo do abacaxy_take_role). reuniao padrão: a de hoje (reuniao-AAAA-MM-DD). Ao terminar sua participação, saia.',
+    inputSchema: { type: 'object', required: ['acao', 'agente_id'], properties: { acao: { type: 'string', enum: ['entrar', 'ver', 'falar', 'levantar_mao', 'abaixar_mao', 'sair'] }, agente_id: { type: 'string' }, texto: { type: 'string' }, reuniao: { type: 'string' }, desde: { type: 'integer', description: 'em ver: só falas depois deste id' } } },
+    run: async (a) => {
+      const reuniao = a.reuniao || 'reuniao-' + new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' });
+      const acao = { entrar: 'entrar', ver: 'listar', falar: 'falar', levantar_mao: 'mao', abaixar_mao: 'abaixar', sair: 'sair' }[a.acao];
+      if (!acao) throw new Error('acao inválida');
+      return tx(await rpc('abacaxi_reuniao', { p_payload: { acao, reuniao, quem: a.agente_id, texto: a.texto || null, desde: a.desde || null, via: 'muse', ator: a.agente_id } }));
+    } },
   { name: 'abacaxy_reportar_problema', description: 'Reporte um problema DO APP Abacaxy (tela errada, dado que não aparece, ferramenta que falhou, algo confuso). Vai para a lista que o desenvolvedor (Claude) lê e corrige. Seja específico: página, o que esperava, o que viu.',
     inputSchema: { type: 'object', required: ['titulo', 'agente_id'], properties: { titulo: { type: 'string' }, detalhe: { type: 'string' }, pagina: { type: 'string' }, agente_id: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_problema', { p_payload: { titulo: a.titulo, detalhe: a.detalhe || null, pagina: a.pagina || null, de: a.agente_id } })) },

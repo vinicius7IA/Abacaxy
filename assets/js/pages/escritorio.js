@@ -486,7 +486,7 @@
         ag.cargo_id = cargo;
         ctx.emp.cargos.forEach(function (c) { c.agentes = (c.agentes || []).filter(function (id) { return id !== ag.id; }); if (c.id === cargo) c.agentes.push(ag.id); });
       }
-      dlg(ctx).close(); if (MUNDO.mount && MUNDO.mount.querySelector('.reu-msgs')) atualizarReuniao(MUNDO.params, MUNDO.mount); else atualizar(MUNDO.params, MUNDO.mount);
+      dlg(ctx).close(); if (MUNDO.mount && MUNDO.mount.querySelector('.meet')) atualizarReuniao(MUNDO.params, MUNDO.mount); else atualizar(MUNDO.params, MUNDO.mount);
     }).catch(function (e) { alert('Não salvei: ' + e.message); });
   }
   function confirmarMover(ctx, p, s) {
@@ -546,314 +546,315 @@
       '<div class="sl-acoes"><button type="button" class="btn btn-secondary btn-sm" data-perfil="' + i + '" data-g="conversa"' + (p.presidente ? ' hidden' : '') + '>Conversar</button><button type="button" class="btn btn-ghost btn-sm" data-perfil="' + i + '"' + (p.presidente ? ' data-g="perfil"' : ' data-g="tarefa"') + '>' + (p.presidente ? 'Perfil' : 'Dar tarefa') + '</button>' + (p.presidente ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-perfil="' + i + '" data-g="perfil">Perfil</button>') + '</div></li>';
   }
 
-  /* ================================================================ SALA DE REUNIÃO (#/reuniao)
-     Uma visão de reunião do Escritório (mesmo modelo de dados, mesmos perfis): todo mundo da empresa presente,
-     o status real de cada um (execuções do MCP), os bloqueios que precisam do Presidente e o Caxy conduzindo
-     a conversa (chat do app, com voz). Decisões ficam registradas no banco (abacaxi_reuniao). */
-  var REU = { ctx: null, ao_vivo: false, desde: null, eventos: [], filtro: 'todos', voz: localStorage.getItem('abacaxy_reu_voz') !== '0', falando: false, ouvindo: null, enviando: false, carregou: false };
+  /* ================================================================ SALA DE REUNIÃO (#/reuniao) — estilo videochamada
+     Só aparece quem ENTROU de verdade (tabela reuniao_eventos): o Presidente entra pelo app; os agentes entram pelo
+     MCP (abacaxy_reuniao) e o Caxy do app entra junto com o Presidente quando a IA está ligada. As falas chegam ao
+     vivo e são lidas em voz alta; mão levantada, microfone e quem está falando aparecem nos quadros. */
+  var REU = { ctx: null, mount: null, est: null, entrou: false, mic: false, audio: localStorage.getItem('abacaxy_reu_voz') !== '0', painel: null,
+    ultimo: 0, falas: [], fila: [], falando: null, timer: null, ping: null, sr: null, ouvindo: false, naoLidas: 0, ia: false, pensando: false, chave: '' };
   function hojeISO() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' }); }
-  function idReuniao() { return 'reuniao-' + hojeISO(); }
-  function agendaHoje(emp) { return (emp.reunioes || []).filter(function (r) { return r.dia === hojeISO(); })[0] || null; }
-  function textoBloqueio(b) { return typeof b === 'string' ? b : (b && (b.texto || b.descricao || b.motivo || b.titulo)) || ''; }
-  function bloqueios(ctx) {
-    var l = [], porAg = {};
-    ctx.m.todos.forEach(function (p) {
-      if (p.presidente || p.st.k !== 'pendencia') return;
-      porAg[p.id] = 1;
-      l.push({ tipo: 'pessoa', p: p, t: p.nome + ' (' + p.cg.titulo + ') — ' + p.st.t.toLowerCase() + ': ' + ((p.st.ex && (p.st.ex.erro || p.st.ex.resumo || p.st.ex.tarefa)) || 'sem detalhe registrado') });
-    });
-    (A.tarefas || []).forEach(function (t) {
-      if (t.status !== 'bloqueada') return;
-      var p = t.agente_id && ctx.m.porId[t.agente_id];
-      l.push({ tipo: 'tarefa', p: p || null, t: 'Tarefa bloqueada' + (p ? ' de ' + p.nome : '') + ': ' + t.titulo + (t.nota ? ' — ' + t.nota : '') });
-    });
-    var eps = (A.data.episodios && A.data.episodios.episodios) || [];
-    eps.forEach(function (e) { if (e.travado) l.push({ tipo: 'video', e: e, t: (e.canal_nome || e.canal || '') + ' ep' + (e.numero || '?') + ' travado: ' + (e.travado_motivo || 'motivo não informado') }); });
-    ((A.data.canais && A.data.canais.canais) || []).forEach(function (c) { (c.bloqueadores || []).forEach(function (b) { var tx = textoBloqueio(b); if (tx) l.push({ tipo: 'canal', t: c.nome + ': ' + tx }); }); });
-    (A.problemas || []).forEach(function (pr) { if (!pr.status || pr.status === 'aberto') l.push({ tipo: 'problema', t: 'Problema reportado' + (pr.agente ? ' por ' + pr.agente : '') + ': ' + (pr.titulo || pr.descricao || '') }); });
-    var rev = eps.filter(function (e) { return e.etapa === 8; });
-    if (rev.length) l.unshift({ tipo: 'aprovar', t: rev.length + ' vídeo' + (rev.length > 1 ? 's' : '') + ' esperando a sua aprovação', eps: rev });
-    return l;
+  function idReuniao() { var t = localStorage.getItem('abacaxy_reu_teste'); return 'reuniao-' + hojeISO() + (t && /^[a-z0-9]{1,12}$/.test(t) ? '-' + t : ''); } /* sufixo só para teste técnico */
+  function agendaHoje(emp) { return ((emp && emp.reunioes) || []).filter(function (r) { return r.dia === hojeISO(); })[0] || null; }
+  function horaAgora() { return new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit' }); }
+  function pessoaReu(quem) {
+    var c = REU.ctx, p = c && c.m.porId[quem];
+    if (quem === 'presidente') return { id: 'presidente', nome: 'Vinícius', cargo: 'Presidente', p: p || null, eu: true };
+    if (p) return { id: quem, nome: p.nome, cargo: p.cg.titulo, p: p };
+    return { id: quem, nome: quem, cargo: 'agente', p: null };
   }
-  function participantes(ctx) {
-    var ordemK = { chefe: 0, trabalhando: 1, pendencia: 2, espera: 3, sem: 4 };
-    /* o Caxy é uma pessoa só: os outros agentes do cargo CEO entram no status dele */
-    var temCaxy = !!ctx.m.porId.caxy;
-    return ctx.m.todos.filter(function (p) { return !(temCaxy && p.cg.id === 'ceo' && p.id !== 'caxy'); }).sort(function (a, b) {
-      var ca = a.presidente ? -2 : a.id === 'caxy' ? -1 : ordemK[a.st.k], cb = b.presidente ? -2 : b.id === 'caxy' ? -1 : ordemK[b.st.k];
-      return (ca - cb) || (a.i - b.i);
-    });
+  function corDe(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360; return 'hsl(' + h + ' 28% 24%)'; }
+  function avatarGrande(pp) {
+    if (pp.id === 'caxy') return '<img src="assets/img/caxy/caxy-cabeca.webp" alt="" class="nopx">';
+    var u = RETRATOS[pp.id];
+    return '<span data-av="' + esc(pp.id) + '">' + (u ? '<img src="' + u + '" alt="">' : '<b>' + esc(pp.nome.charAt(0)) + '</b>') + '</span>';
   }
-  function avatarReu(p) {
-    if (p.id === 'caxy') return '<span class="pf-av" aria-hidden="true"><img src="assets/img/caxy/caxy-cabeca.webp" alt=""></span>';
-    return avatarHTML(p);
+  var SVG_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var SVG_MUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg>';
+  function micDe(id) { return id === 'presidente' ? REU.mic : REU.falando === id; }
+
+  /* ---------- quadros (câmeras) */
+  function quadroHTML(pr) {
+    var pp = pessoaReu(pr.quem), fala = REU.falando === pr.quem || (pr.quem === 'caxy' && REU.pensando);
+    return '<div class="mt' + (fala ? ' falando' : '') + (pr.mao ? ' mao' : '') + '" data-q="' + esc(pr.quem) + '" style="--bg:' + corDe(pr.quem) + '" role="button" tabindex="0" aria-label="' + esc(pp.nome + ', ' + pp.cargo) + '">' +
+      '<div class="mt-av">' + avatarGrande(pp) + '</div>' +
+      '<span class="mt-mic' + (micDe(pr.quem) ? ' on' : '') + '">' + (micDe(pr.quem) ? SVG_MIC : SVG_MUDO) + '</span>' +
+      '<span class="mt-mao" aria-label="levantou a mão">✋</span>' +
+      '<span class="mt-pens">' + (pr.quem === 'caxy' && REU.pensando ? 'pensando…' : '') + '</span>' +
+      '<span class="mt-nome"><span class="mt-ondas" aria-hidden="true"><i></i><i></i><i></i></span>' + esc(pp.eu ? 'Você' : pp.nome) + '<small>' + esc(pp.cargo) + '</small></span></div>';
   }
-  function statusReu(p) {
-    if (p.id === 'caxy' && REU.ctx) {
-      var ceo = (REU.ctx.m.porCargo.ceo || []).filter(function (q) { return q.st; });
-      return ceo.filter(function (q) { return q.st.k === 'trabalhando'; })[0] || ceo.filter(function (q) { return q.st.k === 'pendencia'; })[0] || p;
-    }
-    return p;
-  }
-  function fazendoReu(p) {
-    if (p.presidente) return 'Conduz a reunião';
-    var q = statusReu(p), k = q.st.k;
-    if (k === 'trabalhando') return 'Trabalhando: ' + ((q.st.ex && (q.st.ex.tarefa || q.st.ex.resumo)) || 'execução aberta');
-    if (k === 'pendencia') return q.st.t + ': ' + ((q.st.ex && (q.st.ex.erro || q.st.ex.resumo || q.st.ex.tarefa)) || 'precisa do Presidente');
-    return q.st.ex ? 'Parado desde ' + quando(q.st.ex.fim || q.st.ex.inicio) : 'Parado · sem execução registrada';
-  }
-  function tileHTML(p, k) {
-    var fazendo = fazendoReu(p), q = statusReu(p);
-    var cls = p.presidente ? 'chefe' : q.st.k;
-    return '<button type="button" class="reu-p st-' + cls + (p.id === 'caxy' ? ' caxy' : '') + '" data-reu-p="' + esc(p.id) + '" style="--d:' + Math.min(k, 40) * 45 + 'ms">' +
-      avatarReu(p).replace('class="pf-av"', 'class="pf-av reu-av"') + '<span class="reu-dot" style="background:' + corStatus(q.st.k) + '"></span>' +
-      '<b>' + esc(p.nome) + '</b><small>' + p.cg.emoji + ' ' + esc(p.cg.titulo) + '</small><em>' + esc(fazendo) + '</em></button>';
-  }
-  function htmlReuNumeros(ctx) {
-    var ag = ctx.m.todos.filter(function (p) { return !p.presidente; }); /* agentes registrados (o painel conta cada agente) */
-    var c = function (k) { return ag.filter(function (p) { return p.st.k === k; }).length; };
-    var parados = ag.length - c('trabalhando') - c('pendencia');
-    return '<div class="reu-kpis"><div class="ok"><b>' + c('trabalhando') + '</b><span>trabalhando agora</span></div>' +
-      '<div><b>' + parados + '</b><span>parados</span></div>' +
-      '<div class="' + (c('pendencia') ? 'mau' : '') + '"><b>' + c('pendencia') + '</b><span>bloqueados</span></div>' +
-      '<div><b>' + ag.length + (ctx.q.meta ? '<small> / ' + ctx.q.meta + '</small>' : '') + '</b><span>na empresa' + (ctx.q.abertas ? ' · ' + ctx.q.abertas + ' vagas' : '') + '</span></div></div>';
-  }
-  function htmlReuPessoas(ctx) {
-    var ps = participantes(ctx).filter(function (p) {
-      if (REU.filtro === 'todos' || p.presidente || p.id === 'caxy') return true;
-      if (REU.filtro === 'trabalhando') return p.st.k === 'trabalhando';
-      if (REU.filtro === 'bloqueados') return p.st.k === 'pendencia';
-      return p.st.k === 'espera' || p.st.k === 'sem';
-    });
-    return '<div class="reu-mesa' + (REU.ao_vivo ? ' viva' : '') + '">' + ps.map(tileHTML).join('') + '</div>';
-  }
-  function htmlReuBloqueios(ctx) {
-    var l = bloqueios(ctx);
-    if (!l.length) return '<p class="caption">Nada travado agora. 👍</p>';
-    return '<ul class="reu-bl">' + l.map(function (b, i) {
-      var acao = b.tipo === 'aprovar' ? '<button type="button" class="btn btn-primary btn-sm" data-reu-aprovar>Ver e aprovar</button>'
-        : b.p ? '<button type="button" class="btn btn-ghost btn-sm" data-reu-p="' + esc(b.p.id) + '">Abrir ' + esc(b.p.nome) + '</button>'
-        : b.tipo === 'video' ? '<a class="btn btn-ghost btn-sm" href="#/producao">Produção</a>'
-        : b.tipo === 'canal' ? '<a class="btn btn-ghost btn-sm" href="#/canais">Canais</a>' : '';
-      return '<li class="bl-' + b.tipo + '"><span>' + esc(b.t) + '</span>' + acao + '</li>';
-    }).join('') + '</ul>';
-  }
-  function htmlReuDecisoes() {
-    var ds = REU.eventos.filter(function (e) { return e.tipo === 'decisao'; });
-    return ds.length ? '<ol class="reu-dec">' + ds.map(function (e) { var d = e.detalhes || {}; return '<li><b>' + esc(d.texto || e.mensagem) + '</b><small>' + quando(e.quando) + ' · ' + esc(e.ator) + (d.cargo_id ? ' · responsável: ' + esc(d.agente_id || d.cargo_id) : '') + (d.tarefa ? ' · virou tarefa' : '') + '</small></li>'; }).join('') + '</ol>'
-      : '<p class="caption">Nenhuma decisão registrada nesta reunião ainda.</p>';
-  }
-  function htmlReuCabeca(ctx) {
-    var ag = agendaHoje(ctx.emp);
-    var quandoTx = ag ? 'Hoje, ' + ag.dia.split('-').reverse().slice(0, 2).join('/') + ' às ' + ag.hora + ' · ' + esc(ag.titulo) : 'Sem reunião marcada para hoje';
-    var dur = REU.desde ? Math.max(0, Math.round((Date.now() - new Date(REU.desde).getTime()) / 60000)) : 0;
-    return '<div class="reu-cab"><div><p class="caption">' + quandoTx + '</p>' +
-      (REU.ao_vivo ? '<p class="reu-live"><i></i>Ao vivo · começou ' + quando(REU.desde) + ' (' + dur + ' min)</p>' : '<p class="caption">A sala está aberta. Quando você iniciar, o time entra e o Caxy abre a pauta.</p>') + '</div>' +
-      '<div class="reu-cab-b">' + (REU.ao_vivo ? '<button type="button" class="btn btn-ghost btn-sm" data-reu-encerrar>Encerrar reunião</button>' : '<button type="button" class="btn btn-primary" data-reu-iniciar>▶ Iniciar reunião</button>') + '</div></div>';
-  }
-  function chatHTML() {
-    var temMic = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-    return '<section class="reu-chat" aria-label="Conversa com o Caxy"><header><img src="assets/img/caxy/caxy-cabeca.webp" alt=""><div><b>Caxy</b><small>CEO · responde com números reais' + (('speechSynthesis' in window) ? ' e em voz' : '') + '</small></div>' +
-      (('speechSynthesis' in window) ? '<button type="button" class="btn btn-ghost btn-sm reu-voz" data-reu-voz aria-pressed="' + REU.voz + '">' + (REU.voz ? '🔊 Voz ligada' : '🔇 Voz desligada') + '</button>' : '') + '</header>' +
-      '<div class="reu-msgs" aria-live="polite"></div>' +
-      '<div class="reu-sug">' + ['O que precisa de mim hoje?', 'Quem está trabalhando e quem está parado?', 'Como está a produção dos vídeos?', 'Como estão as contratações?'].map(function (s) { return '<button type="button" class="chip-sala" data-reu-sug>' + s + '</button>'; }).join('') + '</div>' +
-      '<form class="reu-form"><textarea class="input" rows="1" maxlength="4000" placeholder="Fale com o Caxy…" aria-label="Mensagem para o Caxy"></textarea>' +
-      (temMic ? '<button type="button" class="btn btn-ghost reu-mic" data-reu-mic aria-label="Falar (microfone)">🎤</button>' : '') +
-      '<button type="submit" class="btn btn-primary">Enviar</button></form>' +
-      (temMic ? '' : '<p class="caption reu-semmic">Para falar: use o microfone do teclado do celular.</p>') + '</section>';
-  }
-  function falar(texto) {
-    if (!REU.voz || !('speechSynthesis' in window) || !texto) return;
-    var limpo = texto.replace(/```[\s\S]*?```/g, ' ').replace(/[*_#>`|]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\/\/\S+/g, 'link').replace(/\n+/g, '. ').slice(0, 1600);
-    try {
-      speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(limpo); u.lang = 'pt-BR'; u.rate = 1.05;
-      var v = speechSynthesis.getVoices().filter(function (x) { return /^pt(-|_)BR/i.test(x.lang); })[0]; if (v) u.voice = v;
-      speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-  function mdCurto(t) {
-    return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-  }
-  function bolhaReu(papel, texto) {
-    var b = document.createElement('div'); b.className = 'reu-msg ' + (papel === 'usuario' ? 'eu' : 'cx');
-    b.innerHTML = (papel === 'usuario' ? '' : '<img src="assets/img/caxy/caxy-cabeca.webp" alt="">') + '<div class="reu-tx">' + mdCurto(texto) + '</div>';
-    return b;
-  }
-  function enviarReu(mount, texto, auto) {
-    texto = String(texto || '').trim(); if (!texto || REU.enviando) return;
-    var lista = mount.querySelector('.reu-msgs'); if (!lista) return;
-    if (REU.voz && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} } /* destrava o áudio no iPhone (precisa de toque) */
-    REU.enviando = true;
-    lista.appendChild(bolhaReu('usuario', texto));
-    var bolha = bolhaReu('agente', ''); bolha.classList.add('pensando'); bolha.querySelector('.reu-tx').innerHTML = '<span class="reu-pens">Caxy está olhando os dados…</span>';
-    lista.appendChild(bolha); lista.scrollTop = lista.scrollHeight;
-    var ta = mount.querySelector('.reu-form textarea'); if (ta && !auto) ta.value = '';
-    var acumulado = '', erro = null;
-    var pinta = function () { bolha.querySelector('.reu-tx').innerHTML = acumulado ? mdCurto(acumulado) : '<span class="reu-pens">Caxy está olhando os dados…</span>'; lista.scrollTop = lista.scrollHeight; };
-    function evento(ev) {
-      if (ev.t === 'texto') { acumulado += ev.d; pinta(); }
-      else if (ev.t === 'descartar') { acumulado = acumulado.slice(0, Math.max(0, acumulado.length - (ev.n || 0))); pinta(); }
-      else if (ev.t === 'ferramenta') { if (!acumulado) bolha.querySelector('.reu-tx').innerHTML = '<span class="reu-pens">' + esc(ev.rotulo || 'Consultando') + '…</span>'; }
-      else if (ev.t === 'erro') erro = ev.msg;
-    }
-    fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.token() }, body: JSON.stringify({ acao: 'enviar', conversa_id: idReuniao(), texto: texto }) })
-      .then(function (r) {
-        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.erro === 'ia_nao_configurada' ? 'A IA ainda não está ligada (falta a chave da Anthropic na Vercel).' : (j.erro || 'HTTP ' + r.status)); });
-        var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '';
-        function ler() {
-          return leitor.read().then(function (p) {
-            if (p.done) { if (resto.trim()) { try { evento(JSON.parse(resto)); } catch (e) {} } return; }
-            resto += dec.decode(p.value, { stream: true });
-            var partes = resto.split('\n'); resto = partes.pop();
-            partes.forEach(function (l) { if (l.trim()) { try { evento(JSON.parse(l)); } catch (e) {} } });
-            return ler();
-          });
-        }
-        return ler();
-      })
-      .catch(function (e) { erro = e.message; })
-      .then(function () {
-        REU.enviando = false; bolha.classList.remove('pensando');
-        if (erro) { bolha.classList.add('erro'); acumulado = (acumulado ? acumulado + '\n\n' : '') + '⚠️ ' + erro; }
-        pinta();
-        if (!erro) falar(acumulado);
-        carregarEventos(mount); /* o Caxy pode ter registrado decisão */
+  function presentes() { return (REU.est && REU.est.presentes) || []; }
+  function pintarPalco() {
+    var m = REU.mount; if (!m) return;
+    var palco = m.querySelector('.meet-palco'); if (!palco) return;
+    var nTop = m.querySelector('.meet-n'), np = presentes().length; if (nTop && !REU.entrou) nTop.textContent = np ? np + (np === 1 ? ' pessoa' : ' pessoas') + ' na sala' : 'sala vazia';
+    if (!REU.entrou) { var lh = lobbyHTML(); if (palco._h !== lh) { palco.innerHTML = lh; palco._h = lh; } return; }
+    palco._h = null;
+    var ps = presentes().slice();
+    if (!ps.some(function (p) { return p.quem === 'presidente'; })) ps.unshift({ quem: 'presidente', tipo: 'humano' });
+    var chave = ps.map(function (p) { return p.quem; }).join(',');
+    var n = ps.length, larg = palco.clientWidth || innerWidth;
+    var cols = larg < 700 ? (n <= 1 ? 1 : 2) : n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4;
+    if (chave !== REU.chave || !palco.querySelector('.mt-grade')) {
+      REU.chave = chave;
+      palco.innerHTML = '<div class="mt-grade" style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '">' + ps.map(quadroHTML).join('') + '</div>' +
+        (n === 1 ? '<div class="mt-so">Só você na sala por enquanto. Os agentes do Muse entram pela ferramenta <b>abacaxy_reuniao</b>' + (REU.ia ? '.' : '; o Caxy do app entra quando a IA estiver ligada (chave da Anthropic na Vercel).') + ' Use 👥 para chamar alguém.</div>' : '');
+    } else {
+      ps.forEach(function (pr) {
+        var el = palco.querySelector('.mt[data-q="' + CSS.escape(pr.quem) + '"]'); if (!el) return;
+        var fala = REU.falando === pr.quem || (pr.quem === 'caxy' && REU.pensando);
+        el.classList.toggle('falando', fala); el.classList.toggle('mao', !!pr.mao);
+        var mic = el.querySelector('.mt-mic'), on = micDe(pr.quem);
+        if (mic.classList.contains('on') !== on) { mic.classList.toggle('on', on); mic.innerHTML = on ? SVG_MIC : SVG_MUDO; }
+        el.querySelector('.mt-pens').textContent = pr.quem === 'caxy' && REU.pensando ? 'pensando…' : '';
       });
-  }
-  function ouvir(mount, bt) {
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
-    if (REU.ouvindo) { REU.ouvindo.stop(); return; }
-    var ta = mount.querySelector('.reu-form textarea'), base = ta.value ? ta.value + ' ' : '', final = '';
-    var r = new SR(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false;
-    r.onresult = function (ev) { var parcial = ''; for (var i = ev.resultIndex; i < ev.results.length; i++) { if (ev.results[i].isFinal) final += ev.results[i][0].transcript; else parcial += ev.results[i][0].transcript; } ta.value = base + final + parcial; };
-    r.onerror = function (ev) { if (ev.error === 'not-allowed') avisar('Libere o microfone para o site nas configurações do navegador.'); };
-    r.onend = function () { REU.ouvindo = null; bt.classList.remove('on'); bt.textContent = '🎤'; if (final.trim()) enviarReu(mount, ta.value); };
-    REU.ouvindo = r; bt.classList.add('on'); bt.textContent = '⏺'; 
-    try { speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
-    r.start();
-  }
-  function carregarEventos(mount, depois) {
-    return A.api('/api/acao', { acao: 'reuniao', op: 'listar', reuniao: idReuniao() }).then(function (r) {
-      REU.eventos = (r && r.eventos) || [];
-      var ini = null, fim = null;
-      REU.eventos.forEach(function (e) { if (e.tipo === 'reuniao') { if (/encerrada/.test(e.mensagem)) fim = e.quando; else ini = e.quando; } });
-      REU.ao_vivo = !!ini && (!fim || fim < ini); REU.desde = REU.ao_vivo ? ini : null;
-      if (REU.ctx && REU.ctx.mount === mount && document.body.contains(mount)) pintarReu(mount, false);
-      if (depois) depois();
-    }).catch(function () {});
-  }
-  function carregarConversa(mount) {
-    A.api('/api/chat', { acao: 'abrir', conversa_id: idReuniao() }).then(function (r) {
-      var lista = mount.querySelector('.reu-msgs'); if (!lista || lista.children.length) return;
-      var ms = (r && r.mensagens) || [];
-      if (!ms.length) { lista.innerHTML = '<p class="caption reu-vazio">O Caxy está na sala. Pergunte o que quiser: ele responde com os dados reais da empresa' + (REU.voz ? ' e em voz alta' : '') + '.</p>'; return; }
-      ms.forEach(function (m) { lista.appendChild(bolhaReu(m.papel === 'usuario' ? 'usuario' : 'agente', m.texto || '')); });
-      lista.scrollTop = lista.scrollHeight;
-    }).catch(function () {});
-  }
-  /* partes que mudam com os dados (o chat não é redesenhado) */
-  function pintarReu(mount, tudo) {
-    var ctx = REU.ctx;
-    var set = function (sel, h) { var el = mount.querySelector(sel); if (el) el.innerHTML = h; };
-    set('.reu-cabeca', htmlReuCabeca(ctx));
-    set('.reu-num', htmlReuNumeros(ctx));
-    set('.reu-pessoas', htmlReuPessoas(ctx));
-    set('.reu-bloq', htmlReuBloqueios(ctx));
-    set('.reu-decs', htmlReuDecisoes());
-    var sel = mount.querySelector('.reu-dform select');
-    if (sel && (tudo || !sel.options.length)) {
-      var porCargo = {};
-      sel.innerHTML = '<option value="">Sem responsável</option>' + ctx.m.salas.map(function (x) {
-        var ops = x.mesas.filter(function (ms) { return ms.cg.plataforma !== 'humano' && ms.cg.id !== 'sem-cargo'; }).map(function (ms) {
-          if (ms.p) return '<option value="' + esc(ms.cg.id + '|' + ms.p.id) + '">' + esc(ms.p.nome + ' — ' + ms.cg.titulo) + '</option>';
-          if (porCargo[ms.cg.id]) return ''; porCargo[ms.cg.id] = 1;
-          return '<option value="' + esc(ms.cg.id + '|') + '">' + esc(ms.cg.titulo + ' (vaga)') + '</option>';
-        }).join('');
-        return ops ? '<optgroup label="' + esc(x.titulo) + '">' + ops + '</optgroup>' : '';
-      }).join('');
     }
+    var cont = m.querySelector('[data-mc-n]'); if (cont) cont.textContent = ps.length;
+    var top = m.querySelector('.meet-n'); if (top) top.textContent = ps.length + (ps.length === 1 ? ' pessoa' : ' pessoas') + ' na sala';
   }
+  function lobbyHTML() {
+    var ps = presentes(), ag = agendaHoje(REU.ctx && REU.ctx.emp);
+    var nomes = ps.map(function (p) { return pessoaReu(p.quem).nome; });
+    return '<div class="meet-lobby"><div class="mt lobby" style="--bg:' + corDe('presidente') + '"><div class="mt-av">' + avatarGrande(pessoaReu('presidente')) + '</div><span class="mt-mic">' + SVG_MUDO + '</span><span class="mt-nome">Você<small>microfone começa mudo</small></span></div>' +
+      '<div class="meet-lobby-tx"><h2>' + esc(ag ? ag.titulo : 'Reunião de hoje') + '</h2><p class="caption">' + (ag ? 'Hoje às ' + esc(ag.hora) + ' · ' : '') + 'Sala de Reunião do Abacaxy</p>' +
+      '<div class="meet-quem">' + (ps.length ? '<div class="meet-avs">' + ps.slice(0, 5).map(function (p) { return '<span class="meet-mini">' + avatarGrande(pessoaReu(p.quem)) + '</span>'; }).join('') + '</div><p>' + esc(nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ' e mais ' + (nomes.length - 3) : '')) + (nomes.length > 1 ? ' estão' : ' está') + ' na reunião</p>' : '<p>Ninguém entrou ainda.</p>') + '</div>' +
+      '<button type="button" class="btn btn-primary meet-entrar" data-mc="entrar">Participar agora</button>' +
+      '<p class="caption">Só aparece quem entrar de verdade. ' + (REU.ia ? 'O Caxy entra junto com você.' : 'O Caxy do app entra quando a IA estiver ligada.') + ' Os agentes do Muse entram pelo conector.</p></div></div>';
+  }
+
+  /* ---------- painel lateral (chat, pessoas, decisões) */
+  function falaHTML(f) {
+    var pp = pessoaReu(f.quem);
+    return '<li class="' + (f.quem === 'presidente' ? 'eu' : '') + '"><b>' + esc(pp.eu ? 'Você' : pp.nome) + '</b> <small>' + quando(f.quando).split(' ')[1] + '</small><p>' + esc(f.texto).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p></li>';
+  }
+  function painelHTML() {
+    var t = REU.painel;
+    if (t === 'chat') return '<div class="ml-cab"><h3>Mensagens na reunião</h3><button type="button" class="btn btn-ghost btn-icon" data-mc="fechar" aria-label="Fechar">✕</button></div>' +
+      '<ul class="ml-chat">' + (REU.falas.length ? REU.falas.map(falaHTML).join('') : '<li class="vazio">As falas da reunião aparecem aqui.</li>') + '</ul>' +
+      '<form class="ml-form"><textarea class="input" rows="1" maxlength="4000" placeholder="Enviar mensagem para todos"></textarea><button class="btn btn-primary btn-sm" type="submit">Enviar</button></form>';
+    if (t === 'pessoas') {
+      var ps = presentes().slice().sort(function (a, b) { return (b.mao ? 1 : 0) - (a.mao ? 1 : 0); }), ids = {};
+      ps.forEach(function (p) { ids[p.quem] = 1; });
+      var fora = (REU.ctx ? REU.ctx.m.todos : []).filter(function (p) { return !p.presidente && !ids[p.id]; });
+      return '<div class="ml-cab"><h3>Pessoas</h3><button type="button" class="btn btn-ghost btn-icon" data-mc="fechar" aria-label="Fechar">✕</button></div>' +
+        '<p class="ml-sub">Na reunião (' + (ps.length || 1) + ')</p><ul class="ml-pes">' + (ps.length ? ps : [{ quem: 'presidente' }]).map(function (pr) {
+          var pp = pessoaReu(pr.quem);
+          return '<li><span class="meet-mini">' + avatarGrande(pp) + '</span><div><b>' + esc(pp.eu ? 'Você' : pp.nome) + (pr.mao ? ' ✋' : '') + '</b><small>' + esc(pp.cargo) + (pr.via === 'muse' ? ' · pelo Muse' : pr.via === 'app' && pr.quem !== 'presidente' ? ' · IA do app' : '') + '</small></div>' +
+            (pr.mao ? '<button type="button" class="btn btn-primary btn-sm" data-mc="palavra" data-q="' + esc(pr.quem) + '">Dar a palavra</button>' : pp.p && !pp.eu ? '<button type="button" class="btn btn-ghost btn-sm" data-mc="perfil" data-q="' + esc(pr.quem) + '">Perfil</button>' : '') + '</li>';
+        }).join('') + '</ul>' +
+        '<p class="ml-sub">Chamar para a reunião</p><form class="ml-chamar"><select class="input">' + fora.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome + ' — ' + p.cg.titulo) + '</option>'; }).join('') + '</select><button class="btn btn-secondary btn-sm" type="submit">Chamar</button></form>' +
+        '<p class="caption">O convite vai para a caixa de entrada do agente. Ele aparece aqui quando entrar de verdade (pelo Muse).</p>';
+    }
+    if (t === 'decisoes') {
+      var ds = (REU.est && REU.est.decisoes) || [], opts = '<option value="">Sem responsável</option>';
+      if (REU.ctx) REU.ctx.m.salas.forEach(function (x) {
+        var vistos = {}, h = x.mesas.filter(function (ms) { return ms.cg.plataforma !== 'humano' && ms.cg.id !== 'sem-cargo'; }).map(function (ms) {
+          if (ms.p) return '<option value="' + esc(ms.cg.id + '|' + ms.p.id) + '">' + esc(ms.p.nome + ' — ' + ms.cg.titulo) + '</option>';
+          if (vistos[ms.cg.id]) return ''; vistos[ms.cg.id] = 1; return '<option value="' + esc(ms.cg.id + '|') + '">' + esc(ms.cg.titulo + ' (vaga)') + '</option>';
+        }).join('');
+        if (h) opts += '<optgroup label="' + esc(x.titulo) + '">' + h + '</optgroup>';
+      });
+      return '<div class="ml-cab"><h3>Decisões</h3><button type="button" class="btn btn-ghost btn-icon" data-mc="fechar" aria-label="Fechar">✕</button></div>' +
+        (ds.length ? '<ol class="ml-dec">' + ds.map(function (e) { var d = e.detalhes || {}; return '<li><b>' + esc(d.texto || e.mensagem) + '</b><small>' + quando(e.quando) + ' · ' + esc(e.ator) + (d.cargo_id ? ' · ' + esc(d.agente_id || d.cargo_id) : '') + (d.tarefa ? ' · virou tarefa' : '') + '</small></li>'; }).join('') + '</ol>' : '<p class="caption">Nenhuma decisão registrada hoje.</p>') +
+        '<form class="ml-dform"><textarea class="input" rows="3" maxlength="2000" required placeholder="O que você decidiu?"></textarea><label class="caption">Responsável<select class="input">' + opts + '</select></label><label class="caption">Prazo<input class="input" type="date"></label><button class="btn btn-primary btn-sm" type="submit">Registrar decisão</button><p class="caption">Com responsável, vira tarefa na caixa de entrada dele.</p></form>';
+    }
+    return '';
+  }
+  function abrirPainel(t) {
+    var m = REU.mount, lado = m.querySelector('.meet-lado');
+    REU.painel = REU.painel === t ? null : t;
+    if (REU.painel === 'chat') REU.naoLidas = 0;
+    lado.hidden = !REU.painel; lado.innerHTML = painelHTML();
+    m.querySelectorAll('[data-mc-p]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mc-p') === REU.painel)); });
+    badge();
+    var ul = lado.querySelector('.ml-chat'); if (ul) ul.scrollTop = ul.scrollHeight;
+    ligarPainel();
+  }
+  function repintarPainel() {
+    var lado = REU.mount && REU.mount.querySelector('.meet-lado'); if (!lado || !REU.painel) return;
+    if (REU.painel === 'chat') {
+      var ul = lado.querySelector('.ml-chat'); if (!ul) return;
+      var fim = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 60;
+      ul.innerHTML = REU.falas.length ? REU.falas.map(falaHTML).join('') : '<li class="vazio">As falas da reunião aparecem aqui.</li>';
+      if (fim) ul.scrollTop = ul.scrollHeight;
+    } else if (REU.painel === 'pessoas' && !lado.contains(document.activeElement)) { lado.innerHTML = painelHTML(); ligarPainel(); }
+  }
+  function badge() { var b = REU.mount && REU.mount.querySelector('[data-mc-badge]'); if (b) { b.textContent = REU.naoLidas || ''; b.hidden = !REU.naoLidas; } }
+  function ligarPainel() {
+    var lado = REU.mount.querySelector('.meet-lado');
+    var f = lado.querySelector('.ml-form');
+    if (f) { var ta = f.querySelector('textarea'); f.onsubmit = function (e) { e.preventDefault(); falar(ta.value); ta.value = ''; }; ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.onsubmit(e); } }; }
+    var ch = lado.querySelector('.ml-chamar');
+    if (ch) ch.onsubmit = function (e) {
+      e.preventDefault(); var id = ch.querySelector('select').value, bt = ch.querySelector('button'); if (!id) return; bt.disabled = true;
+      A.api('/api/acao', { acao: 'agente_msg', agente_id: id, texto: 'O Presidente está chamando você para a reunião agora, na Sala de Reunião do app. Entre com abacaxy_reuniao (acao entrar, agente_id "' + id + '"), leia com acao ver e fale com acao falar.' })
+        .then(function () { bt.disabled = false; avisar('Convite enviado para ' + pessoaReu(id).nome + '.'); }).catch(function (er) { bt.disabled = false; avisar(er.message); });
+    };
+    var df = lado.querySelector('.ml-dform');
+    if (df) df.onsubmit = function (e) {
+      e.preventDefault();
+      var bt = df.querySelector('button'), txt = df.querySelector('textarea').value.trim(), resp = (df.querySelector('select').value || '').split('|'), prazo = df.querySelector('input[type=date]').value;
+      if (!txt) return; bt.disabled = true;
+      A.api('/api/acao', { acao: 'reuniao', op: 'decidir', reuniao: idReuniao(), texto: txt, cargo_id: resp[0] || null, agente_id: resp[1] || null, prazo: prazo || null }).then(function () {
+        avisar('Decisão registrada.'); return atualizarSala(true);
+      }).then(function () { if (REU.painel === 'decisoes') { lado.innerHTML = painelHTML(); ligarPainel(); } }).catch(function (er) { bt.disabled = false; avisar(er.message); });
+    };
+  }
+
+  /* ---------- voz: cada um fala com uma voz; enquanto alguém fala, o microfone do Presidente pausa */
+  function vozes() { try { return speechSynthesis.getVoices().filter(function (v) { return /^pt(-|_)(BR|br)/.test(v.lang); }); } catch (e) { return []; } }
+  function proximaFala() {
+    if (REU.falando || !REU.fila.length) return;
+    var f = REU.fila.shift(); REU.falando = f.quem; pausarEscuta(); pintarPalco();
+    var fim = function () { REU.falando = null; pintarPalco(); retomarEscuta(); setTimeout(proximaFala, 250); };
+    if (!REU.audio || !('speechSynthesis' in window)) { setTimeout(fim, Math.min(9000, 1500 + f.texto.length * 45)); return; }
+    try {
+      var limpo = f.texto.replace(/[*_#>`|]/g, '').replace(/https?:\/\/\S+/g, 'link').replace(/\n+/g, '. ').slice(0, 1800);
+      var u = new SpeechSynthesisUtterance(limpo), vs = vozes(), h = 0; for (var i = 0; i < f.quem.length; i++) h = (h * 17 + f.quem.charCodeAt(i)) % 997;
+      u.lang = 'pt-BR'; if (vs.length) u.voice = vs[f.quem === 'caxy' ? 0 : h % vs.length];
+      u.pitch = f.quem === 'caxy' ? 1 : 0.8 + (h % 5) * 0.1; u.rate = 1.05;
+      var ok = false; u.onend = u.onerror = function () { if (!ok) { ok = true; fim(); } };
+      setTimeout(function () { if (!ok) { ok = true; try { speechSynthesis.cancel(); } catch (e) {} fim(); } }, 60000);
+      speechSynthesis.speak(u);
+    } catch (e) { fim(); }
+  }
+  function SRClasse() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
+  function pausarEscuta() { if (REU.sr) { REU.ouvindo = false; try { REU.sr.abort(); } catch (e) {} } }
+  function retomarEscuta() { if (REU.mic && !REU.falando) escutar(); }
+  function escutar() {
+    var SR = SRClasse(); if (!SR || !REU.mic || REU.ouvindo) return;
+    var r = new SR(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = true;
+    r.onresult = function (ev) {
+      for (var i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) { var t = ev.results[i][0].transcript.trim(); if (t) falar(t); }
+      var eu = REU.mount && REU.mount.querySelector('.mt[data-q="presidente"]'); if (eu) { eu.classList.add('falando'); clearTimeout(REU._euT); REU._euT = setTimeout(function () { eu.classList.remove('falando'); }, 1200); }
+    };
+    r.onerror = function (ev) { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { REU.mic = false; avisar('O microfone foi bloqueado. Libere nas configurações do navegador ou escreva no chat (💬).'); botaoMic(); pintarPalco(); } };
+    r.onend = function () { REU.ouvindo = false; REU.sr = null; if (REU.mic && !REU.falando && document.body.contains(REU.mount)) setTimeout(escutar, 300); };
+    REU.sr = r; REU.ouvindo = true;
+    try { r.start(); } catch (e) { REU.ouvindo = false; }
+  }
+  function botaoMic() {
+    var b = REU.mount && REU.mount.querySelector('[data-mc="mic"]'); if (!b) return;
+    b.classList.toggle('off', !REU.mic); b.innerHTML = REU.mic ? SVG_MIC : SVG_MUDO; b.setAttribute('aria-label', REU.mic ? 'Mutar microfone' : 'Ativar microfone');
+  }
+
+  /* ---------- falar na reunião (texto ou voz do Presidente) */
+  function falar(texto) {
+    texto = String(texto || '').trim(); if (!texto) return;
+    A.api('/api/acao', { acao: 'reuniao', op: 'falar', reuniao: idReuniao(), texto: texto }).then(function () { return atualizarSala(); }).catch(function (e) { avisar(e.message); });
+    /* quem foi chamado pelo nome recebe a pergunta na caixa de entrada (responde pelo Muse) */
+    presentes().forEach(function (pr) {
+      if (pr.quem === 'presidente' || pr.quem === 'caxy') return;
+      var nome = pessoaReu(pr.quem).nome.split(' ')[0];
+      if (nome.length > 2 && new RegExp('\\b' + nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(texto)) A.api('/api/acao', { acao: 'agente_msg', agente_id: pr.quem, texto: '[Reunião] ' + texto }).catch(function () {});
+    });
+    var cx = presentes().filter(function (p) { return p.quem === 'caxy' && p.via === 'app'; })[0];
+    if (!cx || !REU.ia) return;
+    REU.pensando = true; pintarPalco();
+    fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.token() }, body: JSON.stringify({ acao: 'enviar', conversa_id: idReuniao(), texto: texto }) })
+      .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.erro || 'HTTP ' + r.status); }); return r.text(); })
+      .catch(function (e) { avisar('O Caxy não conseguiu responder: ' + e.message); })
+      .then(function () { REU.pensando = false; pintarPalco(); atualizarSala(); });
+  }
+
+  /* ---------- tempo real: estado da sala a cada 2,5 s enquanto a página está aberta */
+  function atualizarSala(forcar) {
+    if (!REU.mount || !document.body.contains(REU.mount) || !REU.mount.querySelector('.meet')) { pararSala(); return Promise.resolve(); }
+    return A.api('/api/acao', { acao: 'reuniao', op: 'listar', reuniao: idReuniao(), desde: REU.ultimo || null }).then(function (r) {
+      if (!r) return;
+      var primeira = !REU.est; REU.est = r; REU.ia = !!r.ia;
+      var novas = (r.falas || []).filter(function (f) { return f.id > REU.ultimo; });
+      if (primeira) { REU.falas = r.falas || []; }
+      else if (novas.length) {
+        REU.falas = REU.falas.concat(novas).slice(-200);
+        novas.forEach(function (f) { if (f.quem !== 'presidente' && REU.entrou) { REU.fila.push(f); if (REU.painel !== 'chat') REU.naoLidas++; } });
+      }
+      REU.ultimo = Math.max(REU.ultimo, r.ultimo_id || 0, (REU.falas[REU.falas.length - 1] || {}).id || 0);
+      /* o Presidente "caiu" (aba fechada, sem ping): volta para a entrada */
+      if (REU.entrou && !forcar && !presentes().some(function (p) { return p.quem === 'presidente'; }) && Date.now() - (REU.entrouEm || 0) > 8000) { REU.entrou = false; sairTela(); }
+      pintarPalco(); repintarPainel(); badge(); proximaFala();
+    }).catch(function () {});
+  }
+  function pararSala() {
+    clearInterval(REU.timer); clearInterval(REU.ping); REU.timer = REU.ping = null;
+    REU.mic = false; pausarEscuta(); try { speechSynthesis.cancel(); } catch (e) {}
+    document.body.classList.remove('meet-on');
+  }
+  function sairTela() {
+    clearInterval(REU.ping); REU.ping = null; REU.mic = false; pausarEscuta(); REU.fila = []; REU.falando = null;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var m = REU.mount; if (!m) return;
+    m.querySelector('.meet').classList.remove('cheia'); document.body.classList.remove('meet-on');
+    m.querySelector('.meet-ctl').hidden = true; REU.painel = null; var l = m.querySelector('.meet-lado'); l.hidden = true; REU.chave = '';
+    pintarPalco();
+  }
+  function entrar() {
+    if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} } /* destrava o áudio no iPhone */
+    var b = REU.mount.querySelector('[data-mc="entrar"]'); if (b) b.disabled = true;
+    A.api('/api/acao', { acao: 'reuniao', op: 'entrar', reuniao: idReuniao() }).then(function () {
+      REU.entrou = true; REU.entrouEm = Date.now(); REU.chave = ''; REU.ultimo = 0; REU.est = null; REU.fila = [];
+      var m = REU.mount; m.querySelector('.meet').classList.add('cheia'); document.body.classList.add('meet-on'); m.querySelector('.meet-ctl').hidden = false; botaoMic();
+      clearInterval(REU.ping); REU.ping = setInterval(function () { A.api('/api/acao', { acao: 'reuniao', op: 'ping', reuniao: idReuniao() }).catch(function () {}); }, 25000);
+      return atualizarSala(true);
+    }).catch(function (e) { if (b) b.disabled = false; avisar(e.message); });
+  }
+
   function renderReuniao(params, mount) {
     var emp = A.data.empresa;
     if (!emp || !emp.cargos) { mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Sala de Reunião</h1></div></div><div class="empty-state"><h3>Dados da empresa não disponíveis</h3></div>'; return; }
-    var ctx = novoCtx(params, mount); REU.ctx = ctx;
+    pararSala();
+    var ctx = novoCtx(params, mount); REU.ctx = ctx; REU.mount = mount; REU.entrou = false; REU.est = null; REU.ultimo = 0; REU.falas = []; REU.painel = null; REU.chave = ''; REU.naoLidas = 0;
     MUNDO.params = params; MUNDO.mount = mount; MUNDO.ctx = ctx; MUNDO.pronto = false;
+    var ag = agendaHoje(emp);
     mount.innerHTML =
-      '<div class="page-bar"><div><h1 class="page-title">Sala de Reunião</h1><p class="page-sub">Todo mundo da empresa, ao vivo. O Caxy conduz; o que você decidir fica registrado.</p></div></div>' +
-      '<div class="reu-cabeca"></div><div class="reu-num"></div>' +
-      '<div class="reu-grade"><div class="reu-esq">' +
-        '<section class="card reu-card reu-c-bl"><div class="reu-t"><h2>Precisa do Presidente</h2></div><div class="reu-bloq"></div></section>' +
-        '<section class="card reu-card reu-c-ps"><div class="reu-t"><h2>Na sala</h2><div class="reu-filtros" role="group" aria-label="Filtrar">' + [['todos', 'Todos'], ['trabalhando', 'Trabalhando'], ['parados', 'Parados'], ['bloqueados', 'Bloqueados']].map(function (f) { return '<button type="button" class="chip-sala" data-reu-f="' + f[0] + '" aria-pressed="' + (REU.filtro === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
-        '<p class="caption">Toque em alguém para ver o perfil, as tarefas e falar com a pessoa.</p><div class="reu-pessoas"></div></section>' +
-      '</div><div class="reu-dir">' + chatHTML() +
-        '<section class="card reu-card reu-c-dc"><div class="reu-t"><h2>Decisões desta reunião</h2></div><div class="reu-decs"></div>' +
-        '<form class="reu-dform"><textarea class="input" rows="2" maxlength="2000" required placeholder="O que você decidiu? Ex.: aprovar o ep27 e postar sábado às 18h"></textarea>' +
-        '<div class="reu-dl"><label><span class="caption">Responsável</span><select class="input"></select></label><label><span class="caption">Prazo</span><input class="input" type="date"></label></div>' +
-        '<button class="btn btn-primary btn-sm" type="submit">Registrar decisão</button><p class="caption">Com responsável, vira tarefa na caixa de entrada dele. Fica em Atividades.</p></form></section>' +
+      '<div class="meet"><div class="meet-top"><div><b>' + esc(ag ? ag.titulo : 'Sala de Reunião') + '</b><small><span class="meet-hora">' + horaAgora() + '</span> · <span class="meet-n"></span></small></div>' +
+        '<span class="meet-tag">Sala de Reunião</span></div>' +
+      '<div class="meet-corpo"><div class="meet-palco"></div><aside class="meet-lado" hidden></aside></div>' +
+      '<div class="meet-ctl" hidden>' +
+        '<button type="button" class="mc-b" data-mc="mic"></button>' +
+        '<button type="button" class="mc-b' + (REU.audio ? '' : ' off') + '" data-mc="audio" aria-label="Ouvir as falas em voz alta">' + (REU.audio ? '🔊' : '🔇') + '</button>' +
+        '<button type="button" class="mc-b" data-mc-p="pessoas" aria-label="Pessoas">👥<span class="mc-n" data-mc-n></span></button>' +
+        '<button type="button" class="mc-b" data-mc-p="chat" aria-label="Mensagens">💬<span class="mc-badge" data-mc-badge hidden></span></button>' +
+        '<button type="button" class="mc-b" data-mc-p="decisoes" aria-label="Decisões">📌</button>' +
+        '<button type="button" class="mc-b sair" data-mc="sair" aria-label="Sair da reunião"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5a10 10 0 0 0-7 0V16l-3 1.5z"/></svg></button>' +
       '</div></div>' +
       '<div class="esc-hb reu-hb" aria-hidden="true"></div>' +
-      '<dialog class="dlg ag-dlg" id="ag-dlg"></dialog><dialog class="dlg esc-dlg" id="esc-dlg"></dialog><dialog class="dlg" id="org-dlg"></dialog>';
-    pintarReu(mount, true);
-    carregarEventos(mount);
-    carregarConversa(mount);
-    /* retratos: o mesmo boneco do prédio, desenhado por ele numa janela invisível que fecha depois */
+      '<dialog class="dlg ag-dlg" id="ag-dlg"></dialog><dialog class="dlg esc-dlg" id="esc-dlg"></dialog><dialog class="dlg" id="org-dlg"></dialog>' +
+      '<dialog class="dlg meet-sair" id="meet-sair"><h3>Sair da reunião?</h3><p class="caption">Encerrar para todos tira todo mundo da sala. As decisões continuam registradas.</p><div class="dlg-acoes"><button type="button" class="btn btn-ghost btn-sm" data-ms="cancelar">Cancelar</button><button type="button" class="btn btn-secondary btn-sm" data-ms="sair">Só sair</button><button type="button" class="btn btn-danger btn-sm" data-ms="encerrar">Encerrar para todos</button></div></dialog>';
+    pintarPalco();
+    atualizarSala();
+    REU.timer = setInterval(function () { atualizarSala(); var h = mount.querySelector('.meet-hora'); if (h) h.textContent = horaAgora(); }, 2500);
     var faltam = ctx.m.todos.some(function (p) { return !p.presidente && !RETRATOS[p.id]; });
     if (faltam) setTimeout(function () { var h = mount.querySelector('.reu-hb'); if (h && !h.firstChild) h.innerHTML = '<iframe src="/habblaud/index.html?v=' + HB_VERSAO + '" title="" tabindex="-1"></iframe>'; }, 600);
 
     if (mount._reuH) mount.removeEventListener('click', mount._reuH);
     mount.addEventListener('click', mount._reuH = function (ev) {
-      var t = ev.target.closest('[data-reu-p],[data-reu-f],[data-reu-iniciar],[data-reu-encerrar],[data-reu-sug],[data-reu-voz],[data-reu-mic],[data-reu-aprovar]');
-      if (!t || !REU.ctx) return;
-      var c = REU.ctx;
-      if (t.hasAttribute('data-reu-p')) {
-        var p = c.m.porId[t.getAttribute('data-reu-p')]; if (!p) return;
-        if (p.id === 'caxy') { var ta = mount.querySelector('.reu-form textarea'); ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-        abrirPerfil(c, p, 'perfil');
-      } else if (t.hasAttribute('data-reu-f')) { REU.filtro = t.getAttribute('data-reu-f'); mount.querySelectorAll('[data-reu-f]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); }); pintarReu(mount, false); }
-      else if (t.hasAttribute('data-reu-iniciar')) {
-        t.disabled = true;
-        var presentes = c.m.todos.filter(function (p) { return !p.presidente; }).map(function (p) { return p.id; });
-        A.api('/api/acao', { acao: 'reuniao', op: 'iniciar', reuniao: idReuniao(), presentes: presentes }).then(function () {
-          carregarEventos(mount, function () {
-            var lista = mount.querySelector('.reu-msgs'); var v = lista && lista.querySelector('.reu-vazio'); if (v) v.remove();
-            enviarReu(mount, 'Caxy, abre a reunião de hoje: em poucas frases, o que está acontecendo agora, o que precisa de mim e quem está parado.', true);
-          });
-        }).catch(function (e) { t.disabled = false; avisar(e.message); });
-      } else if (t.hasAttribute('data-reu-encerrar')) {
-        if (!confirm('Encerrar a reunião? As decisões continuam registradas.')) return;
-        A.api('/api/acao', { acao: 'reuniao', op: 'encerrar', reuniao: idReuniao() }).then(function () { carregarEventos(mount); }).catch(function (e) { avisar(e.message); });
-      } else if (t.hasAttribute('data-reu-sug')) { var v2 = mount.querySelector('.reu-vazio'); if (v2) v2.remove(); enviarReu(mount, t.textContent); }
-      else if (t.hasAttribute('data-reu-voz')) {
-        REU.voz = !REU.voz; localStorage.setItem('abacaxy_reu_voz', REU.voz ? '1' : '0');
-        t.setAttribute('aria-pressed', String(REU.voz)); t.textContent = REU.voz ? '🔊 Voz ligada' : '🔇 Voz desligada';
-        if (!REU.voz) try { speechSynthesis.cancel(); } catch (e) {}
-      } else if (t.hasAttribute('data-reu-mic')) ouvir(mount, t);
-      else if (t.hasAttribute('data-reu-aprovar')) {
-        var eps = ((A.data.episodios && A.data.episodios.episodios) || []).filter(function (e) { return e.etapa === 8; });
-        if (eps.length && A.linha) A.linha.abrirVideo(mount.querySelector('#ag-dlg'), eps[0], function () { pintarReu(mount, false); });
+      var t = ev.target.closest('[data-mc],[data-mc-p],[data-ms],.mt[data-q]'); if (!t || !REU.ctx) return;
+      var a = t.getAttribute('data-mc');
+      if (t.hasAttribute('data-mc-p')) return abrirPainel(t.getAttribute('data-mc-p'));
+      if (t.hasAttribute('data-ms')) {
+        var d = mount.querySelector('#meet-sair'), o = t.getAttribute('data-ms'); d.close();
+        if (o === 'cancelar') return;
+        A.api('/api/acao', { acao: 'reuniao', op: o === 'encerrar' ? 'encerrar' : 'sair', reuniao: idReuniao() }).catch(function () {}).then(function () { REU.entrou = false; sairTela(); atualizarSala(); });
+        return;
       }
+      if (a === 'entrar') return entrar();
+      if (a === 'fechar') { REU.painel = 'x'; return abrirPainel('x'); }
+      if (a === 'sair') return mount.querySelector('#meet-sair').showModal();
+      if (a === 'audio') { REU.audio = !REU.audio; localStorage.setItem('abacaxy_reu_voz', REU.audio ? '1' : '0'); t.textContent = REU.audio ? '🔊' : '🔇'; t.classList.toggle('off', !REU.audio); if (!REU.audio) try { speechSynthesis.cancel(); } catch (e) {} return; }
+      if (a === 'mic') {
+        if (!SRClasse()) { avisar('Este navegador não liga o microfone aqui. Escreva no chat (💬) — ou use o ditado do teclado.'); if (REU.painel !== 'chat') abrirPainel('chat'); return; }
+        REU.mic = !REU.mic; botaoMic(); pintarPalco(); if (REU.mic) escutar(); else pausarEscuta(); return;
+      }
+      if (a === 'palavra') { var q = t.getAttribute('data-q'); A.api('/api/acao', { acao: 'reuniao', op: 'abaixar', quem: q, reuniao: idReuniao() }).then(function () { avisar(pessoaReu(q).nome + ' está com a palavra.'); atualizarSala(); }).catch(function (e) { avisar(e.message); }); return; }
+      var qid = a === 'perfil' ? t.getAttribute('data-q') : t.classList.contains('mt') ? t.getAttribute('data-q') : null;
+      if (qid && qid !== 'presidente') { var p = REU.ctx.m.porId[qid]; if (p) abrirPerfil(REU.ctx, p, 'perfil'); }
     });
-    var form = mount.querySelector('.reu-form'), ta = form.querySelector('textarea');
-    form.onsubmit = function (e) { e.preventDefault(); var v = mount.querySelector('.reu-vazio'); if (v) v.remove(); enviarReu(mount, ta.value); };
-    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.onsubmit(e); } });
-    var df = mount.querySelector('.reu-dform');
-    df.onsubmit = function (e) {
-      e.preventDefault();
-      var bt = df.querySelector('button'), txt = df.querySelector('textarea').value.trim(), resp = (df.querySelector('select').value || '').split('|'), prazo = df.querySelector('input[type=date]').value;
-      if (!txt) return; bt.disabled = true;
-      A.api('/api/acao', { acao: 'reuniao', op: 'decidir', reuniao: idReuniao(), texto: txt, cargo_id: resp[0] || null, agente_id: resp[1] || null, prazo: prazo || null }).then(function (r) {
-        if (r && r.tarefa && r.tarefa.id) (A.tarefas = A.tarefas || []).unshift({ id: r.tarefa.id, cargo_id: resp[0], agente_id: resp[1] || null, titulo: 'Decisão da reunião: ' + txt, status: 'aberta', criado_em: new Date().toISOString() });
-        df.reset(); bt.disabled = false; avisar('Decisão registrada.'); carregarEventos(mount);
-      }).catch(function (er) { bt.disabled = false; avisar(er.message); });
-    };
   }
   function atualizarReuniao(params, mount) {
-    if (!mount.querySelector('.reu-msgs') || !A.data.empresa) return renderReuniao(params, mount);
+    if (!mount.querySelector('.meet') || !A.data.empresa) return renderReuniao(params, mount);
     var ctx = novoCtx(params, mount); REU.ctx = ctx; MUNDO.ctx = ctx;
-    var aberto = mount.querySelector('dialog[open]');
-    if (!aberto) pintarReu(mount, false); else { var n = mount.querySelector('.reu-num'); if (n) n.innerHTML = htmlReuNumeros(ctx); }
   }
+  window.addEventListener('hashchange', function () { if (!/^#\/reuniao/.test(location.hash) && REU.timer) pararSala(); });
   A.registerPage({ id: 'reuniao', rota: '/reuniao', titulo: 'Sala de Reunião', data: ['agentes', 'rotinas', 'episodios', 'empresa', 'canais', 'metas'], render: renderReuniao, atualizar: atualizarReuniao });
 
   function render(params, mount) {

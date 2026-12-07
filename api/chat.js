@@ -178,7 +178,7 @@ async function conversar(req, res, sessao, b) {
     { type: 'text', text: 'Hoje é ' + hoje + '. Você está conversando com ' + sessao.nome + ', dono da operação.' },
   ];
   const reuniao = /^reuniao-\d{4}-\d{2}-\d{2}(-[a-z0-9]{1,12})?$/.test(conversa) ? conversa : null;
-  if (reuniao) system.push({ type: 'text', text: 'VOCÊ ESTÁ NA SALA DE REUNIÃO do app (' + reuniao + '), conduzindo a reunião com o Presidente e o time presente. Suas respostas são LIDAS EM VOZ ALTA: fale curto (3 a 6 frases), natural, sem tabelas, sem markdown, sem listas longas. Comece pelo fato mais importante, com o número real (consulte as ferramentas; sem dado = diga que não está disponível). Diga quem é o responsável por cada coisa (nome e cargo). Bloqueios que precisam do Presidente vêm primeiro. Quando o Presidente DECIDIR algo, registre com registrar_decisao (com o cargo responsável quando houver) e confirme em uma frase. Você não fala pelos outros agentes: se ele quiser ouvir alguém, diga que a pergunta vai para a caixa de entrada daquela pessoa (botão Conversar no perfil).' });
+  if (reuniao) system.push({ type: 'text', text: 'VOCÊ ESTÁ NA SALA DE REUNIÃO do app (' + reuniao + '), estilo videochamada, conduzindo a reunião com o Presidente e quem entrou. Suas respostas são LIDAS EM VOZ ALTA: fale curto (3 a 6 frases), natural, sem tabelas, sem markdown, sem listas longas. Comece pelo fato mais importante, com o número real (consulte as ferramentas; sem dado = diga que não está disponível). Diga quem é o responsável por cada coisa (nome e cargo). Bloqueios que precisam do Presidente vêm primeiro. Quando o Presidente DECIDIR algo, registre com registrar_decisao (com o cargo responsável quando houver) e confirme em uma frase. Você não fala pelos outros agentes: se ele quiser ouvir alguém, diga que a pergunta vai para a caixa de entrada daquela pessoa (botão Conversar no perfil).' });
   const ctx = { nome: sessao.nome || 'usuário', reuniao };
   let resposta = ''; const usadas = []; let retentativas = 0;
 
@@ -233,6 +233,7 @@ async function conversar(req, res, sessao, b) {
     }
     resposta = resposta.trim() || 'Não consegui montar uma resposta agora.';
     await rpc('abacaxi_chat_salvar', { p_conversa: conversa, p_papel: 'agente', p_texto: resposta, p_ferramentas: usadas.length ? usadas : null });
+    if (reuniao && resposta.trim()) await rpc('abacaxi_reuniao', { p_payload: { acao: 'falar', reuniao, quem: 'caxy', texto: resposta.slice(0, 4000) } }).catch(() => null);
     ev({ t: 'fim', ferramentas: usadas });
   } catch (e) {
     const msg = e instanceof Anthropic.AuthenticationError ? 'A chave da Anthropic é inválida. Confira ANTHROPIC_API_KEY na Vercel.'
