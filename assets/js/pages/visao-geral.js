@@ -10,7 +10,7 @@
   if (!ROOT.Abacaxi || typeof ROOT.Abacaxi.registerPage !== 'function') return;
   var U = ROOT.Abacaxi.utils;
   var esc = U.escapeHtml;
-  var ROTULO_CURTO = { dobra: 'Dobra', 'explicando-financas': 'Explicando', 'goat-gta6': 'GOAT', 'infantil-cristao': 'Kids' };
+  var ROTULO_CURTO = { dobra: 'Dobra', 'prima-rica': 'Prima Rica', 'infantil-cristao': 'Bíblia Kids', 'professor-historia': 'Prof. História' };
   var periodo = { tipo: '30' };
   var custom = { inicio: '', fim: '' };
 
@@ -136,7 +136,7 @@
   function faseDe(c) {
     if (c.monetizado === true) return 3;
     if (c.status === 'no_ar') return 2;
-    if (c.status === 'em_criacao' || c.status === 'ep1_pronto') return 1;
+    if (c.status === 'em_criacao' || c.status === 'ep1_pronto' || c.status === 'canal_criado') return 1;
     return 0;
   }
   function nomeUsuario() {
@@ -222,8 +222,11 @@
     var estagios = '<ol class="vg-fases" aria-label="Fase do canal: ' + esc(FASES[f].rotulo) + '">' + FASES.map(function (x, i) {
       return '<li class="' + (i < f ? 'feito' : i === f ? 'atual' : '') + '"><span></span>' + esc(x.rotulo) + '</li>';
     }).join('') + '</ol>';
-    var numeros = m
-      ? '<div class="vg-nums"><div><b class="num">' + U.fmtInt(m.inscritos) + '</b><span>inscritos</span></div><div><b class="num">' + U.fmtInt(m.views_total) + '</b><span>views</span></div><div><b class="num">' + U.fmtInt(pr.publicados) + '</b><span>publicados</span></div></div>' +
+    var semVideos = c.status === 'canal_criado' && !pr.publicados;
+    var numeros = semVideos
+      ? '<div class="vg-nao-existe">Canal criado no YouTube, ainda sem vídeos publicados.</div>'
+      : m
+      ? '<div class="vg-nums"><div><b class="num">' + (m.inscritos == null ? '—' : U.fmtInt(m.inscritos)) + '</b><span>inscritos</span></div><div><b class="num">' + (m.views_total == null ? '—' : U.fmtInt(m.views_total)) + '</b><span>views</span></div><div><b class="num">' + U.fmtInt(pr.publicados) + '</b><span>publicados</span></div></div>' +
         (m.inscritos != null && c.monetizado !== true ? '<div class="vg-monet"><div class="vg-monet-top"><span>Rumo à monetização</span><span class="num">' + U.fmtInt(m.inscritos) + ' / 1.000 inscritos</span></div><div class="progress"><i style="width:' + Math.max(0.8, Math.min(100, m.inscritos / 10)).toFixed(1) + '%"></i></div></div>' : '')
       : '<div class="vg-nao-existe">Ainda não existe no YouTube — sem inscritos nem views para mostrar.</div>';
     var prod = pr.total
@@ -314,7 +317,7 @@
     html += '<section class="section">' + tabelaComparativa(canais) + '</section>';
     html += '<section class="section layout-2 vg-duas">' + proximas(canais, eps) + ultimasAtividades() + '</section>';
 
-    var comMetricas = canais.filter(function (c) { return c.metricas; });
+    var comMetricas = canais.filter(function (c) { return c.metricas && c.metricas.inscritos != null; });
     html += '<div id="vg-graficos" class="section"></div>';
     html += '<p class="caption vg-rodape">Números de ' + (s ? 'checagem de ' + esc(U.fmtDate(s.data)) : 'checagem: não disponível') +
       ' · Métricas existem para ' + comMetricas.length + ' de ' + canais.length + ' canais (' + esc(comMetricas.map(function (c) { return c.nome; }).join(', ') || 'nenhum') + ').</p>';

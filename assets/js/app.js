@@ -255,9 +255,9 @@
   /* Nomes dos canais para o submenu, antes dos JSONs carregarem. */
   var CANAIS_FALLBACK = [
     { slug: 'dobra', nome: 'Dobra da Página' },
-    { slug: 'explicando-financas', nome: 'Explicando Finanças' },
-    { slug: 'goat-gta6', nome: 'GOAT Momentos GTA 6' },
-    { slug: 'infantil-cristao', nome: 'Durma com a Bíblia (Kids)' }
+    { slug: 'prima-rica', nome: 'A Prima Rica' },
+    { slug: 'infantil-cristao', nome: 'Durma com a Bíblia (Kids)' },
+    { slug: 'professor-historia', nome: 'Aquele Professor de História' }
   ];
 
   var badges = { producao: 0, rotinas: 0 };

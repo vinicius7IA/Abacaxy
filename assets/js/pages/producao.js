@@ -21,8 +21,15 @@
     { id: 'publicados', nome: 'Publicados', etapas: [11], drop: 11, fase: 'publicacao' }
   ];
   var RESP = { 1: 'dobra-caca-oportunidades', 2: 'dobra-producao-noturna', 3: 'dobra-producao-noturna', 4: 'dobra-producao-noturna', 5: 'dobra-caca-oportunidades', 6: 'dobra-producao-noturna', 7: 'dobra-producao-noturna', 8: 'humano', 9: 'dobra-monetizacao-check-diario', 10: 'dobra-monetizacao-check-diario', 11: 'dobra-monetizacao-check-diario' };
-  var COR_CANAL = { dobra: '#ef4444', 'explicando-financas': '#eab308', 'goat-gta6': '#d946ef', 'infantil-cristao': '#38bdf8' };
-  var CURTO = { dobra: 'Dobra', 'explicando-financas': 'Explicando Finanças', 'goat-gta6': 'GOAT GTA 6', 'infantil-cristao': 'Bíblia Kids' };
+  var COR_CANAL = { dobra: '#ef4444', 'prima-rica': '#eab308', 'infantil-cristao': '#38bdf8', 'professor-historia': '#a16207', 'explicando-financas': '#eab308', 'goat-gta6': '#d946ef' };
+  var CURTO = { dobra: 'Dobra', 'prima-rica': 'Prima Rica', 'infantil-cristao': 'Bíblia Kids', 'professor-historia': 'Prof. História', 'explicando-financas': 'Explicando Finanças', 'goat-gta6': 'GOAT GTA 6' };
+  var PALETA_EXTRA = ['#22c55e', '#f97316', '#8b5cf6', '#14b8a6', '#ec4899'];
+  /* Canal novo sem cor fixa: cor estável a partir do id. */
+  function corDe(id) {
+    if (COR_CANAL[id]) return COR_CANAL[id];
+    var h = 0; String(id || '').split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+    return PALETA_EXTRA[h % PALETA_EXTRA.length];
+  }
   var FORMATO = { longo: 'Longo', short: 'Short', reel: 'Reel', trailer: 'Trailer' };
   var TONS = ['#6b705c', '#2f4156', '#8b6f5a', '#4a5a52', '#5b6470', '#7a5c4a', '#3b4252'];
   var LOCAL_KEY = 'abacaxy_fluxo_local';
@@ -80,7 +87,7 @@
   /* ---------------------------------------------------------------- cartão */
   function cartaoHTML(ep) {
     var fmt = ep.formato || 'longo', lista = listaDe(ep.etapa), m = membro(ep), rev = ep.revisao;
-    var passos = Math.min(ep.etapa, 11), cor = COR_CANAL[ep.canal_id] || '#64748b';
+    var passos = Math.min(ep.etapa, 11), cor = corDe(ep.canal_id);
     var badges = '';
     if (ep.data_prevista && ep.etapa < 11) badges += '<span class="tb-bdg' + (atrasado(ep) ? ' late' : '') + '" title="Prazo">' + IC.relogio + prazoCurto(ep.data_prevista) + '</span>';
     if (ep.observacoes && ep.observacoes.length) badges += '<span class="tb-bdg" title="Tem descrição">' + IC.texto + '</span>';
@@ -93,7 +100,7 @@
     var acoes = lista.id === 'revisao' ? '<div class="tb-acoes"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>' : '';
     return '<article class="tb-card' + (ep.travado ? ' travado' : '') + '" draggable="true" data-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(ep.titulo) + '">' +
       (ep.thumb_url ? '<div class="tb-capa' + (fmt === 'short' ? ' vert' : '') + '"><img src="' + esc(ep.thumb_url) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>' : '') +
-      '<div class="tb-card-in"><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || ep.canal_id) + '</span>' +
+      '<div class="tb-card-in"><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span>' +
       (fmt !== 'longo' ? '<span class="tb-lbl f-' + fmt + '">' + FORMATO[fmt] + '</span>' : '') +
       (lista.id === 'arte' ? '<span class="tb-lbl neutro">' + esc(LABEL[ep.etapa]) + '</span>' : '') + '</div>' +
       '<h4>' + (ep.numero != null && fmt === 'longo' ? '<span class="tb-num">#' + ep.numero + '</span> ' : '') + esc(ep.titulo) + '</h4>' + nota +
@@ -118,7 +125,7 @@
 
   /* ---------------------------------------------------------------- detalhe do cartão (modal) */
   function detalheHTML(ep) {
-    var m = membro(ep), lista = listaDe(ep.etapa), fmt = ep.formato || 'longo', rev = ep.revisao, cor = COR_CANAL[ep.canal_id] || '#64748b';
+    var m = membro(ep), lista = listaDe(ep.etapa), fmt = ep.formato || 'longo', rev = ep.revisao, cor = corDe(ep.canal_id);
     var check = '';
     for (var i = 1; i <= 11; i++) {
       var feito = ep.etapa > i || ep.etapa === 11, atual = ep.etapa === i && i !== 11;
@@ -133,7 +140,7 @@
       '<div class="tb-m-head"><h2>' + esc(ep.titulo) + '</h2><p class="tb-dim">na lista <b>' + esc(lista.nome) + '</b> · ' + esc(nomeCanal(ep.canal_id)) + '</p></div>' +
       '<div class="tb-m-grid"><div class="tb-m-main">' +
       '<div class="tb-m-meta"><div><h5>Membro</h5><div class="tb-mem">' + avatar(m, true) + '<span>' + esc(m.nome) + '</span></div></div>' +
-      '<div><h5>Etiquetas</h5><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || ep.canal_id) + '</span><span class="tb-lbl ' + (fmt !== 'longo' ? 'f-' + fmt : 'neutro') + '">' + FORMATO[fmt] + '</span>' + (ep.travado ? '<span class="tb-lbl" style="--c:#ef4444">Travado</span>' : '') + '</div></div>' +
+      '<div><h5>Etiquetas</h5><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span><span class="tb-lbl ' + (fmt !== 'longo' ? 'f-' + fmt : 'neutro') + '">' + FORMATO[fmt] + '</span>' + (ep.travado ? '<span class="tb-lbl" style="--c:#ef4444">Travado</span>' : '') + '</div></div>' +
       '<div><h5>Prazo</h5><span class="tb-due' + (atrasado(ep) ? ' late' : '') + '">' + (ep.data_prevista ? esc(A.utils.fmtDate(ep.data_prevista)) + (atrasado(ep) ? ' · atrasado' : '') : 'não definido') + '</span></div>' +
       (ep.duracao_segundos ? '<div><h5>Duração</h5><span>' + esc(A.utils.fmtDuration(ep.duracao_segundos)) + '</span></div>' : '') + '</div>' +
       (ep.travado ? '<div class="tb-alerta">⚠ ' + esc(ep.travado_motivo || 'Vídeo travado') + '</div>' : '') +

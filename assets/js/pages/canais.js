@@ -1,17 +1,8 @@
 /* ==========================================================================
-   canais.js — Lista de canais + página individual por canal (Abacaxi)
-   Rotas: #/canais e #/canais/:slug. JSONs: canais, episodios, metricas,
-   metas. Nenhum número sem fonte; canal sem métricas mostra estado vazio,
-   nunca zero inventado.
-   CORREÇÃO DE NOME (Vinícius, 06/12/2026 12:50): o 4º canal é
-   "Durma com a Bíblia (Kids)" — COM "(Kids)". O nome já está em
-   data/canais.json; NOME_CORRECAO fica como segurança na exibição.
-   O slug da rota segue "infantil-cristao".
-   TRAILER (corrigido no deploy 06/12/2026): o trailer atual é o v7
-   (https://youtu.be/rxuQVIkBHmw); o v6 foi EXCLUÍDO em 05/12 e suas
-   5 views não foram transferidas — views do v7: não disponível.
-   O link do trailer é lido de canais.json (c.trailer.url), nunca
-   digitado aqui.
+   canais.js — Lista de canais + página individual por canal (Abacaxy)
+   Rotas: #/canais e #/canais/:slug. Tudo vem dos dados (canais, episodios,
+   metricas, metas, atividades, financeiro) — nada escrito à mão por canal.
+   Número que não existe aparece como "não disponível", nunca zero inventado.
    ========================================================================== */
 (function () {
   'use strict';
@@ -22,10 +13,8 @@
   var U = ROOT.Abacaxi.utils;
   var esc = U.escapeHtml;
 
-  var NOME_CORRECAO = { 'infantil-cristao': 'Durma com a Bíblia (Kids)' };
-
   function nomeCanal(c) {
-    return NOME_CORRECAO[c.slug] || c.nome;
+    return c.nome || c.slug;
   }
 
   function iniciais(nome) {
@@ -34,8 +23,6 @@
     });
     var a = palavras[0] ? palavras[0].charAt(0) : '?';
     var b = palavras[1] ? palavras[1].charAt(0) : '';
-    /* "GOAT Momentos GTA 6" -> "GO"; "Durma com a Bíblia" -> "DB". */
-    if (palavras[0] === 'GOAT') return 'GO';
     return (a + b).toUpperCase();
   }
 
@@ -51,6 +38,7 @@
   var STATUS_BADGE = {
     no_ar: ['badge-success', 'No ar'],
     em_criacao: ['badge-warning', 'Em criação'],
+    canal_criado: ['badge-info', 'Criado · sem vídeos'],
     plano_pronto: ['badge-info', 'Plano pronto'],
     ep1_pronto: ['badge-success', 'Ep1 pronto']
   };
@@ -61,22 +49,28 @@
   }
 
   function monetizacaoBadge(c) {
-    if (c.slug === 'dobra') {
-      return '<span class="badge badge-warning">Não monetizado</span>';
-    }
+    if (c.monetizado === true) return '<span class="badge badge-success">Monetizado</span>';
+    if (c.status === 'no_ar' || c.status === 'canal_criado') return '<span class="badge badge-warning">Não monetizado</span>';
     return '<span class="badge badge-neutral-dim">Sem monetização — canal não criado</span>';
   }
 
+  /* Resumo do momento do canal, montado só com dados (status, bloqueios, vídeos). */
   function situacaoBadge(c) {
-    if (c.slug === 'dobra') return '<span class="badge badge-warning">Ativo — aguardando verificação</span>';
-    if (c.slug === 'explicando-financas') return '<span class="badge badge-warning">Em criação — ep1 ' + (c.ep1 && /pronto/.test(c.ep1.video_v2 || '') ? 'v2 pronto' : 'v1 pronto') + '</span>';
-    if (c.slug === 'goat-gta6') return '<span class="badge badge-info">Plano pronto — não iniciado</span>';
-    return '<span class="badge badge-warning">Em criação — ep1 sendo refeito</span>';
+    var eps = episodiosDoCanal(c.id);
+    var pub = eps.filter(function (e) { return e.etapa === 11; }).length;
+    if ((c.bloqueadores || []).length) return '<span class="badge badge-warning">Com pendência — veja “O que trava”</span>';
+    if (c.status === 'no_ar') return '<span class="badge badge-success">Ativo · ' + pub + ' vídeo' + (pub === 1 ? '' : 's') + ' no ar</span>';
+    if (c.status === 'canal_criado') return '<span class="badge badge-info">Canal criado — falta publicar o 1º vídeo</span>';
+    return '';
   }
 
-  function ultimoSnapshot() {
-    var snaps = (ROOT.Abacaxi.data.metricas && ROOT.Abacaxi.data.metricas.snapshots) || [];
-    return snaps.length ? snaps[snaps.length - 1] : null;
+  function videosPublicados(c) {
+    return episodiosDoCanal(c.id).filter(function (e) { return e.etapa === 11; })
+      .sort(function (a, b) { return String(b.data_publicacao || '').localeCompare(String(a.data_publicacao || '')); });
+  }
+
+  function viewsDe(e) {
+    return e && e.metricas && e.metricas.views != null ? e.metricas.views : null;
   }
 
   function canalPorSlug(slug) {
@@ -104,35 +98,6 @@
   }
 
   /* ------------------------------------------------------------------ lista */
-  function desempenhoRecente(c) {
-    if (c.slug === 'dobra') {
-      var m = c.metricas;
-      var trailerTxt = m.views_por_video.trailer == null
-        ? 'trailer (v7): views não disponíveis'
-        : 'trailer: ' + U.fmtInt(m.views_por_video.trailer) + ' views';
-      return 'Ep1: ' + U.fmtInt(m.views_por_video.ep1) + ' views · ' + trailerTxt +
-        ' · total ' + U.fmtInt(m.views_total) + ' views (06/12/2026). ' +
-        U.fmtInt(m.views_sem_origem_identificada) + ' views sem origem identificada.';
-    }
-    if (c.slug === 'explicando-financas') {
-      return 'Nenhum vídeo publicado ainda. Ep1 “' + ((c.ep1 && c.ep1.titulo) || '') + '” (' + ((c.ep1 && c.ep1.duracao) || '—') + '): v2 ' + ((c.ep1 && c.ep1.video_v2) || 'não disponível') + '.';
-    }
-    if (c.slug === 'goat-gta6') {
-      return 'Nenhum vídeo publicado ainda. Plano pronto; 1º lote (9 Shorts) não iniciado.';
-    }
-    return 'Nenhum vídeo publicado ainda. Ep1 (A Arca de Noé) sendo refeito no formato final dark de no mínimo 10 minutos; a versão 4min21s com imagens paradas foi descartada.';
-  }
-
-  function publicacoesResumo(c) {
-    if (c.slug === 'dobra') {
-      var m = c.metricas;
-      return '5 vídeos no YouTube (ep1 + trailer + 3 Shorts do ep1) · ' + U.fmtInt(m.instagram_posts) + ' posts no IG (3 Reels + 1 card)';
-    }
-    if (c.slug === 'explicando-financas') return '0 publicados · ep1 em etapa 7 (Montagem do vídeo)';
-    if (c.slug === 'goat-gta6') return '0 publicados · 1º lote (9 Shorts) não iniciado';
-    return '0 publicados · ep1 sendo refeito (formato final, mín. 10 min)';
-  }
-
   function bannerHtml(c, nome) {
     if (c.banner_url) return '<div class="canal-banner"><img src="' + esc(c.banner_url) + '" alt="Banner de ' + esc(nome) + '" loading="lazy"></div>';
     var cor = (c.identidade && c.identidade.cores && c.identidade.cores[0]) || '#161B22';
@@ -142,7 +107,8 @@
   function renderCanais(params, mount) {
     var canais = (ROOT.Abacaxi.data.canais && ROOT.Abacaxi.data.canais.canais) || [];
     var noAr = canais.filter(function (c) { return c.status === 'no_ar'; }).length;
-    var html = '<div class="page-bar"><div><h1 class="page-title">Canais</h1><p class="caption">' + canais.length + ' canais · ' + noAr + ' no ar · ' + (canais.length - noAr) + ' em preparação · 0 monetizados</p></div></div>';
+    var monet = canais.filter(function (c) { return c.monetizado === true; }).length;
+    var html = '<div class="page-bar"><div><h1 class="page-title">Canais</h1><p class="caption">' + canais.length + ' canais · ' + noAr + ' no ar · ' + (canais.length - noAr) + ' sem vídeos ainda · ' + monet + ' monetizado' + (monet === 1 ? '' : 's') + '</p></div></div>';
     html += '<div class="canal-grid">';
     canais.forEach(function (c) {
       var nome = nomeCanal(c), m = c.metricas;
@@ -150,12 +116,12 @@
         '<div class="canal-body"><div class="canal-id">' + avatarHtml(nome, 64, c) +
         '<div class="canal-nome"><h3>' + esc(nome) + '</h3><p>' + (c.handle ? esc(c.handle) : 'canal ainda não criado') + (c.instagram ? ' · IG ' + esc(c.instagram) : '') + '</p></div>' + statusBadge(c) + '</div>' +
         '<p class="canal-desc">' + esc(c.descricao_curta || '') + '</p>' +
-        '<div class="canal-kpis"><div><b class="num">' + (m ? U.fmtInt(m.inscritos) : '—') + '</b><span>inscritos</span></div><div><b class="num">' + (m ? U.fmtInt(m.views_total) : '—') + '</b><span>views</span></div><div><b class="num">' + (m ? U.fmtHoras(m.horas_exibicao) : '—') + '</b><span>exibição</span></div></div>' +
+        '<div class="canal-kpis"><div><b class="num">' + (m && m.inscritos != null ? U.fmtInt(m.inscritos) : '—') + '</b><span>inscritos</span></div><div><b class="num">' + (m && m.views_total != null ? U.fmtInt(m.views_total) : '—') + '</b><span>views</span></div><div><b class="num">' + (m && m.videos_publicos != null ? U.fmtInt(m.videos_publicos) : '—') + '</b><span>vídeos</span></div></div>' +
         '<div class="canal-acoes"><a class="btn btn-secondary btn-sm" href="#/canais/' + esc(c.slug) + '">Ver canal</a>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-imagens="' + esc(c.id) + '">Logo e banner</button></div>' +
         '</div></article>';
     });
-    html += '</div><p class="caption mt-4">Métricas do snapshot de ' + U.fmtDate((ultimoSnapshot() || {}).data) + '. Canais não criados não têm métricas.</p><dialog class="dlg" id="canal-dlg"></dialog>';
+    html += '</div><p class="caption mt-4">Números da última sincronização com o YouTube. “—” = o YouTube não mostra esse número publicamente (veja no Studio).</p><dialog class="dlg" id="canal-dlg"></dialog>';
     mount.innerHTML = html;
     ligarImagens(mount, function () { renderCanais(params, mount); });
   }
@@ -245,222 +211,145 @@
   }
 
   function atividadesDoCanal(c) {
-    var eps = episodiosDoCanal(c.slug);
-    var acts = [];
-    if (c.slug === 'dobra') {
-      var ep1 = eps.filter(function (e) { return e.numero === 1; })[0];
-      var ep26 = eps.filter(function (e) { return e.numero === 26; })[0];
-      acts.push({ data: '2026-12-05', texto: 'Ep1 — Hábitos Atômicos (James Clear) publicado no YouTube (31:32).', fonte: 'quadro-producao-dobra-da-pagina.md' });
-      acts.push({ data: '2026-12-05', texto: 'Trailer do canal publicado no YouTube (um dos 5 envios do dia: ep1 + trailer + 3 Shorts do ep1).', fonte: 'dados-reais.json (limite diário de envios)' });
-      if (c.instagram_reels_ep1) {
-        acts.push({ data: '2026-12-05', texto: '3 Reels motion do ep1 postados no Instagram (' + c.instagram_reels_ep1.postados_em.join(', ') + ').', fonte: 'quadro-producao-dobra-da-pagina.md' });
-      }
-      acts.push({ data: '2026-12-06', texto: 'Limite diário de envios do YouTube atingido às 09:00 — ep2 e Short 3 bloqueados (5 envios em 05/12 + 2 Shorts em 06/12).', fonte: 'dados-reais.json' });
-      acts.push({ data: '2026-12-06', texto: 'Verificação de identidade do YouTube enviada pelo Vinícius (~09:49, vídeo do rosto); Google revisa em até 24h.', fonte: 'MEMORY.md' });
-      if (ep26) {
-        acts.push({ data: '2026-12-06', texto: 'Ep26 (A Startup Enxuta) travado — áudio: TTS sobrecarregado, 4 tentativas falhadas (chunks 53/35/7/37).', fonte: 'quadro-producao-dobra-da-pagina.md' });
-      }
-      acts.push({ data: '2026-12-06', texto: 'Snapshot de métricas: 7 inscritos, 52 views, 2,7 h, 1 seguidor no Instagram.', fonte: 'checagem diária 06/12/2026' });
-      if (ep1) acts[0].texto += ' Views: ' + U.fmtInt(ep1.metricas && ep1.metricas.views != null ? ep1.metricas.views : 26) + ' (06/12).';
-    }
-    if (c.slug === 'explicando-financas') {
-      acts.push({ data: '2026-12-06', texto: 'Ep1 “Como o dinheiro funciona” v1 (estático, 8min25s) verificado em disco; v2 em renderização — re-verificar.', fonte: 'workspace/explicando-financas/ (verificação em disco 06/12 ~12:33)' });
-      acts.push({ data: '2026-12-06', texto: 'Canal ainda não criado — bloqueado pela verificação de identidade do YouTube.', fonte: 'data/canais.json' });
-    }
-    if (c.slug === 'goat-gta6') {
-      acts.push({ data: '2026-12-06', texto: 'Nome “GOAT Momentos GTA 6” escolhido pelo Vinícius (11:31).', fonte: 'MEMORY.md' });
-      acts.push({ data: '2026-12-06', texto: '1º lote (9 Shorts) não iniciado; criação do canal bloqueada pela verificação de identidade.', fonte: 'data/canais.json' });
-    }
-    if (c.slug === 'infantil-cristao') {
-      acts.push({ data: '2026-12-06', texto: 'Nome “Durma com a Bíblia” escolhido pelo Vinícius (12:43) e formato final definido: canal dark, vídeos de no mínimo 10 minutos.', fonte: 'MEMORY.md' });
-      acts.push({ data: '2026-12-06', texto: 'Correção do Vinícius (12:50): o nome final é “Durma com a Bíblia (Kids)” — com “(Kids)”.', fonte: 'briefing Fase 4 parte 2 (Vinícius, 06/12 12:50)' });
-      acts.push({ data: '2026-12-06', texto: 'Ep1 (A Arca de Noé) sendo refeito no formato final — a versão 4min21s com imagens paradas foi descartada.', fonte: 'data/episodios.json + MEMORY.md' });
-      acts.push({ data: '—', texto: 'Próximo episódio: Davi e Golias.', fonte: 'data/canais.json' });
-    }
-    return acts;
+    var ids = {};
+    episodiosDoCanal(c.id).forEach(function (e) { ids[e.id] = true; });
+    return (ROOT.Abacaxi.atividades || []).filter(function (a) {
+      if (a.entidade === 'canal') return a.entidade_id === c.id || a.entidade_id === 'todos';
+      if (a.entidade === 'video') return !!ids[a.entidade_id];
+      return false;
+    }).slice(0, 30);
   }
 
   function secaoAtividades(c) {
     var acts = atividadesDoCanal(c);
-    if (!acts.length) return emptyState('Sem atividades registradas', 'Nenhuma atividade deste canal deixou registro no material consultado.');
+    if (!acts.length) return emptyState('Sem atividades registradas', 'Nenhuma ação deste canal ou dos vídeos dele foi registrada no painel ainda.');
     var html = '<div class="table-wrap table-cards"><table><thead><tr>' +
-      '<th scope="col">Data</th><th scope="col">Atividade</th><th scope="col">Fonte</th></tr></thead><tbody>';
+      '<th scope="col">Quando</th><th scope="col">O que aconteceu</th><th scope="col">Quem</th></tr></thead><tbody>';
     acts.forEach(function (a) {
-      html += '<tr><td data-label="Data">' + (a.data === '—' ? '—' : U.fmtDate(a.data)) + '</td>' +
-        '<td data-label="Atividade">' + esc(a.texto) + '</td>' +
-        '<td data-label="Fonte">' + esc(a.fonte) + '</td></tr>';
+      html += '<tr><td data-label="Quando">' + esc(U.fmtDateTime ? U.fmtDateTime(a.quando) : U.fmtDate(a.quando)) + '</td>' +
+        '<td data-label="O que aconteceu">' + esc(a.mensagem) + '</td>' +
+        '<td data-label="Quem">' + esc(a.ator || '—') + '</td></tr>';
     });
     return html + '</tbody></table></div>';
   }
 
   function secaoMonetizacao(c) {
-    if (c.slug !== 'dobra') {
-      return emptyState('Sem requisitos de monetização',
-        'O canal ainda não foi criado — não há inscritos, views ou horas a medir. ' +
-        'A monetização só entra na pauta depois da criação do canal e da primeira publicação.');
+    if (c.monetizado === true) return '<p><strong>Canal monetizado.</strong></p>';
+    if (c.status !== 'no_ar' && c.status !== 'canal_criado') {
+      return emptyState('Sem requisitos de monetização', 'O canal ainda não existe no YouTube — não há inscritos nem horas a medir.');
     }
-    var meta = null;
-    var metas = (ROOT.Abacaxi.data.metas && ROOT.Abacaxi.data.metas.metas) || [];
-    for (var i = 0; i < metas.length; i++) if (metas[i].id === 'monetizacao-dobra') meta = metas[i];
-    var ins = meta ? meta.atual.inscritos : 7;
-    var hrs = meta ? meta.atual.horas : 2.7;
-    var pctIns = ins / 1000 * 100;
-    var pctHrs = hrs / 4000 * 100;
-    return '<div class="kv-list">' +
-      kvRow('Inscritos', U.fmtInt(ins) + ' de 1.000 · faltam ' + U.fmtInt(1000 - ins) + ' (' + pctFino(pctIns) + ')') +
-      kvRow('Horas de exibição', U.fmtHoras(hrs) + ' de 4.000 h · faltam ' + U.fmtHoras(4000 - hrs) + ' (' + pctFino(pctHrs) + ')') +
-      '</div>' +
-      '<div class="progress mt-3"><div class="progress-bar" style="width:' + Math.max(pctIns, 0.5).toFixed(2) + '%"></div></div>' +
-      '<p class="caption">Inscritos: ' + pctFino(pctIns) + ' da meta</p>' +
-      '<div class="progress mt-2"><div class="progress-bar" style="width:' + Math.max(pctHrs, 0.5).toFixed(2) + '%"></div></div>' +
-      '<p class="caption">Horas: ' + pctFino(pctHrs) + ' da meta</p>' +
-      '<h3 class="mt-4">Requisitos</h3><ul>' +
-      '<li><strong>Pendente</strong> — 1.000 inscritos (' + U.fmtInt(ins) + '/1.000)</li>' +
-      '<li><strong>Pendente</strong> — 4.000 horas de exibição (' + U.fmtHoras(hrs) + '/4.000 h)</li>' +
-      '<li><strong>Pendente</strong> — verificação de identidade do YouTube (enviada 06/12 ~09:49; revisão em até 24h)</li>' +
-      '</ul>' +
-      '<h3 class="mt-4">Próximas ações</h3><ul>' +
-      '<li>Publicar o ep2 (A Psicologia Financeira) assim que a verificação de identidade for aprovada.</li>' +
-      '<li>Re-render a 30 fps os episódios gravados a 5 fps (eps 2, 3, 4, 8, 9, 10, 17, 18, 19), ep2 primeiro.</li>' +
-      '<li>Destravar o ep26 (A Startup Enxuta) — áudio travado no TTS.</li>' +
-      '</ul>' +
-      '<p class="source-line">Fonte: ' + esc(meta ? meta.fonte : 'GOAL.md goal_76295ad1b49f') + ' · 06/12/2026.</p>';
+    var m = c.metricas || {};
+    var ins = m.inscritos, hrs = m.horas_exibicao;
+    var linhaIns = ins == null ? 'não disponível (o YouTube não mostra na página pública)' : U.fmtInt(ins) + ' de 1.000 · faltam ' + U.fmtInt(Math.max(0, 1000 - ins)) + ' (' + pctFino(ins / 10) + ')';
+    var linhaHrs = hrs == null ? 'não disponível (só aparece no YouTube Studio)' : U.fmtHoras(hrs) + ' de 4.000 h · faltam ' + U.fmtHoras(Math.max(0, 4000 - hrs)) + ' (' + pctFino(hrs / 40) + ')';
+    var html = '<div class="kv-list">' + kvRow('Inscritos', linhaIns) + kvRow('Horas de exibição (12 meses)', linhaHrs) + '</div>';
+    if (ins != null) {
+      html += '<div class="progress mt-3"><div class="progress-bar" style="width:' + Math.min(100, Math.max(ins / 10, 0.5)).toFixed(2) + '%"></div></div>' +
+        '<p class="caption">Inscritos: ' + pctFino(ins / 10) + ' da meta de 1.000</p>';
+    }
+    if (hrs != null) {
+      html += '<div class="progress mt-2"><div class="progress-bar" style="width:' + Math.min(100, Math.max(hrs / 40, 0.5)).toFixed(2) + '%"></div></div>' +
+        '<p class="caption">Horas: ' + pctFino(hrs / 40) + ' da meta de 4.000 h</p>';
+    }
+    html += '<p class="caption mt-3">Regra do YouTube para monetizar: 1.000 inscritos e 4.000 horas de exibição em 12 meses (ou 10 milhões de views em Shorts em 90 dias).</p>';
+    return html + '<p class="source-line">Fonte: ' + esc(m.fonte || '—') + (m.data ? ' · ' + esc(U.fmtDate(m.data)) : '') + '</p>';
+  }
+
+  function progressoMeta(m) {
+    var a = m.atual || {};
+    if (m.alvo_inscritos != null && a.inscritos != null) return [U.fmtInt(a.inscritos) + ' inscritos', a.inscritos / m.alvo_inscritos * 100];
+    if (m.alvo_views != null && a.views != null) return [U.fmtInt(a.views) + ' views', a.views / m.alvo_views * 100];
+    if (m.alvo_seguidores != null && a.seguidores != null) return [U.fmtInt(a.seguidores) + ' seguidores', a.seguidores / m.alvo_seguidores * 100];
+    if (m.alvo_vendas_brl != null && a.vendas_brl != null) return [U.fmtBRL(a.vendas_brl), a.vendas_brl / m.alvo_vendas_brl * 100];
+    if (a.inscritos != null) return [U.fmtInt(a.inscritos) + ' inscritos', a.inscritos / 10];
+    return ['não disponível', null];
   }
 
   function secaoMetas(c) {
-    if (c.slug !== 'dobra') {
-      return emptyState('Nenhuma meta registrada para este canal',
-        'As 7 metas do painel são do Dobra da Página e da operação (Shopee, Instagram, Caxy). ' +
-        'Este canal ainda não tem meta própria registrada.');
+    var metas = ((ROOT.Abacaxi.data.metas && ROOT.Abacaxi.data.metas.metas) || []).filter(function (m) {
+      return m.canal_id === c.id || String(m.id).indexOf(c.id) !== -1;
+    });
+    if (!metas.length) {
+      return emptyState('Nenhuma meta registrada para este canal', 'Crie uma meta em Objetivos (ou peça ao Caxy) para acompanhar o progresso deste canal aqui.');
     }
-    var metas = (ROOT.Abacaxi.data.metas && ROOT.Abacaxi.data.metas.metas) || [];
     var html = '<div class="table-wrap table-cards"><table><thead><tr>' +
       '<th scope="col">Meta</th><th scope="col">Atual</th><th scope="col">Alvo</th>' +
       '<th scope="col">Progresso</th><th scope="col">Prazo</th></tr></thead><tbody>';
     metas.forEach(function (m) {
-      var atual = '—';
-      var pct = 0;
-      if (m.id === 'monetizacao-dobra') { atual = U.fmtInt(m.atual.inscritos) + ' inscritos · ' + U.fmtHoras(m.atual.horas); pct = m.atual.inscritos / 1000 * 100; }
-      else if (m.id === 'dobra-1m-views-100-reels') { atual = U.fmtInt(m.atual.views) + ' views · ' + U.fmtInt(m.atual.reels) + ' Reels'; pct = m.atual.views / m.alvo_views * 100; }
-      else if (m.alvo_inscritos != null) { atual = U.fmtInt(m.atual.inscritos) + ' inscritos'; pct = m.atual.inscritos / m.alvo_inscritos * 100; }
-      else if (m.alvo_seguidores != null) { atual = U.fmtInt(m.atual.seguidores) + ' seguidores'; pct = m.atual.seguidores / m.alvo_seguidores * 100; }
-      else if (m.alvo_vendas_brl != null) { atual = U.fmtBRL(m.atual.vendas_brl); pct = m.atual.vendas_brl / m.alvo_vendas_brl * 100; }
+      var p = progressoMeta(m);
       html += '<tr><td class="id-cell" data-label="Meta">' + esc(m.titulo) + '</td>' +
-        '<td data-label="Atual">' + atual + '</td>' +
-        '<td data-label="Alvo">' + esc(m.alvo) + '</td>' +
-        '<td data-label="Progresso"><span class="num">' + pctFino(pct) + '</span></td>' +
+        '<td data-label="Atual">' + esc(p[0]) + '</td>' +
+        '<td data-label="Alvo">' + esc(m.alvo || '—') + '</td>' +
+        '<td data-label="Progresso"><span class="num">' + (p[1] == null ? '—' : pctFino(p[1])) + '</span></td>' +
         '<td data-label="Prazo">' + (m.prazo ? U.fmtDate(m.prazo) : '—') + '</td></tr>';
     });
-    return html + '</tbody></table></div>' +
-      '<p class="source-line">Fonte: data/metas.json · 06/12/2026.</p>';
+    return html + '</tbody></table></div><p class="caption mt-2">Os números de “Atual” são os registrados na meta; podem estar atrás das métricas mais recentes.</p>';
+  }
+
+  function fmtDur(s) {
+    if (s == null) return '—';
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.round(s % 60);
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
   }
 
   function secaoVideosPublicados(c) {
-    if (c.slug !== 'dobra') {
-      return emptyState('Nenhum vídeo publicado neste canal ainda',
-        'Este canal ainda não foi criado. Os vídeos publicados aparecem aqui quando existirem.');
+    var pubs = videosPublicados(c);
+    var linhas = pubs.map(function (e) {
+      return { titulo: (e.numero != null && e.formato !== 'short' ? 'Ep' + e.numero + ' — ' : '') + e.titulo, tipo: e.formato === 'short' ? 'Short' : 'Vídeo', data: e.data_publicacao, dur: e.duracao_segundos, views: viewsDe(e), url: e.url_publica };
+    });
+    if (c.trailer && c.trailer.url) {
+      linhas.push({ titulo: 'Trailer do canal' + (c.trailer.versao ? ' (' + c.trailer.versao + ')' : ''), tipo: 'Trailer', data: c.trailer.data_publicacao, durTxt: c.trailer.duracao, views: c.trailer.views != null ? c.trailer.views : null, url: c.trailer.url });
     }
-    var m = c.metricas;
-    var trailerUrl = (c.trailer && c.trailer.url) || 'https://youtu.be/rxuQVIkBHmw';
-    var trailerDur = (c.trailer && c.trailer.duracao) || '—';
-    var trailerViews = m.views_por_video.trailer == null ? 'não disponível' : U.fmtInt(m.views_por_video.trailer);
+    if (!linhas.length) {
+      return emptyState('Nenhum vídeo publicado ainda',
+        c.status === 'canal_criado' ? 'O canal já existe no YouTube, mas ainda não tem vídeos públicos.' : 'Os vídeos aparecem aqui quando forem publicados.');
+    }
+    var total = 0, temTodas = true;
+    linhas.forEach(function (l) { if (l.views == null) temTodas = false; else total += l.views; });
     var html = '<div class="table-wrap table-cards"><table><thead><tr>' +
-      '<th scope="col">Vídeo</th><th scope="col">Plataforma</th><th scope="col">Data</th>' +
-      '<th scope="col">Duração</th><th scope="col" class="num">Views</th><th scope="col">Link</th></tr></thead><tbody>' +
-      '<tr><td class="id-cell" data-label="Vídeo">Ep1 — Hábitos Atômicos (James Clear)</td>' +
-      '<td data-label="Plataforma">YouTube</td><td data-label="Data">05/12/2026</td>' +
-      '<td data-label="Duração">31:32</td><td class="num" data-label="Views">' + U.fmtInt(m.views_por_video.ep1) + '</td>' +
-      '<td data-label="Link"><a href="https://youtu.be/ZdILXgbtHx4" target="_blank" rel="noopener">youtu.be/ZdILXgbtHx4</a></td></tr>' +
-      '<tr><td class="id-cell" data-label="Vídeo">Trailer do canal (v7)</td>' +
-      '<td data-label="Plataforma">YouTube</td><td data-label="Data">05/12/2026</td>' +
-      '<td data-label="Duração">' + esc(trailerDur) + '</td><td class="num" data-label="Views">' + trailerViews + '</td>' +
-      '<td data-label="Link"><a href="' + esc(trailerUrl) + '" target="_blank" rel="noopener">' + esc(trailerUrl.replace(/^https?:\/\//, '')) + '</a></td></tr>' +
-      '<tr><td class="id-cell" data-label="Vídeo">3 Shorts motion do ep1</td>' +
-      '<td data-label="Plataforma">YouTube</td><td data-label="Data">05/12/2026</td>' +
-      '<td data-label="Duração">40–60s cada (regra do formato)</td><td class="num" data-label="Views">não medidas por vídeo</td>' +
-      '<td data-label="Link">—</td></tr>' +
-      '<tr><td class="id-cell" data-label="Vídeo">3 Reels motion do ep1</td>' +
-      '<td data-label="Plataforma">Instagram</td><td data-label="Data">05/12/2026 21:33 / 22:19 / 23:10</td>' +
-      '<td data-label="Duração">—</td><td class="num" data-label="Views">não medidas</td>' +
-      '<td data-label="Link">@dobradapaginaoficial</td></tr>' +
-      '<tr><td class="id-cell" data-label="Vídeo">1 card (Instagram)</td>' +
-      '<td data-label="Plataforma">Instagram</td><td data-label="Data">não registrada</td>' +
-      '<td data-label="Duração">—</td><td class="num" data-label="Views">não medidas</td>' +
-      '<td data-label="Link">@dobradapaginaoficial</td></tr>' +
-      '</tbody></table></div>' +
-      '<p class="chart-note caption">Total no YouTube: ' + U.fmtInt(m.views_total) + ' views — ' +
-      U.fmtInt(m.views_sem_origem_identificada) + ' sem origem identificada no workspace. ' +
-      'Não é possível atribuir essas views aos Shorts sem dado por vídeo.</p>' +
-      '<p class="source-line">Fonte: YouTube Studio + instagram-cli · 06/12/2026.</p>';
-    return html;
+      '<th scope="col">Vídeo</th><th scope="col">Tipo</th><th scope="col">Publicado</th>' +
+      '<th scope="col">Duração</th><th scope="col" class="num">Views</th><th scope="col">Link</th></tr></thead><tbody>';
+    linhas.forEach(function (l) {
+      html += '<tr><td class="id-cell" data-label="Vídeo">' + esc(l.titulo) + '</td>' +
+        '<td data-label="Tipo">' + esc(l.tipo) + '</td>' +
+        '<td data-label="Publicado">' + (l.data ? esc(U.fmtDate(l.data)) : 'não disponível') + '</td>' +
+        '<td data-label="Duração">' + esc(l.durTxt || fmtDur(l.dur)) + '</td>' +
+        '<td class="num" data-label="Views">' + (l.views == null ? 'não disponível' : U.fmtInt(l.views)) + '</td>' +
+        '<td data-label="Link">' + (l.url ? '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">Abrir ↗</a>' : '—') + '</td></tr>';
+    });
+    return html + '</tbody></table></div>' +
+      '<p class="chart-note caption">' + linhas.length + ' vídeo' + (linhas.length === 1 ? '' : 's') + ' · ' + U.fmtInt(total) + ' views somadas' + (temTodas ? '' : ' (alguns sem número disponível)') + '.</p>';
   }
 
   function secaoVideosProducao(c) {
-    var eps = episodiosDoCanal(c.slug);
-    if (c.slug === 'dobra') {
-      var prontos = eps.filter(function (e) { return e.etapa === 9; }).length;
-      var fase1 = eps.filter(function (e) { return e.etapa === 5; }).length;
-      var travado = eps.filter(function (e) { return e.travado; })[0];
-      return '<div class="kv-list">' +
-        kvRow('Prontos p/ upload', '<span class="num">' + U.fmtInt(prontos) + '</span> episódios (eps 2–25)') +
-        kvRow('Travado', travado ? '<span class="num">1</span> — ep26 (A Startup Enxuta): ' + esc(travado.travado_motivo || '') : 'nenhum') +
-        kvRow('Em fase 1', '<span class="num">' + U.fmtInt(fase1) + '</span> episódios (eps 27–30: roteiro/capa/thumb/descrição prontos; faltam áudio + vídeo)') +
-        kvRow('Publicado', '<span class="num">1</span> — ep1 (Hábitos Atômicos)') +
-        '</div>' +
-        '<p class="mt-3">Observação: eps 2, 3, 4, 8, 9, 10, 17, 18, 19 foram renderizados a 5 fps e aguardam re-render a 30 fps (ep2 primeiro).</p>' +
-        '<a class="btn btn-secondary mt-3" href="#/producao">Ver Produção</a>' +
-        '<p class="source-line">Fonte: data/episodios.json · 06/12/2026.</p>';
+    var eps = episodiosDoCanal(c.id).filter(function (e) { return e.etapa !== 11; })
+      .sort(function (a, b) { return (b.etapa - a.etapa) || ((a.numero || 0) - (b.numero || 0)); });
+    if (!eps.length) {
+      return emptyState('Nada em produção', 'Nenhum vídeo deste canal está na fila de produção. Peça ao agente de roteiro (ou ao Caxy) para começar o próximo.');
     }
-    if (c.slug === 'explicando-financas') {
-      var ep1 = eps[0];
-      return '<div class="kv-list">' +
-        kvRow('Ep1 — Como o dinheiro funciona', 'etapa 7 (Montagem do vídeo)') +
-        kvRow('Duração', '8min25s (áudio 505s)') +
-        kvRow('Vídeo v1', 'pronto (estático, 505,16s)') +
-        kvRow('Vídeo v2', 'em renderização durante a auditoria 06/12 ~12:33 — re-verificar') +
-        kvRow('Descrição do YouTube', 'pronta (descricao-youtube.txt)') +
-        kvRow('Canal', 'ainda não criado (bloqueado pela verificação de identidade)') +
-        '</div>' +
-        '<p class="source-line">Fonte: ' + esc(ep1 ? ep1.fonte : c.fonte) + ' · 06/12/2026.</p>';
-    }
-    if (c.slug === 'goat-gta6') {
-      return '<div class="kv-list">' +
-        kvRow('1º lote', '9 Shorts prontos antes de lançar (não iniciado)') +
-        kvRow('Formato', esc(c.formato || 'Shorts 30–60s, 3/dia + compilação semanal 8–12 min')) +
-        '</div>' +
-        '<p class="mt-3">' + esc(c.conceito || '') + '</p>' +
-        '<p class="source-line">Fonte: ' + esc(c.fonte || '') + ' · 06/12/2026.</p>';
-    }
-    /* infantil-cristao */
-    var ep = eps[0];
-    return '<div class="kv-list">' +
-      kvRow('Ep1 — A Arca de Noé (Gênesis 6–9)', 'SENDO REFEITO no formato final (dark, mín. 10 min)') +
-      kvRow('Versão atual', '4min21s, 6 cenas 3D + thumb 1280x720 — descartada (imagens paradas)') +
-      kvRow('Próximo episódio', 'Davi e Golias') +
-      kvRow('Canal', 'a criar — bloqueado pela verificação de identidade') +
-      '</div>' +
-      '<p class="mt-3"><strong>Formato final (Vinícius, 06/12 12:43):</strong> ' + esc(c.formato_final || '') + '</p>' +
-      '<p class="source-line">Fonte: ' + esc(ep ? ep.fonte : c.fonte) + ' · 06/12/2026.</p>';
+    var grupos = {};
+    eps.forEach(function (e) { var k = e.etapa_label || ('Etapa ' + e.etapa); (grupos[k] = grupos[k] || []).push(e); });
+    var html = '<div class="kv-list">';
+    Object.keys(grupos).forEach(function (k) {
+      var g = grupos[k];
+      html += kvRow(k, '<span class="num">' + g.length + '</span> · ' + esc(g.slice(0, 4).map(function (e) { return (e.numero != null ? 'Ep' + e.numero + ' ' : '') + e.titulo + (e.travado ? ' (travado)' : ''); }).join(', ')) + (g.length > 4 ? ' e mais ' + (g.length - 4) : ''));
+    });
+    return html + '</div><a class="btn btn-secondary mt-3" href="#/producao">Abrir Produção</a>';
   }
 
   function secaoReceita(c) {
-    if (c.slug !== 'dobra') {
-      return emptyState('Sem receita',
-        'Canal ainda não criado — nenhuma venda ou comissão registrada. Receita total do projeto até 06/12/2026: R$ 0.');
+    var eps = episodiosDoCanal(c.id);
+    var links = eps.filter(function (e) { return e.afiliado && e.afiliado.url; }).length;
+    var fin = (ROOT.Abacaxi.financeiro || []).filter(function (l) { return l.canal_id === c.id && l.tipo === 'receita'; });
+    var soma = fin.reduce(function (s, l) { return s + (Number(l.valor) || 0); }, 0);
+    if (!links && !fin.length) {
+      return emptyState('Sem receita registrada', 'Nenhuma venda, comissão ou link de afiliado registrado para este canal.');
     }
-    var snap = ultimoSnapshot();
-    var sh = snap ? snap.shopee : { vendas_brl: 0, links_ativos: 30 };
-    var metaShopee = null;
-    var metas = (ROOT.Abacaxi.data.metas && ROOT.Abacaxi.data.metas.metas) || [];
-    for (var i = 0; i < metas.length; i++) if (metas[i].id === 'shopee-100k') metaShopee = metas[i];
     return '<div class="kv-list">' +
-      kvRow('Vendas (Shopee)', U.fmtBRL(sh.vendas_brl) + ' · 0 vendas registradas') +
-      kvRow('Comissões recebidas', U.fmtBRL(0)) +
-      kvRow('Links ativos', U.fmtInt(sh.links_ativos) + ' links Shopee (1 por episódio do Dobra)') +
-      kvRow('Meta Shopee', 'R$ 100.000 em vendas até ' + (metaShopee ? U.fmtDate(metaShopee.prazo) : '—')) +
-      '</div>' +
-      '<p class="mt-3"><strong>Pendência:</strong> ' + esc(metaShopee && metaShopee.pendencia ? metaShopee.pendencia : 'Completar dados de pagamento/fiscais da Shopee — a conta bancária é de outra pessoa.') + '</p>' +
-      '<p class="source-line">Fonte: painel Shopee + data/metas.json · 06/12/2026.</p>';
+      kvRow('Receitas lançadas no Financeiro', fin.length ? U.fmtBRL(soma) + ' (' + fin.length + ' lançamento' + (fin.length === 1 ? '' : 's') + ')' : 'nenhuma') +
+      kvRow('Vídeos com link de afiliado', links ? U.fmtInt(links) : 'nenhum') +
+      kvRow('AdSense (YouTube)', c.monetizado === true ? 'ver no YouTube Studio' : 'canal ainda não monetizado') +
+      '</div><a class="btn btn-secondary mt-3" href="#/financeiro">Abrir Financeiro</a>';
   }
 
   function secaoIdentidade(c) {
@@ -484,55 +373,47 @@
   }
 
   function secaoMetricas(c) {
-    if (!c.metricas) {
-      return emptyState('Sem métricas',
-        'O canal ainda não foi criado — nenhum número de inscritos, views ou horas existe. ' +
-        'As métricas aparecem aqui quando o canal existir e houver um snapshot.');
-    }
     var m = c.metricas;
+    if (!m) {
+      return emptyState('Sem métricas', 'O canal ainda não existe no YouTube. As métricas aparecem quando ele for criado e sincronizado.');
+    }
+    var nd = '<span class="caption">não disponível</span>';
     var html = '<div class="kv-list">' +
-      kvRow('Inscritos no YouTube', '<span class="num">' + U.fmtInt(m.inscritos) + '</span>') +
-      kvRow('Views totais', '<span class="num">' + U.fmtInt(m.views_total) + '</span>') +
-      kvRow('Horas de exibição', U.fmtHoras(m.horas_exibicao)) +
-      kvRow('Views do ep1', '<span class="num">' + U.fmtInt(m.views_por_video.ep1) + '</span>') +
-      kvRow('Views do trailer (v7)', '<span class="num">' + (m.views_por_video.trailer == null ? 'não disponível' : U.fmtInt(m.views_por_video.trailer)) + '</span>') +
-      kvRow('Views sem origem identificada', '<span class="num">' + U.fmtInt(m.views_sem_origem_identificada) + '</span>') +
-      kvRow('Seguidores no Instagram', '<span class="num">' + U.fmtInt(m.instagram_seguidores) + '</span> (@dobradapaginaoficial)') +
-      kvRow('Posts no Instagram', '<span class="num">' + U.fmtInt(m.instagram_posts) + '</span> (3 Reels + 1 card)') +
+      kvRow('Inscritos no YouTube', m.inscritos == null ? nd + (m.nota_inscritos ? ' — ' + esc(m.nota_inscritos) : '') : '<span class="num">' + U.fmtInt(m.inscritos) + '</span>') +
+      kvRow('Views (vídeos públicos)', m.views_total == null ? nd : '<span class="num">' + U.fmtInt(m.views_total) + '</span>') +
+      kvRow('Vídeos públicos', m.videos_publicos == null ? nd : '<span class="num">' + U.fmtInt(m.videos_publicos) + '</span>') +
+      kvRow('Horas de exibição', m.horas_exibicao == null ? nd + ' (só no YouTube Studio)' : U.fmtHoras(m.horas_exibicao)) +
+      (c.instagram ? kvRow('Instagram', esc(c.instagram) + (m.instagram_seguidores != null ? ' · <span class="num">' + U.fmtInt(m.instagram_seguidores) + '</span> seguidores (checagem anterior)' : '')) : '') +
       '</div>' +
-      '<p class="source-line">Fonte: ' + esc(m.fonte) + ' · ' + esc(U.fmtDate(m.atualizado_em)) + '</p>';
+      (m.nota_views ? '<p class="caption mt-2">' + esc(m.nota_views) + '</p>' : '') +
+      '<p class="source-line">Fonte: ' + esc(m.fonte || '—') + ' · ' + esc(U.fmtDate(m.data || m.atualizado_em)) + '</p>';
     return html;
   }
 
+  /* Snapshots só têm série do canal principal (campo youtube). Outros canais: histórico começa nas próximas sincronizações. */
   function secaoCrescimento(c) {
-    if (!c.metricas) {
-      return emptyState('Sem histórico de crescimento',
-        'Só existe 1 snapshot real (06/12/2026) e ele é do Dobra da Página. ' +
-        'O histórico deste canal começa quando o canal existir e houver medições.');
+    var snaps = ((ROOT.Abacaxi.data.metricas && ROOT.Abacaxi.data.metricas.snapshots) || []).filter(function (s) {
+      var dono = s.canal_id || 'dobra';
+      return dono === c.id && s.youtube && s.youtube.inscritos != null;
+    });
+    if (!snaps.length) {
+      return emptyState('Sem histórico ainda', 'O histórico deste canal começa a ser desenhado a partir das próximas sincronizações com o YouTube.');
     }
-    var snaps = (ROOT.Abacaxi.data.metricas && ROOT.Abacaxi.data.metricas.snapshots) || [];
-    if (ROOT.AbacaxiCharts) {
-      var pontos = snaps.map(function (s) {
-        return { data: s.data, valor: s.youtube.inscritos, fonte: s.fonte };
-      });
-      var chart = ROOT.AbacaxiCharts.serieTemporal({
-        pontos: pontos, meta: 1000, metaLabel: 'Meta: 1.000 inscritos',
-        cor: '#A3E635', formato: U.fmtInt,
-        ariaLabel: 'Inscritos no YouTube: 7 em 06/12/2026; meta 1.000'
-      });
-      return chart +
-        '<p class="chart-note caption">Só há 1 medição; o histórico cresce a cada snapshot diário. ' +
-        'A linha tracejada é a meta (referência, não dado).</p>' +
-        '<p class="source-line">Fonte: ' + esc(snaps[0] ? snaps[0].fonte : '') + ' · 06/12/2026.</p>';
-    }
-    return '<p>7 inscritos em 06/12/2026 (meta: 1.000). Gráfico indisponível — charts.js não carregado.</p>';
+    var pontos = snaps.map(function (s) { return { data: s.data, valor: s.youtube.inscritos, fonte: s.fonte }; });
+    var ult = snaps[snaps.length - 1];
+    if (!ROOT.AbacaxiCharts) return '<p>' + U.fmtInt(ult.youtube.inscritos) + ' inscritos em ' + U.fmtDate(ult.data) + '.</p>';
+    return ROOT.AbacaxiCharts.serieTemporal({
+      pontos: pontos, meta: 1000, metaLabel: 'Meta: 1.000 inscritos', cor: '#A3E635', formato: U.fmtInt,
+      ariaLabel: 'Inscritos no YouTube: ' + U.fmtInt(ult.youtube.inscritos) + ' em ' + U.fmtDate(ult.data) + '; meta 1.000'
+    }) + '<p class="chart-note caption">' + snaps.length + (snaps.length === 1 ? ' medição' : ' medições') + '. A linha tracejada é a meta (referência, não dado).</p>' +
+      '<p class="source-line">Fonte: ' + esc(ult.fonte || '') + ' · ' + esc(U.fmtDate(ult.data)) + '</p>';
   }
 
   /* ------------------------------------------------------------------ detalhe */
   /* Bloco do topo: onde o canal está, o que trava, o próximo passo e a produção dele. */
   var FASES_C = ['Plano', 'Em criação', 'No ar', 'Monetizado'];
   function situacaoAgora(c) {
-    var f = c.monetizado === true ? 3 : c.status === 'no_ar' ? 2 : (c.status === 'em_criacao' || c.status === 'ep1_pronto') ? 1 : 0;
+    var f = c.monetizado === true ? 3 : c.status === 'no_ar' ? 2 : (c.status === 'em_criacao' || c.status === 'ep1_pronto' || c.status === 'canal_criado') ? 1 : 0;
     var eps = episodiosDoCanal(c.id);
     var cont = { producao: 0, revisao: 0, prontos: 0, publicados: 0 };
     eps.forEach(function (e) { if (e.etapa === 11) cont.publicados++; else if (e.etapa >= 9) cont.prontos++; else if (e.etapa === 8) cont.revisao++; else cont.producao++; });
@@ -571,13 +452,13 @@
     var html = '<p><a href="#/canais">← Canais</a></p>' + '<div class="canal-hero">' + bannerHtml(c, nome) + '</div>' + '<div class="page-head">' +
       '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' + avatarHtml(nome, 72, c) +
       '<div><h1 class="page-title">' + esc(nome) + '</h1>' +
-      '<p>' + esc(c.handle || 'sem handle — canal não criado') + ' · ' + esc(c.plataforma) +
+      '<p>' + esc(c.handle || 'sem handle — canal não criado') + ' · ' + esc(c.plataforma || 'YouTube') +
       (c.url ? ' · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.url) + '</a>' : '') + '</p></div></div>' +
       '<p class="mt-3">' + esc(c.descricao_curta || '') + '</p>' +
       '<div class="mt-3">' + statusBadge(c) + ' ' + monetizacaoBadge(c) + ' ' + situacaoBadge(c) + ' <button type="button" class="btn btn-ghost btn-sm" data-imagens="' + esc(c.id) + '">Logo e banner</button></div></div><dialog class="dlg" id="canal-dlg"></dialog>';
 
-    if (c.slug === 'infantil-cristao') {
-      html += '<div class="notice notice-info">Canal dark de histórias da Bíblia para dormir, sem o Vinícius aparecer, vídeos de no mínimo 10 minutos.</div>';
+    if (c.formato_final) {
+      html += '<div class="notice notice-info">' + esc(c.formato_final) + '</div>';
     }
     if (c.nome_status) {
       html += '<p class="caption">Nome: ' + esc(c.nome_status) + '.</p>';
@@ -620,8 +501,7 @@
     html += '<div class="section"><h2 class="section-title">Histórico de atividades</h2><div class="mt-4">' +
       secaoAtividades(c) + '</div></div>';
 
-    html += '<p class="caption">Dados atualizados em ' + U.fmtDate(c.atualizado_em) +
-      ' · data/canais.json, data/episodios.json, data/metricas.json, data/metas.json.</p>';
+    html += '<p class="caption">Dados atualizados em ' + U.fmtDate((c.metricas && c.metricas.data) || c.atualizado_em) + '.</p>';
 
     mount.innerHTML = html;
     ligarImagens(mount, function () { renderCanalDetalhe(params, mount); });

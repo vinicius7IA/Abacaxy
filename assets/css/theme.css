@@ -847,3 +847,7 @@ table.tabela-curta { min-width: 0; }
 }
 .kpi-value.kpi-texto { overflow-wrap: normal; font-size: clamp(18px, 2vw, 28px); }
 @media (max-width: 767px) { .kpi-value.kpi-texto { font-size: 17px; } .kpi-value.kpi-texto .lock { flex-shrink: 0; } }
+.vg-status.s-canal_criado { color: #7dd3fc; background: rgba(56,189,248,.1); border-color: rgba(56,189,248,.35); }
+/* Títulos longos de vídeo quebram linha em vez de estourar a tela */
+@media (max-width: 760px) { .table-cards td.id-cell { white-space: normal; overflow-wrap: anywhere; } }
+.table-cards td a { overflow-wrap: anywhere; }
