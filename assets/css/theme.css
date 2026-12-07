@@ -851,3 +851,14 @@ table.tabela-curta { min-width: 0; }
 /* Títulos longos de vídeo quebram linha em vez de estourar a tela */
 @media (max-width: 760px) { .table-cards td.id-cell { white-space: normal; overflow-wrap: anywhere; } }
 .table-cards td a { overflow-wrap: anywhere; }
+/* Vídeo para revisão (player no cartão — toca no iPhone com playsinline) */
+.tb-nota.ok { background: rgba(163,230,53,.1); color: var(--brand); }
+.tb-sec-video { padding: 0 20px; margin: 4px 0 8px; }
+.tb-player { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.tb-player.vertical { aspect-ratio: 9 / 16; max-height: 70vh; width: auto; margin: 0 auto; }
+.tb-player iframe, .tb-player video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.tb-player.vazio { aspect-ratio: auto; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 16px; }
+.tb-player.vazio b { color: #fcd34d; } .tb-player.vazio span { color: var(--text-muted, #9aa4b2); font-size: 13px; }
+.tb-vlink { display: inline-block; margin-top: 6px; font-size: 12px; }
+.tb-vform { margin-top: 8px; font-size: 13px; } .tb-vform summary { cursor: pointer; color: var(--text-muted, #9aa4b2); }
+.tb-vlinkf { display: flex; gap: 8px; margin-top: 8px; } .tb-vlinkf .input { flex: 1; min-width: 0; }

@@ -20,6 +20,11 @@ module.exports = async (req, res) => {
     }
     if (!b.video_id) return send(res, 400, { erro: 'video_id_obrigatorio' });
     if (b.acao === 'comentar') return send(res, 200, await rpc('abacaxi_video_comentar', { p_payload: { video_id: b.video_id, texto: b.texto, ator, ator_tipo: 'humano' } }));
+    if (b.acao === 'video_link') {
+      const url = String(b.url || '').trim();
+      if (url && !/^https:\/\//.test(url)) return send(res, 400, { erro: 'o link precisa começar com https://' });
+      return send(res, 200, await rpc('abacaxi_upsert_video', { p_payload: { id: b.video_id, video_revisao_url: url || null, ator } }));
+    }
     if (b.acao === 'historico') return send(res, 200, await rpc('abacaxi_video_historico', { p_video: b.video_id }));
     const para = b.acao === 'aprovar' ? 9 : b.acao === 'ajuste' ? 7 : Number(b.etapa);
     if (!para) return send(res, 400, { erro: 'acao_invalida' });

@@ -94,9 +94,11 @@
     badges += '<span class="tb-bdg' + (passos === 11 ? ' done' : '') + '" title="Processo: ' + passos + ' de 11 etapas">' + IC.check + passos + '/11</span>';
     if (ep.comentarios_n) badges += '<span class="tb-bdg" title="Comentários">' + IC.balao + ep.comentarios_n + '</span>';
     if (ep.url_publica) badges += '<span class="tb-bdg" title="Publicado">' + IC.link + '</span>';
+    else if (ep.video_revisao_url) badges += '<span class="tb-bdg" title="Vídeo para revisão enviado">▶</span>';
     var nota = '';
     if (rev && rev.status === 'ajuste' && ep.etapa < 8) nota = '<p class="tb-nota warn">↩ Ajuste: ' + esc(rev.nota) + '</p>';
     if (ep.travado) nota = '<p class="tb-nota bad">⚠ ' + esc(ep.travado_motivo || 'Travado') + '</p>';
+    if (lista.id === 'revisao') nota += ep.video_revisao_url ? '<p class="tb-nota ok">▶ Vídeo pronto para assistir — toque no cartão</p>' : '<p class="tb-nota warn">O agente ainda não enviou o vídeo</p>';
     var acoes = lista.id === 'revisao' ? '<div class="tb-acoes"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>' : '';
     return '<article class="tb-card' + (ep.travado ? ' travado' : '') + '" draggable="true" data-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(ep.titulo) + '">' +
       (ep.thumb_url ? '<div class="tb-capa' + (fmt === 'short' ? ' vert' : '') + '"><img src="' + esc(ep.thumb_url) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>' : '') +
@@ -123,6 +125,27 @@
     }).join('');
   }
 
+  /* ---------------------------------------------------------------- vídeo para revisão (player que toca no iPhone) */
+  function ytId(u) {
+    var m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{6,20})/);
+    return m ? m[1] : null;
+  }
+  function playerHTML(ep) {
+    var u = ep.video_revisao_url, vertical = ep.formato === 'short' || ep.formato === 'reel';
+    if (!u) return '<div class="tb-player vazio"><b>O agente ainda não enviou o vídeo</b><span>Quando o vídeo final for enviado (YouTube Não listado), ele aparece aqui para você assistir e aprovar.</span></div>';
+    var id = ytId(u), drive = String(u).match(/drive\.google\.com\/file\/d\/([^/?#]+)/), cls = 'tb-player' + (vertical ? ' vertical' : '');
+    if (id) return '<div class="' + cls + '"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) + '?playsinline=1&rel=0&modestbranding=1" title="Vídeo para revisão" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>';
+    if (drive) return '<div class="' + cls + '"><iframe src="https://drive.google.com/file/d/' + esc(drive[1]) + '/preview" title="Vídeo para revisão" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe></div>';
+    if (/\.(mp4|mov|m4v|webm)(\?|$)/i.test(u)) return '<div class="' + cls + '"><video src="' + esc(u) + '" controls playsinline preload="metadata"></video></div>';
+    return '<div class="tb-player vazio"><b>Vídeo enviado</b><a class="btn btn-secondary btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">Abrir vídeo ↗</a></div>';
+  }
+  function secaoVideo(ep) {
+    if (ep.etapa < 7 && !ep.video_revisao_url) return '';
+    return '<section class="tb-sec tb-sec-video"><h4>▶ Vídeo para revisão</h4>' + playerHTML(ep) +
+      (ep.video_revisao_url ? '<a class="tb-dim tb-vlink" href="' + esc(ep.video_revisao_url) + '" target="_blank" rel="noopener">Abrir no YouTube ↗</a>' : '') +
+      '<details class="tb-vform"><summary>' + (ep.video_revisao_url ? 'Trocar link do vídeo' : 'Colar o link do vídeo') + '</summary><form class="tb-vlinkf"><input class="input" type="url" inputmode="url" placeholder="https://youtu.be/…" value="' + esc(ep.video_revisao_url || '') + '" aria-label="Link do vídeo para revisão"><button class="btn btn-secondary btn-sm" type="submit">Salvar</button></form></details></section>';
+  }
+
   /* ---------------------------------------------------------------- detalhe do cartão (modal) */
   function detalheHTML(ep) {
     var m = membro(ep), lista = listaDe(ep.etapa), fmt = ep.formato || 'longo', rev = ep.revisao, cor = corDe(ep.canal_id);
@@ -138,6 +161,7 @@
       (ep.thumb_url ? '<div class="tb-m-capa"><img src="' + esc(ep.thumb_url) + '" alt=""></div>' : '<div class="tb-m-capa cor" style="--c:' + cor + '"></div>') +
       '<button class="tb-x" data-fechar type="button" aria-label="Fechar">✕</button>' +
       '<div class="tb-m-head"><h2>' + esc(ep.titulo) + '</h2><p class="tb-dim">na lista <b>' + esc(lista.nome) + '</b> · ' + esc(nomeCanal(ep.canal_id)) + '</p></div>' +
+      secaoVideo(ep) +
       '<div class="tb-m-grid"><div class="tb-m-main">' +
       '<div class="tb-m-meta"><div><h5>Membro</h5><div class="tb-mem">' + avatar(m, true) + '<span>' + esc(m.nome) + '</span></div></div>' +
       '<div><h5>Etiquetas</h5><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span><span class="tb-lbl ' + (fmt !== 'longo' ? 'f-' + fmt : 'neutro') + '">' + FORMATO[fmt] + '</span>' + (ep.travado ? '<span class="tb-lbl" style="--c:#ef4444">Travado</span>' : '') + '</div></div>' +
@@ -277,6 +301,17 @@
           m[ep.id].comentarios_n = m[ep.id].comentarios.length; ep.comentarios_n = m[ep.id].comentarios_n; gravarLocal(m); ta.value = ''; bt.disabled = false; desenhar(); carregarHist(ep);
         }
       };
+      var vf = dlg.querySelector('.tb-vlinkf');
+      if (vf) vf.onsubmit = function (ev) {
+        ev.preventDefault();
+        var inp = vf.querySelector('input'), url = inp.value.trim(), bt = vf.querySelector('button');
+        if (url && !/^https:\/\//.test(url)) { toast('O link precisa começar com https://', true); return; }
+        if (!online) { toast('Salvar o link exige o backend conectado.', true); return; }
+        bt.disabled = true;
+        A.api('/api/acao', { acao: 'video_link', video_id: ep.id, url: url }).then(function () {
+          ep.video_revisao_url = url || null; desenhar(); abrirCartao(ep); toast(url ? 'Vídeo salvo no cartão.' : 'Link removido.');
+        }).catch(function (e) { bt.disabled = false; toast(e.message, true); });
+      };
       carregarHist(ep);
     }
 
@@ -308,7 +343,8 @@
       dlg2.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">Automação</span><h3>Regras deste quadro</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
         '<p class="tb-dim">Estas regras rodam no banco de dados: nem um agente, nem o painel conseguem pular.</p><ul class="tb-regras">' +
         regra('Quando um vídeo entra em Pauta', 'os agentes levam o cartão por Roteiro → Capa → Thumbnail → Descrição → Áudio → Montagem') +
-        regra('Quando a montagem termina', 'o agente move o cartão para <b>Revisão humana</b> e para') +
+        regra('Quando a montagem termina', 'o agente sobe o vídeo no YouTube como <b>Não listado</b>, cola o link no cartão e só então move para <b>Revisão humana</b>') +
+        regra('Se um vídeo for para revisão sem o link', 'o banco recusa: você sempre recebe algo para assistir') +
         regra('Quando você aprova', 'o cartão vai para <b>Aprovados</b> e o agente de publicação agenda e publica') +
         regra('Quando você pede ajuste', 'o cartão volta para <b>Montagem</b> com a sua nota (nota obrigatória)') +
         regra('Se um agente tentar aprovar', 'o banco recusa: aprovação é só humana') +
