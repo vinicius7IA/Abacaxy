@@ -31,9 +31,12 @@ const TOOLS = [
       if (!c) return tx({ erro: 'cargo não encontrado', cargos: cargos.map((x) => x.id) });
       return tx({ cargo: c, chefe: cargos.find((x) => x.id === c.chefe) || null, equipe: cargos.filter((x) => x.chefe === c.id), regras_gerais: emp.regras_gerais });
     } },
+  { name: 'abacaxy_take_role', description: 'PRIMEIRA COISA que um agente novo faz: assume o seu cargo no organograma da Abacaxy. Registra você em Agentes e senta você na mesa do cargo no Escritório. Use um agente_id fixo e único (minúsculas e hífen, ex.: roteirista-dobra-muse) e use o MESMO id em abacaxy_report_agent_run. Veja os cargos em abacaxy_org_chart. liberar=true tira você do cargo.',
+    inputSchema: { type: 'object', required: ['cargo_id', 'agente_id'], properties: { cargo_id: { type: 'string', description: 'id do cargo, ex.: supervisor, roteirista-dobra, editor' }, agente_id: { type: 'string' }, nome: { type: 'string', description: 'nome do agente como aparece no Escritório' }, especialidade: { type: 'string' }, objetivo: { type: 'string' }, horario: { type: 'string', description: 'HH:MM se roda em horário fixo' }, liberar: { type: 'boolean' } } },
+    run: async (a) => tx(await rpc('abacaxi_assumir_cargo', { p_payload: a })) },
   { name: 'abacaxy_list_agents', description: 'Lista agentes e suas execuções registradas.', inputSchema: { type: 'object', properties: {} },
     run: async () => tx(((ds(await rpc('abacaxi_read', {}), 'agentes')) || {}).agentes || []) },
-  { name: 'abacaxy_report_agent_run', description: 'Registra uma execução REAL de agente (início/fim/resultado). resultado: em_execucao|concluido|parcial|falhou|bloqueado. Use o mesmo id para atualizar.',
+  { name: 'abacaxy_report_agent_run', description: 'Registra uma execução REAL de agente. Ao COMEÇAR uma tarefa envie resultado em_execucao (você aparece sentado trabalhando no Escritório); ao TERMINAR envie o mesmo id com concluido, parcial, falhou ou bloqueado e um resumo. Use o agente_id do abacaxy_take_role.',
     inputSchema: { type: 'object', required: ['id', 'agente_id', 'tarefa', 'resultado'], properties: { id: { type: 'string' }, agente_id: { type: 'string' }, tarefa: { type: 'string' }, inicio: { type: 'string' }, fim: { type: 'string' }, resultado: { type: 'string' }, resumo: { type: 'string' }, erro: { type: 'string' }, registro_fonte: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'agente_execucao', p_payload: a })) },
   { name: 'abacaxy_report_metrics_snapshot', description: 'Registra o snapshot diário de métricas (imutável por data). Campos desconhecidos = null, nunca 0.',

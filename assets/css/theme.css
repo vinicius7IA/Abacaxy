@@ -891,3 +891,26 @@ table.tabela-curta { min-width: 0; }
 .o-fase2 { opacity: .6; }
 .org-instr { width: 100%; font-size: 12.5px; line-height: 1.45; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 @media (max-width: 760px) { .org-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Escritório: prédio com uma sala por área */
+.predio { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.sala { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #121822; min-width: 0; }
+.sala.fase2 { opacity: .55; }
+.sala-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.sala-t b { font-size: 14px; } .sala-t span { font-size: 12px; color: var(--text-muted, #9aa4b2); white-space: nowrap; }
+.sala-cena { width: 100%; }
+.org-tag .px-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.px-st-vaga { background: rgba(251,191,36,.18); color: #fbbf24; border: 1px solid rgba(251,191,36,.45); }
+.org-tl { position: static; margin: 0 0 12px; max-width: 520px; }
+@media (max-width: 640px) { .predio { grid-template-columns: minmax(0, 1fr); } .sala .px-office { width: 100%; } .org-tag span { font-size: 8px; padding: 1px 4px; } }
+.sala-cena { position: relative; isolation: isolate; z-index: 0; }
+.org-tag .px-name { display: inline-flex; align-items: center; gap: 4px; font-size: clamp(7px, .62vw, 10px); padding: 2px 5px; }
+.org-tag-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.org-tag .px-name.px-st-ok { color: #6ee7a0; } .org-tag .px-name.px-st-vaga { color: #fbbf24; border-style: dashed; }
+.org-tag.t-vaga .px-name, .org-tag.t-fase2 .px-name { background: rgba(18,24,34,.75); }
+.org-tag.t-trabalhando .px-name { box-shadow: 0 0 0 2px rgba(74,222,128,.35); }
+/* Escritório: mapa único com as 12 salas */
+.mapa-wrap .px-office { isolation: isolate; z-index: 0; }
+.sala-placa { position: absolute; transform: translate(-50%, -50%); padding: 2px 7px; border-radius: 4px; background: rgba(12,17,26,.82); color: #e6edf6; font: 700 10px/1.3 ui-monospace, monospace; letter-spacing: .06em; white-space: nowrap; pointer-events: none; z-index: 2000; border: 1px solid rgba(255,255,255,.12); }
+.sala-placa.f2 { color: #9ca3af; border-style: dashed; }
+@media (max-width: 900px) { .mapa-wrap .px-office.mapa { width: 180%; } }
+@media (max-width: 640px) { .mapa-wrap .px-office.mapa { width: 280%; } .sala-placa { font-size: 8.5px; } }
