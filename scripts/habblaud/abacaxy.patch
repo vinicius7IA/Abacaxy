@@ -30,6 +30,68 @@ index fe6dc8f..e77a93c 100644
    // O que esta página pode fazer (porta local ou remota com login) chega antes do primeiro snapshot (ou desiste em
    // poucos segundos e fica a regra de antes).
    if (store.mock) store.connect();
+diff --git a/client/src/art/surfaces/floor.ts b/client/src/art/surfaces/floor.ts
+index 1482800..351a2b6 100644
+--- a/client/src/art/surfaces/floor.ts
++++ b/client/src/art/surfaces/floor.ts
+@@ -241,9 +241,10 @@ function paintConcrete(b: PixelBuf, x0: number, y0: number, seed: number): void
+   }
+ }
+ 
+-const MARBLE: readonly RGBA[] = Array.from({ length: LEVELS }, (_, i) => rgba(mix('#ebe8e3', '#f5f3f0', i / (LEVELS - 1))));
+-const MARBLE_VEIN = [rgba('#e2e3e6'), rgba('#cfd2d7')] as const;
+-const MARBLE_SEAM = rgba('#d6d3ce');
++const MARBLE: readonly RGBA[] = Array.from({ length: LEVELS }, (_, i) => rgba(mix('#eef0f2', '#fbfcfd', i / (LEVELS - 1))));
++const MARBLE_VEIN = [rgba('#f0f2f5'), rgba('#e3e6ea')] as const;
++const MARBLE_SHINE = rgba('#ffffff');
++const MARBLE_SEAM = rgba('#dde1e6');
+ 
+ /** Mármore branco em placas de 2x2 tiles com veios cinza contínuos dentro da placa. */
+ function paintMarble(b: PixelBuf, x0: number, y0: number, seed: number): void {
+@@ -260,6 +261,12 @@ function paintMarble(b: PixelBuf, x0: number, y0: number, seed: number): void {
+       // Só parte das placas tem veios (uma ou duas linhas suaves e contínuas).
+       const veined = (slab >>> 12) % 5 < 2;
+       const v = veined ? Math.sin(wx * 0.08 + wy * (0.14 + ax * 0.1) + noise(wx, wy, 14, seed + 12) * 2.4 + ax * 6.28) : 0;
++      // Porcelanato polido: reflexo diagonal suave em cada placa.
++      const d = ((wx & 31) + (wy & 31)) % 64;
++      if (d === 20 || d === 21 || d === 26) {
++        b.put(px, py, MARBLE_SHINE);
++        continue;
++      }
+       if (v > 0.997) b.put(px, py, MARBLE_VEIN[1]);
+       else if (v > 0.986) b.put(px, py, MARBLE_VEIN[0]);
+       else b.put(px, py, MARBLE[Math.min(LEVELS - 1, Math.floor(noise(wx, wy, 20, seed + 11) * LEVELS))]);
+diff --git a/client/src/art/theme.ts b/client/src/art/theme.ts
+index 81ccaa0..9d661d4 100644
+--- a/client/src/art/theme.ts
++++ b/client/src/art/theme.ts
+@@ -3,16 +3,16 @@
+ import type { RoomTheme } from './api';
+ 
+ const THEMES: readonly RoomTheme[] = [
+-  { carpet: '#c9d1dc', carpet2: '#bdc6d3', wall: { base: '#eef1f4', trim: '#9fb0c4', pattern: 'plain' }, accent: '#3f7fd8', deskVariant: 'white', chairVariant: 'blue' },
+-  { carpet: '#dbcfba', carpet2: '#d0c2ab', wall: { base: '#f6f0e5', trim: '#b99f7a', pattern: 'stripes' }, accent: '#ec8a3c', deskVariant: 'wood', chairVariant: 'black' },
+-  { carpet: '#c4cfbb', carpet2: '#b8c5af', wall: { base: '#f1f3ea', trim: '#93a487', pattern: 'wood_panel' }, accent: '#4cae6a', deskVariant: 'wood', chairVariant: 'green' },
+-  { carpet: '#cdc8de', carpet2: '#c2bbd5', wall: { base: '#f3f1f8', trim: '#a59cc4', pattern: 'plain' }, accent: '#8d66cf', deskVariant: 'white', chairVariant: 'gray' },
+-  { carpet: '#e4cdbe', carpet2: '#dbc1b0', wall: { base: '#f8f1eb', trim: '#c99a83', pattern: 'plain' }, accent: '#e2604f', deskVariant: 'wood', chairVariant: 'red' },
+-  { carpet: '#bfd9d2', carpet2: '#b2cfc7', wall: { base: '#eef6f4', trim: '#7fb3a6', pattern: 'stripes' }, accent: '#36b0b0', deskVariant: 'white', chairVariant: 'green' },
+-  { carpet: '#aab1bd', carpet2: '#9fa7b4', wall: { base: '#e8eaee', trim: '#6d7583', pattern: 'brick' }, accent: '#f2c14e', deskVariant: 'dark', chairVariant: 'black' },
+-  { carpet: '#e0cad2', carpet2: '#d6bdc6', wall: { base: '#f9f2f4', trim: '#c08ea0', pattern: 'stripes' }, accent: '#e47aa8', deskVariant: 'white', chairVariant: 'black' },
+-  { carpet: '#c0d2e7', carpet2: '#b3c7e0', wall: { base: '#eef4fa', trim: '#8aa6c8', pattern: 'wood_panel' }, accent: '#5b8fe0', deskVariant: 'wood', chairVariant: 'blue' },
+-  { carpet: '#d1c5b8', carpet2: '#c5b8aa', wall: { base: '#f4efe8', trim: '#8a6a52', pattern: 'wood_panel' }, accent: '#c9713f', deskVariant: 'dark', chairVariant: 'gray' },
++  { carpet: '#c9d1dc', carpet2: '#bdc6d3', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#3f7fd8', deskVariant: 'white', chairVariant: 'black' },
++  { carpet: '#dbcfba', carpet2: '#d0c2ab', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#ec8a3c', deskVariant: 'white', chairVariant: 'gray' },
++  { carpet: '#c4cfbb', carpet2: '#b8c5af', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#4cae6a', deskVariant: 'white', chairVariant: 'black' },
++  { carpet: '#cdc8de', carpet2: '#c2bbd5', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#8d66cf', deskVariant: 'white', chairVariant: 'gray' },
++  { carpet: '#e4cdbe', carpet2: '#dbc1b0', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#e2604f', deskVariant: 'white', chairVariant: 'black' },
++  { carpet: '#bfd9d2', carpet2: '#b2cfc7', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#36b0b0', deskVariant: 'white', chairVariant: 'gray' },
++  { carpet: '#aab1bd', carpet2: '#9fa7b4', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#f2c14e', deskVariant: 'white', chairVariant: 'black' },
++  { carpet: '#e0cad2', carpet2: '#d6bdc6', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#e47aa8', deskVariant: 'white', chairVariant: 'gray' },
++  { carpet: '#c0d2e7', carpet2: '#b3c7e0', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#5b8fe0', deskVariant: 'white', chairVariant: 'black' },
++  { carpet: '#d1c5b8', carpet2: '#c5b8aa', wall: { base: '#f5f7f9', trim: '#2f353f', pattern: 'glass' }, accent: '#c9713f', deskVariant: 'white', chairVariant: 'gray' },
+ ];
+ 
+ export const THEME_COUNT = THEMES.length;
 diff --git a/client/src/main.ts b/client/src/main.ts
 index 8e70cae..0509d38 100644
 --- a/client/src/main.ts
@@ -313,7 +375,7 @@ index 0000000..efd982f
 +  }
 +}
 diff --git a/client/src/net/store.ts b/client/src/net/store.ts
-index 1e8d4f9..20ebd89 100644
+index 1e8d4f9..f7b105d 100644
 --- a/client/src/net/store.ts
 +++ b/client/src/net/store.ts
 @@ -8,7 +8,7 @@ import type { AppearanceParts } from '../../../shared/appearance';
@@ -334,7 +396,7 @@ index 1e8d4f9..20ebd89 100644
        this.applySnapshot(sim.snapshot());
        return undefined;
      }
-@@ -555,12 +555,12 @@ export class OfficeStore {
+@@ -555,14 +555,14 @@ export class OfficeStore {
    }
  
    /** Simulador do modo ?mock=1 (também responde os pedidos de permissão fictícios). */
@@ -347,8 +409,11 @@ index 1e8d4f9..20ebd89 100644
 -    const sim = new DemoSimulator(mockOptionsFrom(this.search));
 +    const sim = new AbacaxySource();
      this.mockSim = sim;
-     this.applySnapshot(sim.snapshot());
+-    this.applySnapshot(sim.snapshot());
++    // Abacaxy: o primeiro snapshot só vai quando os agentes chegam (todos já sentados, sem fila no elevador).
      this.mockTimer = setInterval(() => {
+       const now = Date.now();
+       const r = sim.tick(now);
 diff --git a/client/src/push/index.ts b/client/src/push/index.ts
 index 64f63c1..36fb053 100644
 --- a/client/src/push/index.ts
@@ -382,6 +447,28 @@ index fcf12bf..c1a1260 100644
          : conn === 'open'
            ? tr('Recebendo eventos do servidor em tempo real')
            : tr('Sem conexão com o servidor do Habblaud'),
+diff --git a/client/src/world/render/seasonal.ts b/client/src/world/render/seasonal.ts
+index f80bbc5..6aff245 100644
+--- a/client/src/world/render/seasonal.ts
++++ b/client/src/world/render/seasonal.ts
+@@ -38,7 +38,7 @@ export function seasonalFurniture(theme: SeasonalTheme, kind: FurnitureKind, are
+ }
+ 
+ export function seasonalRugColor(theme: SeasonalTheme, original: string): string {
+-  return theme === 'christmas' ? '#a93649' : theme === 'halloween' ? '#60416f' : original;
++  return theme === 'christmas' ? original : theme === 'halloween' ? '#60416f' : original;
+ }
+ 
+ export function seasonalWallStyle(theme: SeasonalTheme, original: WallStyle): WallStyle {
+@@ -48,7 +48,7 @@ export function seasonalWallStyle(theme: SeasonalTheme, original: WallStyle): Wa
+ 
+ /** Motivos de tapete (cacheados junto com o piso). */
+ export function decorateSeasonalRug(ctx: CanvasRenderingContext2D, theme: SeasonalTheme, rug: { x: number; y: number; w: number; h: number }): void {
+-  if (theme === 'none') return;
++  if (theme === 'none' || (theme as string) === 'christmas') return; // Abacaxy: tapete moderno, sem estampa
+   const x = Math.round(rug.x), y = Math.round(rug.y), w = Math.floor(rug.w), h = Math.floor(rug.h);
+   if (w < 25 || h < 16) return;
+   ctx.save();
 diff --git a/vite.config.ts b/vite.config.ts
 index 7b77f23..c897181 100644
 --- a/vite.config.ts
