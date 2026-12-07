@@ -210,7 +210,113 @@
   }
 
   /* ---------------------------------------------------------------- render */
+
+  /* ---------------------------------------------------------------- organograma (aba) */
+  var aba = (function () { try { return localStorage.getItem('abacaxy_escritorio_aba') || 'escritorio'; } catch (e) { return 'escritorio'; } })();
+  function abas() {
+    return '<div class="org-abas" role="tablist">' +
+      '<button type="button" role="tab" data-aba="escritorio" aria-selected="' + (aba === 'escritorio') + '">🏢 Escritório</button>' +
+      '<button type="button" role="tab" data-aba="organograma" aria-selected="' + (aba === 'organograma') + '">🧭 Organograma</button></div>';
+  }
+  function ligarAbas(params, mount) {
+    mount.querySelectorAll('[data-aba]').forEach(function (b) {
+      b.onclick = function () { aba = b.getAttribute('data-aba'); try { localStorage.setItem('abacaxy_escritorio_aba', aba); } catch (e) {} render(params, mount); };
+    });
+  }
+  function ocupacao(cg, agentesPorId) {
+    if (cg.plataforma === 'humano') return { k: 'humano', t: 'Você' };
+    var reais = (cg.agentes || []).filter(function (id) { return agentesPorId[id]; });
+    if (reais.length) return { k: 'ocupado', t: 'Ocupado', ags: reais.map(function (id) { return agentesPorId[id]; }) };
+    if (cg.fase === 'fase2') return { k: 'fase2', t: 'Fase 2' };
+    if (cg.plataforma === 'Claude Code') return { k: 'ocupado', t: 'Claude Code' };
+    return { k: 'vaga', t: cg.fase === 'leve' ? 'Vaga (leve)' : 'Vaga aberta' };
+  }
+  function instrucaoMuse(cg, emp, porId) {
+    var chefe = porId[cg.chefe], equipe = emp.cargos.filter(function (x) { return x.chefe === cg.id; });
+    var l = [];
+    l.push('Você é o ' + cg.titulo + ' da empresa Abacaxy (canais dark no YouTube, Instagram, afiliados Shopee e o app Abacaxy).');
+    l.push('Área: ' + (emp.areas[cg.area] || cg.area) + '.' + (chefe ? ' Você responde a: ' + chefe.titulo + '.' : ''));
+    if (equipe.length) l.push('Sua equipe: ' + equipe.map(function (x) { return x.titulo; }).join(', ') + '.');
+    l.push('');
+    l.push('SUA FUNÇÃO: ' + cg.funcao);
+    l.push('O QUE VOCÊ ENTREGA: ' + cg.entrega);
+    l.push('');
+    l.push('REGRAS:');
+    (cg.regras || []).concat(emp.regras_gerais || []).forEach(function (r) { l.push('- ' + r); });
+    l.push('');
+    l.push('FERRAMENTAS: use o conector MCP do Abacaxy. Comece com abacaxy_org_chart (seu cargo, chefe e equipe) e abacaxy_overview (situação geral).');
+    return l.join('\n');
+  }
+  function renderOrganograma(params, mount) {
+    var emp = A.data.empresa;
+    if (!emp || !emp.cargos) {
+      mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Escritório</h1></div></div>' + abas() + '<div class="empty-state"><h3>Organograma não disponível</h3><p>Os dados da empresa ainda não foram carregados.</p></div>';
+      ligarAbas(params, mount); return;
+    }
+    var agentesPorId = {}; ((A.data.agentes && A.data.agentes.agentes) || []).forEach(function (a) { agentesPorId[a.id] = a; });
+    var porId = {}; emp.cargos.forEach(function (c) { porId[c.id] = c; });
+    var occ = {}; emp.cargos.forEach(function (c) { occ[c.id] = ocupacao(c, agentesPorId); });
+    var n = { ocupado: 0, vaga: 0, fase2: 0 };
+    emp.cargos.forEach(function (c) { var k = occ[c.id].k; if (n[k] != null) n[k]++; });
+    var semCargo = Object.keys(agentesPorId).filter(function (id) { return !emp.cargos.some(function (c) { return (c.agentes || []).indexOf(id) >= 0; }); });
+
+    function pessoa(c, grande) {
+      var o = occ[c.id];
+      return '<button type="button" class="org-p' + (grande ? ' g' : '') + ' o-' + o.k + '" data-cargo="' + esc(c.id) + '">' +
+        '<span class="org-em" aria-hidden="true">' + c.emoji + '</span><span class="org-tx"><b>' + esc(c.titulo) + '</b>' +
+        '<small>' + esc(o.ags ? o.ags.map(function (a) { return a.nome; }).join(', ') : o.t) + '</small></span><i class="org-dot" title="' + esc(o.t) + '"></i></button>';
+    }
+    function area(chefeId) {
+      var g = porId[chefeId], eq = emp.cargos.filter(function (c) { return c.chefe === chefeId; });
+      return '<div class="org-area"><div class="org-area-t">' + esc(emp.areas[g.area] || g.area) + '</div>' + pessoa(g, true) +
+        (eq.length ? '<div class="org-eq">' + eq.map(function (c) { return pessoa(c); }).join('') + '</div>' : '') + '</div>';
+    }
+    var ceoFilhos = emp.cargos.filter(function (c) { return c.chefe === 'ceo' && c.id !== 'supervisor'; });
+    var grupo = function (gid) {
+      var lista = ceoFilhos.filter(function (c) { return c.grupo === gid; });
+      return '<section class="org-grupo"><h2 class="org-grupo-t">' + esc(emp.grupos[gid]) + '</h2><div class="org-areas">' + lista.map(function (c) { return area(c.id); }).join('') + '</div></section>';
+    };
+
+    mount.innerHTML =
+      '<div class="page-bar"><div><h1 class="page-title">Escritório</h1><p class="page-sub">A empresa Abacaxy: quem faz o quê e a quem responde. Os agentes rodam no Muse.</p></div></div>' + abas() +
+      '<div class="org-kpis"><div><b class="num">' + emp.cargos.length + '</b><span>cargos</span></div><div class="k-ok"><b class="num">' + n.ocupado + '</b><span>ocupados</span></div><div class="k-vaga"><b class="num">' + n.vaga + '</b><span>vagas abertas</span></div><div><b class="num">' + n.fase2 + '</b><span>fase 2</span></div></div>' +
+      '<div class="org-topo">' + pessoa(porId.presidente, true) + '<span class="org-seta" aria-hidden="true"></span>' + pessoa(porId.ceo, true) + '<span class="org-seta" aria-hidden="true"></span>' + pessoa(porId.supervisor, true) + '</div>' +
+      '<p class="caption org-fluxo"><b>Como um vídeo anda:</b> Pauteiro → Roteirista → Copywriter → Diretor de Arte → Locutor → Editor (sobe Não listado) → Supervisor (nota e recomendação) → <b>você aprova</b> → Publicador → Social Media.</p>' +
+      grupo('canais') + grupo('saas') + grupo('base') +
+      (semCargo.length ? '<section class="org-grupo"><h2 class="org-grupo-t">Agentes sem cargo no organograma</h2><p class="caption">' + semCargo.map(function (id) { return esc(agentesPorId[id].nome); }).join(', ') + '</p></section>' : '') +
+      '<div class="px-legend"><span><i style="background:#4ade80"></i>Ocupado: há um agente real registrado</span><span><i style="background:#fbbf24"></i>Vaga aberta: crie o agente no Muse</span><span><i style="background:#6b7280"></i>Fase 2: liga quando o Abacaxy for vender</span></div>' +
+      '<p class="source-line">Fonte: ' + esc(emp.fonte || '') + '</p><dialog class="dlg" id="org-dlg"></dialog>';
+    ligarAbas(params, mount);
+
+    var dlg = mount.querySelector('#org-dlg');
+    if (mount._orgH) mount.removeEventListener('click', mount._orgH);
+    mount._orgH = function (ev) {
+      var b = ev.target.closest('[data-cargo]'); if (!b || !document.body.contains(dlg)) return;
+      var c = porId[b.getAttribute('data-cargo')], o = occ[c.id], chefe = porId[c.chefe];
+      var equipe = emp.cargos.filter(function (x) { return x.chefe === c.id; });
+      var instr = c.plataforma === 'Muse' ? instrucaoMuse(c, emp, porId) : '';
+      dlg.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">' + esc(emp.areas[c.area] || c.area) + ' · ' + esc(o.t) + '</span><h3>' + c.emoji + ' ' + esc(c.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
+        '<dl class="dl"><dt>Função</dt><dd>' + esc(c.funcao) + '</dd><dt>Entrega</dt><dd>' + esc(c.entrega) + '</dd>' +
+        (chefe ? '<dt>Responde a</dt><dd>' + chefe.emoji + ' ' + esc(chefe.titulo) + '</dd>' : '') +
+        (equipe.length ? '<dt>Equipe</dt><dd>' + equipe.map(function (x) { return x.emoji + ' ' + esc(x.titulo); }).join('<br>') + '</dd>' : '') +
+        '<dt>Quem ocupa</dt><dd>' + (o.ags ? o.ags.map(function (a) { return esc(a.nome) + ' <span class="caption">(' + esc(a.id) + ')</span>'; }).join('<br>') : esc(c.plataforma === 'humano' ? 'Vinícius' : c.plataforma === 'Claude Code' ? 'Claude Code (desenvolvimento do app)' : 'ninguém ainda')) + '</dd>' +
+        '<dt>Fase</dt><dd>' + esc(emp.fases[c.fase] || c.fase) + '</dd></dl>' +
+        (instr ? '<h4 class="mt-3">Instruções para criar no Muse</h4><p class="caption">Copie e cole como instrução do agente no Muse. Ele lê o resto pelo conector do Abacaxy.</p><textarea class="input org-instr" rows="10" readonly>' + esc(instr) + '</textarea>' : '') +
+        '<div class="dlg-acoes"><span></span><div>' + (instr ? '<button type="button" class="btn btn-primary btn-sm" data-copiar>Copiar instruções</button> ' : '') + '<a class="btn btn-secondary btn-sm" href="#/muse">Conectar agentes</a></div></div>';
+      dlg.showModal();
+      dlg.querySelector('[data-fechar]').onclick = function () { dlg.close(); };
+      var cp = dlg.querySelector('[data-copiar]');
+      if (cp) cp.onclick = function () {
+        var ta = dlg.querySelector('.org-instr');
+        (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { cp.textContent = 'Copiado ✓'; })
+          .catch(function () { ta.select(); try { document.execCommand('copy'); cp.textContent = 'Copiado ✓'; } catch (e) { cp.textContent = 'Selecione e copie'; } });
+      };
+    };
+    mount.addEventListener('click', mount._orgH);
+  }
+
   function render(params, mount) {
+    if (aba === 'organograma') return renderOrganograma(params, mount);
     var agentes = ((A.data.agentes && A.data.agentes.agentes) || []).slice(0, POSTOS.length);
     var eps = (A.data.episodios && A.data.episodios.episodios) || [];
     var emRevisao = eps.filter(function (e) { return e.etapa === 8; }).length;
@@ -224,6 +330,7 @@
     mount.innerHTML =
       '<div class="page-bar"><div><h1 class="page-title">Escritório</h1><p class="page-sub">Cada agente na sua mesa, fazendo o que está registrado agora.</p></div>' +
       '<div class="bar-filters"><label class="switch"><input type="checkbox" id="of-sim"' + (simular ? ' checked' : '') + '> Simular todos trabalhando</label></div></div>' +
+      abas() +
       (simular ? '<div class="local-note">Simulação ligada: as posições abaixo não refletem o status real.</div>' : '') +
       '<div class="px-wrap"><div class="px-scroll"><div class="px-office">' +
       '<canvas width="' + (W * 2) + '" height="' + (H * 2) + '" role="img" aria-label="Escritório isométrico com ' + agentes.length + ' agentes"></canvas>' +
@@ -313,7 +420,8 @@
       dlg.querySelector('[data-fechar]').onclick = function () { dlg.close(); };
     });
     mount.querySelector('#of-sim').onchange = function (e) { simular = e.target.checked; render(params, mount); };
+    ligarAbas(params, mount);
   }
 
-  A.registerPage({ id: 'escritorio', rota: '/escritorio', titulo: 'Escritório', data: ['agentes', 'rotinas', 'episodios'], render: render });
+  A.registerPage({ id: 'escritorio', rota: '/escritorio', titulo: 'Escritório', data: ['agentes', 'rotinas', 'episodios', 'empresa'], render: render });
 })();

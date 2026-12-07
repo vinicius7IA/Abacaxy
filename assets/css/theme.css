@@ -862,3 +862,32 @@ table.tabela-curta { min-width: 0; }
 .tb-vlink { display: inline-block; margin-top: 6px; font-size: 12px; }
 .tb-vform { margin-top: 8px; font-size: 13px; } .tb-vform summary { cursor: pointer; color: var(--text-muted, #9aa4b2); }
 .tb-vlinkf { display: flex; gap: 8px; margin-top: 8px; } .tb-vlinkf .input { flex: 1; min-width: 0; }
+/* Escritório → Organograma */
+.org-abas { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.org-abas button { border: 0; background: transparent; color: var(--text-muted, #9aa4b2); font: inherit; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 9px; cursor: pointer; }
+.org-abas button[aria-selected="true"] { background: var(--brand); color: #0b0f14; }
+.org-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.org-kpis > div { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface-1, rgba(255,255,255,.02)); }
+.org-kpis b { display: block; font-size: 22px; } .org-kpis span { font-size: 12px; color: var(--text-muted, #9aa4b2); }
+.org-kpis .k-ok b { color: #4ade80; } .org-kpis .k-vaga b { color: #fbbf24; }
+.org-topo { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 8px 0 10px; }
+.org-topo .org-p { width: min(360px, 100%); }
+.org-seta { width: 2px; height: 16px; background: var(--border); }
+.org-fluxo { text-align: center; max-width: 760px; margin: 6px auto 18px; }
+.org-grupo { margin: 22px 0; }
+.org-grupo-t { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted, #9aa4b2); margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px dashed var(--border); }
+.org-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.org-area { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--surface-1, rgba(255,255,255,.02)); min-width: 0; }
+.org-area-t { font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 8px; }
+.org-eq { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--border); }
+.org-p { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); padding: 8px 10px; cursor: pointer; font: inherit; min-width: 0; }
+.org-p:hover { border-color: var(--brand); }
+.org-p.g { padding: 10px 12px; } .org-p.g .org-em { font-size: 22px; }
+.org-em { font-size: 18px; flex-shrink: 0; }
+.org-tx { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.org-tx b { font-size: 13.5px; line-height: 1.25; } .org-tx small { font-size: 11.5px; color: var(--text-muted, #9aa4b2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; background: #6b7280; }
+.o-ocupado .org-dot, .o-humano .org-dot { background: #4ade80; } .o-vaga .org-dot { background: #fbbf24; }
+.o-fase2 { opacity: .6; }
+.org-instr { width: 100%; font-size: 12.5px; line-height: 1.45; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+@media (max-width: 760px) { .org-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -172,7 +172,8 @@
     agentes: 'data/agentes.json',
     metas: 'data/metas.json',
     integracoes: 'data/integracoes.json',
-    'producao-extra': 'data/producao-extra.json'
+    'producao-extra': 'data/producao-extra.json',
+    empresa: 'data/empresa.json'
   };
 
   var cache = {};

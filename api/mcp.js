@@ -21,6 +21,16 @@ const TOOLS = [
     run: async () => tx(((ds(await rpc('abacaxi_read', {}), 'canais')) || {}).canais || []) },
   { name: 'abacaxy_list_videos', description: 'Lista vídeos/episódios da produção. Filtro opcional por etapa (1-11) ou canal_id.', inputSchema: { type: 'object', properties: { etapa: { type: 'integer' }, canal_id: { type: 'string' } } },
     run: async (a) => tx((((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || []).filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.canal_id || e.canal_id === a.canal_id)).map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, travado: e.travado, url_publica: e.url_publica, thumb_url: e.thumb_url || null, views: e.metricas && e.metricas.views }))) },
+  { name: 'abacaxy_org_chart', description: 'Organograma da empresa Abacaxy: cargos, função, o que cada um entrega, a quem responde, equipe e regras. Passe cargo_id (ex.: editor, supervisor, roteirista-dobra) para ver só o seu cargo, seu chefe e sua equipe. Agentes rodam no Muse.',
+    inputSchema: { type: 'object', properties: { cargo_id: { type: 'string' } } },
+    run: async (a) => {
+      const emp = ds(await rpc('abacaxi_read', {}), 'empresa') || {};
+      const cargos = emp.cargos || [];
+      if (!a.cargo_id) return tx({ regras_gerais: emp.regras_gerais, areas: emp.areas, cargos: cargos.map((c) => ({ id: c.id, titulo: c.titulo, area: c.area, chefe: c.chefe, fase: c.fase, agentes: c.agentes })) });
+      const c = cargos.find((x) => x.id === a.cargo_id);
+      if (!c) return tx({ erro: 'cargo não encontrado', cargos: cargos.map((x) => x.id) });
+      return tx({ cargo: c, chefe: cargos.find((x) => x.id === c.chefe) || null, equipe: cargos.filter((x) => x.chefe === c.id), regras_gerais: emp.regras_gerais });
+    } },
   { name: 'abacaxy_list_agents', description: 'Lista agentes e suas execuções registradas.', inputSchema: { type: 'object', properties: {} },
     run: async () => tx(((ds(await rpc('abacaxi_read', {}), 'agentes')) || {}).agentes || []) },
   { name: 'abacaxy_report_agent_run', description: 'Registra uma execução REAL de agente (início/fim/resultado). resultado: em_execucao|concluido|parcial|falhou|bloqueado. Use o mesmo id para atualizar.',
