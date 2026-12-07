@@ -148,7 +148,7 @@
     { id: 'juridico', t: 'Jurídico', areas: ['juridico'], cor: '#76664b' },
     { id: 'rh', t: 'RH de IA', areas: ['rh'], cor: '#8a55ad' }
   ];
-  var HB_VERSAO = '20261207e'; /* troque a cada build do prédio (cache do iframe) */
+  var HB_VERSAO = '20261207h'; /* troque a cada build do prédio (cache do iframe) */
   var SALA_DEF = {}; SALAS.forEach(function (s) { SALA_DEF[s.id] = s; });
   var MUNDO = { params: null, mount: null, ctx: null, pronto: false };
   var RETRATOS = {}; /* id do agente → retrato (o mesmo boneco do prédio), enviado pelo prédio */
@@ -279,19 +279,10 @@
     var m = ctx.m, ag = m.todos.filter(function (p) { return !p.presidente; });
     var cont = function (k) { return ag.filter(function (p) { return p.st.k === k; }).length; };
     var vagas = []; m.salas.forEach(function (x) { x.mesas.forEach(function (ms) { if (ms.tipo === 'vaga') vagas.push(ms); }); });
-    var nTarefas = abertas(A.tarefas || []).length;
-    return '<div class="org-kpis esc-kpis"><div class="k-ok"><b class="num">' + cont('trabalhando') + '</b><span>trabalhando agora</span></div>' +
-      '<div><b class="num">' + ag.length + '</b><span>agentes no prédio' + (cont('sem') ? ' · ' + cont('sem') + ' sem execução aberta' : '') + '</span></div>' +
-      '<div' + (cont('pendencia') ? ' class="k-alerta"' : '') + '><b class="num">' + cont('pendencia') + '</b><span>bloqueados ou com falha</span></div>' +
-      '<div class="k-vaga"><b class="num">' + vagas.length + '</b><span>mesas vagas</span></div>' +
-      '<div><b class="num">' + nTarefas + ' · ' + ctx.emRevisao + '</b><span>tarefas abertas · vídeos p/ você</span></div></div>' +
-      (vagas.length ? '<div class="esc-vagas"><span class="caption">Quem tem que entrar:</span>' + vagas.map(function (ms) { return '<button type="button" class="chip-vaga" data-sala="' + ms.sala.id + '">' + ms.cg.emoji + ' ' + esc(ms.cg.titulo) + '</button>'; }).join('') + '</div>' : '');
-  }
-  function htmlLinha() {
-    var atv = (A.atividades || []).slice(0, 6);
-    return '<div class="px-win px-chat org-tl"><div class="px-win-bar"><span>Linha do tempo</span><span aria-hidden="true">▭ ✕</span></div><div class="px-chat-body">' +
-      (atv.length ? atv.map(function (a) { return '<p><b>' + esc(a.ator || 'sistema') + ':</b> ' + esc(String(a.mensagem || '').slice(0, 140)) + '</p>'; }).join('') : '<p class="px-dim">Sem atividades registradas ainda.</p>') +
-      '</div><a class="px-chat-input" href="#/chat"><span>Falar com o Caxy…</span><span aria-hidden="true">➤</span></a></div>';
+    return '<div class="esc-status"><span><i style="background:#4ade80"></i><b>' + cont('trabalhando') + '</b> trabalhando agora</span>' +
+      '<span' + (cont('pendencia') ? ' class="alerta"' : '') + '><i style="background:#f87171"></i><b>' + cont('pendencia') + '</b> bloqueados</span>' +
+      '<span><i style="background:#9ca3af"></i><b>' + ag.length + '</b> no prédio</span>' +
+      (vagas.length ? '<span class="vagas"><i style="background:#fbbf24"></i>Mesas vagas: ' + vagas.map(function (ms) { return '<button type="button" class="chip-vaga" data-sala="' + ms.sala.id + '">' + ms.cg.emoji + ' ' + esc(ms.cg.titulo) + '</button>'; }).join('') + '</span>' : '') + '</div>';
   }
   function novoCtx(params, mount) {
     var emp = A.data.empresa;
@@ -301,6 +292,9 @@
     return { m: montar(emp, agentesPorId, canais), emp: emp, agentesPorId: agentesPorId, mount: mount, params: params, emRevisao: eps.filter(function (e) { return e.etapa === 8; }).length };
   }
   function ligarPartes(ctx) {
+    var ag = ctx.mount.querySelector('.esc-agora');
+    var redesenhar = function () { var x = ctx.mount.querySelector('.esc-agora'); if (x) { x.innerHTML = A.linha.html(); A.linha.ligar(x, ctx.mount.querySelector('#ag-dlg'), redesenhar); } };
+    if (ag && A.linha) A.linha.ligar(ag, ctx.mount.querySelector('#ag-dlg'), redesenhar);
     ctx.mount.querySelectorAll('.esc-topo [data-sala]').forEach(function (b) { b.onclick = function () { abrirSala(ctx, ctx.m.porSala[b.getAttribute('data-sala')]); }; });
   }
 
@@ -310,15 +304,15 @@
     var ctx = novoCtx(params, mount);
     MUNDO.params = params; MUNDO.mount = mount; MUNDO.ctx = ctx; MUNDO.pronto = false;
     mount.innerHTML =
-      '<div class="page-bar"><div><h1 class="page-title">Escritório</h1><p class="page-sub">Daqui você toca a empresa. Só aparece trabalhando quem registrou execução real pelo Muse.</p></div></div>' + abas() +
+      '<div class="page-bar"><div><h1 class="page-title">Escritório</h1></div></div>' + abas() +
+      '<div class="esc-agora">' + (A.linha ? A.linha.html() : '') + '</div>' +
       '<div class="esc-hb"><iframe src="/habblaud/index.html?v=' + HB_VERSAO + '" title="Escritório da Abacaxy visto de cima: salas, pessoas e o que cada uma está fazendo" allow="vibrate"></iframe>' +
       '<div class="esc-hb-load">Abrindo o escritório…</div>' +
       '<div class="esc-hb-ctl" role="group" aria-label="Câmera"><button type="button" data-cam="menos" aria-label="Afastar">−</button><button type="button" data-cam="mais" aria-label="Aproximar">+</button><button type="button" data-cam="inicio" aria-label="Voltar à vista inicial">⌂</button><button type="button" data-cam="visao" aria-label="Ver o prédio inteiro">⤢</button></div></div>' +
-      '<p class="caption esc-dica">Toque numa pessoa para abrir o perfil (conversar, dar tarefa, mover). Arraste uma pessoa até outra sala para mudar o cargo dela (no celular: segure e arraste). Toque numa sala para entrar. <span class="esc-cred">Prédio: <a href="/habblaud/LICENSE.txt" target="_blank" rel="noopener">Habblaud</a> (MIT).</span></p>' +
       '<div class="esc-topo">' + htmlTopo(ctx) + '</div>' +
-      '<div class="px-legend"><span><i style="background:#4ade80"></i>Trabalhando: execução real aberta (até 6 h)</span><span><i style="background:#93c5fd"></i>Sem execução aberta: circulando pelo prédio</span><span><i style="background:#f87171"></i>Bloqueado ou falhou: precisa de você</span><span><i style="background:#fbbf24"></i>Mesa vaga</span></div>' +
+      '<p class="caption esc-dica">Toque numa pessoa para conversar, dar tarefa ou mover. Arraste (no celular: segure e arraste) para mudar de sala. <span class="esc-cred">Prédio: <a href="/habblaud/LICENSE.txt" target="_blank" rel="noopener">Habblaud</a> (MIT).</span></p>' +
       '<div class="esc-mural">' + htmlMural() + '</div>' +
-      '<div class="esc-linha">' + htmlLinha() + '</div>' +
+      '<dialog class="dlg ag-dlg" id="ag-dlg"></dialog>' +
       '<dialog class="dlg esc-dlg" id="esc-dlg"></dialog><dialog class="dlg" id="org-dlg"></dialog>';
     ligarAbas(params, mount);
     ligarPartes(ctx);
@@ -333,7 +327,8 @@
     MUNDO.ctx = ctx; MUNDO.params = params;
     mount.querySelector('.esc-topo').innerHTML = htmlTopo(ctx);
     mount.querySelector('.esc-mural').innerHTML = htmlMural();
-    mount.querySelector('.esc-linha').innerHTML = htmlLinha();
+    var ag = mount.querySelector('.esc-agora'), agDlg = mount.querySelector('#ag-dlg');
+    if (ag && A.linha && !(agDlg && agDlg.open)) ag.innerHTML = A.linha.html();
     ligarPartes(ctx);
     enviarDados(ctx);
   }

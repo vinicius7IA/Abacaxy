@@ -340,9 +340,9 @@
     '/agentes': ['agentes'],
     '/chat': ['metricas', 'episodios', 'metas', 'afiliados', 'agentes', 'rotinas', 'canais', 'integracoes'],
     '/afiliados': ['afiliados', 'episodios', 'metricas', 'metas'],
-    '/integracoes': ['integracoes'],
+    '/integracoes': ['metricas', 'canais'],
     '/rotinas': ['rotinas', 'metas', 'agentes'],
-    '/muse': ['integracoes', 'agentes'],
+    '/muse': ['agentes'],
     '/objetivos': ['rotinas', 'metas', 'agentes', 'metricas', 'canais'],
     '/escritorio': ['agentes', 'rotinas', 'episodios'],
     '/receita': ['metricas', 'metas', 'canais', 'afiliados'],
@@ -393,7 +393,7 @@
 
   function erroHTML(nomes, err) {
     return '<div class="notice notice-danger"><strong>Não foi possível carregar ' +
-      escapeHtml(nomes.join(', ')) + '.</strong> Última atualização conhecida: 06/12/2026.' +
+      escapeHtml(nomes.join(', ')) + '.</strong>' +
       (err ? '<br><span class="caption">' + escapeHtml(err.message || String(err)) + '</span>' : '') + '</div>' +
       '<button class="btn btn-secondary" type="button" data-retry> Tentar novamente</button>';
   }
@@ -532,21 +532,31 @@
   }
 
   /* ------------------------------------------------------------------ rodapé */
+  /* Muse conectado? Última chamada real ao MCP (ou, sem ela, a última execução registrada por um agente). */
+  function museStatus() {
+    var c = (ROOT.Abacaxi && ROOT.Abacaxi.conexoes) || {}, ultima = c.ultima || null, fonte = 'mcp';
+    if (!ultima) {
+      var ags = (cache.agentes && cache.agentes.agentes) || [];
+      var ids = {}; ags.forEach(function (a) { ids[a.id] = 1; (a.execucoes || []).forEach(function (x) { var t = x.fim || x.inicio; if (t && (!ultima || t > ultima)) ultima = t; }); });
+      ((ROOT.Abacaxi && ROOT.Abacaxi.atividades) || []).forEach(function (x) { if ((ids[x.ator] || x.ator === 'agente') && x.quando && (!ultima || x.quando > ultima)) ultima = x.quando; });
+      fonte = 'execucao';
+    }
+    if (!ultima) return { estado: 'nunca', texto: 'Muse: nenhum registro ainda', ultima: null };
+    var min = Math.max(0, Math.round((Date.now() - new Date(ultima).getTime()) / 60000));
+    var quando = min < 1 ? 'agora' : min < 60 ? 'há ' + min + ' min' : min < 1440 ? 'há ' + Math.round(min / 60) + ' h' : 'há ' + Math.round(min / 1440) + ' d';
+    var estado = min <= 15 ? 'ativo' : min <= 1440 ? 'conectado' : 'parado';
+    var txt = estado === 'ativo' ? 'Muse trabalhando · ' + quando : estado === 'conectado' ? 'Muse conectado · último sinal ' + quando : 'Muse sem sinal ' + quando;
+    return { estado: estado, texto: txt, ultima: ultima, fonte: fonte, minutos: min };
+  }
   function atualizarRodape() {
     if (!DOC) return;
-    loadJSON('meta').then(function (meta) {
-      var data = fmtDate(meta.atualizado_em);
-      var el1 = DOC.getElementById('footer-updated');
-      var el2 = DOC.getElementById('sidebar-updated');
-      if (el1) el1.textContent = 'Dados atualizados em ' + data;
-      if (el2) el2.textContent = 'Última atualização dos dados: ' + data;
-      var origem = ROOT.Abacaxi && ROOT.Abacaxi.origem === 'supabase';
-      var modo = DOC.getElementById('data-mode');
-      if (modo) modo.innerHTML = '<span class="' + (origem ? 'dot-live' : 'dot-off') + '"></span>' + (origem ? 'Supabase conectado' : 'Dados estáticos');
-      var pill = DOC.getElementById('status-pill');
-      if (pill) pill.innerHTML = '<span class="' + (origem ? 'dot-live' : 'dot-off') + '"></span>' + (origem ? 'Banco Supabase · sincronizado' : 'Modo estático (JSON do repositório)') + ' · dados de ' + data;
-    }).catch(function () { /* mantém o texto estático do HTML */ });
+    var modo = DOC.getElementById('data-mode');
+    if (!modo) return;
+    if (!(ROOT.Abacaxi && ROOT.Abacaxi.origem === 'supabase')) { modo.innerHTML = '<span class="dot-off"></span>Sem conexão com o banco'; return; }
+    var st = museStatus();
+    modo.innerHTML = '<span class="' + (st.estado === 'ativo' || st.estado === 'conectado' ? 'dot-live' : 'dot-off') + '"></span>' + escapeHtml(st.texto);
   }
+  setInterval(function () { atualizarRodape(); }, 60000);
 
   /* ------------------------------------------------------------------ tooltip */
   function initTooltip() {
@@ -655,6 +665,7 @@
     }).then(function (all) {
       Object.keys(all.datasets || {}).forEach(function (n) { cache[n] = all.datasets[n].payload; });
       Abacaxi.atividades = all.atividades || []; Abacaxi.chat = all.chat || []; Abacaxi.financeiro = all.financeiro || []; Abacaxi.tarefas = all.tarefas || [];
+      Abacaxi.conexoes = all.conexoes || {}; Abacaxi.problemas = all.problemas || [];
       Abacaxi.origem = 'supabase';
     });
   }
@@ -705,6 +716,7 @@
     render();
     ROOT.addEventListener('hashchange', render);
     iniciarTempoReal();
+    sincronizarYoutube();
     /* Carrega em segundo plano os JSONs dos badges (episódios + integrações). */
     loadAll(['episodios', 'integracoes']).then(atualizarBadges).catch(function () { /* badges ficam zerados */ });
   }
@@ -724,6 +736,17 @@
     }
     render();
   }
+  /* Números do YouTube ao vivo: ao abrir o app (no máximo a cada 15 min) o servidor lê o YouTube e grava no banco. */
+  function sincronizarYoutube() {
+    if (!backend) return;
+    var ult = 0; try { ult = Number(ROOT.localStorage.getItem('abacaxy_sync_yt') || 0); } catch (e) {}
+    if (Date.now() - ult < 15 * 60 * 1000) return;
+    try { ROOT.localStorage.setItem('abacaxy_sync_yt', String(Date.now())); } catch (e) {}
+    fetch('/api/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (!j || !j.ok) return; return carregarDoBackend().then(function () { atualizarTela(); atualizarRodape(); }); })
+      .catch(function () {});
+  }
+  DOC && DOC.addEventListener('visibilitychange', function () { if (DOC && !DOC.hidden && iniciado) sincronizarYoutube(); });
   function iniciarTempoReal() {
     if (!backend) return;
     var ciclo = function () {
@@ -731,6 +754,7 @@
       var foco = DOC.activeElement, ocupado = (foco && /INPUT|TEXTAREA|SELECT/.test(foco.tagName)) || DOC.querySelector('dialog[open]') || DOC.querySelector('[data-sem-tempo-real]');
       fetch('/api/data?versao=1', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
         if (!v) return;
+        if (v.mcp && ROOT.Abacaxi) { ROOT.Abacaxi.conexoes = ROOT.Abacaxi.conexoes || {}; if (v.mcp !== ROOT.Abacaxi.conexoes.ultima) { ROOT.Abacaxi.conexoes.ultima = v.mcp; atualizarRodape(); } }
         var chave = v.versao + '|' + v.atividades;
         if (versaoAtual === null) { versaoAtual = chave; return; }
         if (chave === versaoAtual || ocupado) return;
@@ -754,6 +778,7 @@
     retryData: retryData,
     api: api,
     temBackend: function () { return !!backend; },
+    museStatus: museStatus,
     token: token,
     utils: {
       fmtInt: fmtInt, fmtBRL: fmtBRL, fmtPct: fmtPct,

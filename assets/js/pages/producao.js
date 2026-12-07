@@ -95,6 +95,9 @@
     if (ep.comentarios_n) badges += '<span class="tb-bdg" title="Comentários">' + IC.balao + ep.comentarios_n + '</span>';
     if (ep.url_publica) badges += '<span class="tb-bdg" title="Publicado">' + IC.link + '</span>';
     else if (ep.video_revisao_url) badges += '<span class="tb-bdg" title="Vídeo para revisão enviado">▶</span>';
+    else if (ep.etapa >= 9) badges += '<span class="tb-bdg semlink" title="Aprovado sem link do vídeo para revisão">sem link</span>';
+    var nProd = ep.producao ? Object.keys(ep.producao).filter(function (k) { return ep.producao[k].status === 'pronto'; }).length : 0;
+    if (nProd) badges += '<span class="tb-bdg" title="Etapas com entrega registrada">📦' + nProd + '/7</span>';
     var nota = '';
     if (rev && rev.status === 'ajuste' && ep.etapa < 8) nota = '<p class="tb-nota warn">↩ Ajuste: ' + esc(rev.nota) + '</p>';
     if (ep.travado) nota = '<p class="tb-nota bad">⚠ ' + esc(ep.travado_motivo || 'Travado') + '</p>';
@@ -168,8 +171,9 @@
       '<div><h5>Prazo</h5><span class="tb-due' + (atrasado(ep) ? ' late' : '') + '">' + (ep.data_prevista ? esc(A.utils.fmtDate(ep.data_prevista)) + (atrasado(ep) ? ' · atrasado' : '') : 'não definido') + '</span></div>' +
       (ep.duracao_segundos ? '<div><h5>Duração</h5><span>' + esc(A.utils.fmtDuration(ep.duracao_segundos)) + '</span></div>' : '') + '</div>' +
       (ep.travado ? '<div class="tb-alerta">⚠ ' + esc(ep.travado_motivo || 'Vídeo travado') + '</div>' : '') +
-      (rev ? '<div class="tb-alerta ' + (rev.status === 'aprovado' ? 'ok' : 'warn') + '">' + (rev.status === 'aprovado' ? '✓ Aprovado' : '↩ Ajuste pedido') + ' por ' + esc(rev.por) + ' · ' + esc(A.utils.fmtDateTime(rev.em)) + (rev.nota ? '<br>' + esc(rev.nota) : '') + '</div>' : (ep.etapa >= 9 && ep.etapa <= 10 ? '<div class="tb-alerta">Aprovado antes do fluxo de revisão (sem registro).</div>' : '')) +
+      (rev ? '<div class="tb-alerta ' + (rev.status === 'aprovado' ? 'ok' : 'warn') + '">' + (rev.status === 'aprovado' ? '✓ Aprovado' : '↩ Ajuste pedido') + ' por ' + esc(rev.por) + ' · ' + esc(A.utils.fmtDateTime(rev.em)) + (rev.nota ? '<br>' + esc(rev.nota) : '') + '</div>' : (ep.etapa >= 9 && ep.etapa <= 10 ? '<div class="tb-alerta warn">Aprovado antes do fluxo de revisão: sem registro de aprovação' + (ep.video_revisao_url ? '' : ' e sem link do vídeo para revisão') + '.</div>' : '')) +
       '<section class="tb-sec"><h4>' + IC.texto + 'Descrição</h4><div class="tb-desc">' + desc + (ep.autor ? '<p><b>Livro / autor:</b> ' + esc(ep.autor) + '</p>' : '') + '</div></section>' +
+      (A.linha ? '<section class="tb-sec"><h4>📦 Entregas de cada etapa</h4>' + A.linha.entregasHTML(ep) + '</section>' : '') +
       '<section class="tb-sec"><h4>' + IC.check + 'Processo <span class="tb-dim">' + pct + '%</span></h4><div class="tb-prog"><i style="width:' + pct + '%"></i></div><ul class="tb-checklist">' + check + '</ul></section>' +
       '<section class="tb-sec"><h4>' + IC.balao + 'Atividade</h4>' +
       '<form class="tb-coment"><textarea class="input" rows="2" maxlength="2000" placeholder="Escrever um comentário…" aria-label="Comentário"></textarea><button class="btn btn-primary btn-sm" type="submit">Salvar</button></form>' +
@@ -179,7 +183,7 @@
       '<label class="tb-side-f"><span>Mover para</span>' + mover + '</label>' +
       (ep.url_publica ? '<a class="btn btn-secondary btn-sm" href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">' + IC.link + 'Abrir publicado</a>' : '') +
       (ep.afiliado && ep.afiliado.url ? '<a class="btn btn-secondary btn-sm" href="' + esc(ep.afiliado.url) + '" target="_blank" rel="noopener">Link de afiliado</a>' : '') +
-      '<h5>Automação</h5><p class="tb-dim tb-auto">' + IC.robo + (ep.etapa <= 7 ? 'O agente avança este cartão sozinho até a Revisão humana.' : ep.etapa === 8 ? 'Aguardando você. Agentes não podem aprovar.' : ep.etapa <= 10 ? 'O agente de publicação agenda e publica sozinho.' : 'Concluído.') + '</p>' +
+      '<h5>Automação</h5><p class="tb-dim tb-auto">' + IC.robo + (ep.etapa <= 7 ? 'O agente avança este cartão sozinho até a Revisão humana.' : ep.etapa === 8 ? 'Aguardando aprovação: você ou o Assistente de Aprovação.' : ep.etapa <= 10 ? 'O agente de publicação agenda e publica sozinho.' : 'Concluído.') + '</p>' +
       '</aside></div></div>';
   }
 
@@ -342,12 +346,12 @@
       var regra = function (q, e) { return '<li><span class="tb-q">' + q + '</span><span class="tb-e">' + e + '</span></li>'; };
       dlg2.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">Automação</span><h3>Regras deste quadro</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
         '<p class="tb-dim">Estas regras rodam no banco de dados: nem um agente, nem o painel conseguem pular.</p><ul class="tb-regras">' +
-        regra('Quando um vídeo entra em Pauta', 'os agentes levam o cartão por Roteiro → Capa → Thumbnail → Descrição → Áudio → Montagem') +
+        regra('Quando um vídeo entra em Pauta', 'os agentes levam o cartão por Roteiro → Capa → Thumbnail → Descrição → Áudio → Montagem; cada etapa entregue (texto ou arquivo) fica registrada no cartão') +
         regra('Quando a montagem termina', 'o agente sobe o vídeo no YouTube como <b>Não listado</b>, cola o link no cartão e só então move para <b>Revisão humana</b>') +
         regra('Se um vídeo for para revisão sem o link', 'o banco recusa: você sempre recebe algo para assistir') +
         regra('Quando você aprova', 'o cartão vai para <b>Aprovados</b> e o agente de publicação agenda e publica') +
         regra('Quando você pede ajuste', 'o cartão volta para <b>Montagem</b> com a sua nota (nota obrigatória)') +
-        regra('Se um agente tentar aprovar', 'o banco recusa: aprovação é só humana') +
+        regra('Quem aprova', 'você ou o <b>Assistente de Aprovação</b> (cargo na Direção). Qualquer outro agente: o banco recusa') +
         regra('Se algo tentar publicar sem aprovação', 'o banco recusa: Agendado e Publicado só a partir de Aprovado') +
         '</ul><p class="tb-dim">Cada movimento fica no histórico do cartão, com quem fez e quando.</p>';
       dlg2.showModal();
