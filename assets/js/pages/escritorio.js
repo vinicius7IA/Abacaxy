@@ -5,7 +5,7 @@
      • Quem não está trabalhando circula pelo prédio (copa, ping-pong, lounge). Ninguém fica parado.
      • Quando uma execução nova termina, sai confete na sala de quem terminou.
      • Toque numa pessoa: perfil, execuções reais, conversa, tarefa, mover. Arraste até outra sala: muda o cargo.
-     • Toque numa sala para entrar nela. Mural de metas com progresso REAL (assets/js/metas.js).
+     • Toque numa sala para entrar nela. (O mural de metas fica em Objetivos.)
    Aba Organograma: a árvore da empresa, com instruções prontas para criar cada agente no Muse. */
 (function () {
   'use strict';
@@ -24,13 +24,25 @@
       b.onclick = function () { aba = b.getAttribute('data-aba'); render(params, mount); };
     });
   }
+  /* quadro de pessoas: meta (100), quem existe de verdade e as vagas abertas */
+  function vagasDe(cg) { return Math.max(1, +cg.vagas || 1); }
+  function quadro(emp, agentesPorId) {
+    var q = { meta: (emp.quadro && emp.quadro.meta) || null, pessoas: 0, abertas: 0, vagas: 0 };
+    emp.cargos.forEach(function (cg) {
+      if (cg.plataforma === 'humano') return;
+      var r = agentesReais(cg, agentesPorId).length; q.pessoas += r; q.vagas += vagasDe(cg);
+      if (cg.plataforma !== 'Claude Code') q.abertas += Math.max(0, vagasDe(cg) - r);
+    });
+    return q;
+  }
   function ocupacao(cg, agentesPorId) {
     if (cg.plataforma === 'humano') return { k: 'humano', t: 'Você' };
     var reais = agentesReais(cg, agentesPorId); /* agentes do painel ligados ao cargo */
-    if (reais.length) return { k: 'ocupado', t: 'Ocupado', ags: reais };
+    var falta = Math.max(0, vagasDe(cg) - reais.length);
+    if (reais.length) return { k: 'ocupado', t: falta ? reais.length + ' de ' + vagasDe(cg) + ' (' + falta + ' vaga' + (falta > 1 ? 's' : '') + ')' : 'Ocupado', ags: reais, falta: falta };
     if (cg.fase === 'fase2') return { k: 'fase2', t: 'Fase 2' };
     if (cg.plataforma === 'Claude Code') return { k: 'ocupado', t: 'Claude Code' };
-    return { k: 'vaga', t: cg.fase === 'leve' ? 'Vaga (leve)' : 'Vaga aberta' };
+    return { k: 'vaga', t: (vagasDe(cg) > 1 ? vagasDe(cg) + ' vagas abertas' : cg.fase === 'leve' ? 'Vaga (leve)' : 'Vaga aberta'), falta: vagasDe(cg) };
   }
   function instrucaoMuse(cg, emp, porId) {
     var chefe = porId[cg.chefe], equipe = emp.cargos.filter(function (x) { return x.chefe === cg.id; });
@@ -91,7 +103,7 @@
     var agentesPorId = {}; ((A.data.agentes && A.data.agentes.agentes) || []).forEach(function (a) { agentesPorId[a.id] = a; });
     var porId = {}; emp.cargos.forEach(function (c) { porId[c.id] = c; });
     var occ = {}; emp.cargos.forEach(function (c) { occ[c.id] = ocupacao(c, agentesPorId); });
-    var n = { ocupado: 0, vaga: 0, fase2: 0 };
+    var n = { ocupado: 0, vaga: 0, fase2: 0 }, q = quadro(emp, agentesPorId);
     emp.cargos.forEach(function (c) { var k = occ[c.id].k; if (n[k] != null) n[k]++; });
     var semCargo = Object.keys(agentesPorId).filter(function (id) { return !emp.cargos.some(function (c) { return (c.agentes || []).indexOf(id) >= 0; }); });
 
@@ -99,10 +111,11 @@
       var o = occ[c.id];
       return '<button type="button" class="org-p' + (grande ? ' g' : '') + ' o-' + o.k + '" data-cargo="' + esc(c.id) + '">' +
         '<span class="org-em" aria-hidden="true">' + c.emoji + '</span><span class="org-tx"><b>' + esc(c.titulo) + '</b>' +
-        '<small>' + esc(o.ags ? o.ags.map(function (a) { return nomeDe(a); }).join(', ') : o.t) + '</small></span><i class="org-dot" title="' + esc(o.t) + '"></i></button>';
+        '<small>' + esc(o.ags ? o.ags.map(function (a) { return nomeDe(a); }).join(', ') + (o.falta ? ' · +' + o.falta + ' vaga' + (o.falta > 1 ? 's' : '') : '') : o.t) + '</small></span><i class="org-dot" title="' + esc(o.t) + '"></i></button>';
     }
     function area(chefeId) {
-      var g = porId[chefeId], eq = emp.cargos.filter(function (c) { return c.chefe === chefeId; });
+      var g = porId[chefeId], eq = [], fila = [chefeId];
+      while (fila.length) { var id = fila.shift(); emp.cargos.forEach(function (c) { if (c.chefe === id) { eq.push(c); fila.push(c.id); } }); }
       return '<div class="org-area"><div class="org-area-t">' + esc(emp.areas[g.area] || g.area) + '</div>' + pessoa(g, true) +
         (eq.length ? '<div class="org-eq">' + eq.map(function (c) { return pessoa(c); }).join('') + '</div>' : '') + '</div>';
     }
@@ -114,12 +127,13 @@
 
     mount.innerHTML =
       '<div class="page-bar"><div><h1 class="page-title">Escritório</h1><p class="page-sub">A empresa Abacaxy: quem faz o quê e a quem responde. Os agentes rodam no Muse.</p></div></div>' + abas() +
-      '<div class="org-kpis"><div><b class="num">' + emp.cargos.length + '</b><span>cargos</span></div><div class="k-ok"><b class="num">' + n.ocupado + '</b><span>ocupados</span></div><div class="k-vaga"><b class="num">' + n.vaga + '</b><span>vagas abertas</span></div><div><b class="num">' + n.fase2 + '</b><span>fase 2</span></div></div>' +
+      '<div class="org-kpis"><div class="k-ok"><b class="num">' + q.pessoas + (q.meta ? '<small> / ' + q.meta + '</small>' : '') + '</b><span>colaboradores (meta ' + (q.meta || 'não definida') + ')</span></div><div class="k-vaga"><b class="num">' + q.abertas + '</b><span>vagas abertas</span></div><div><b class="num">' + emp.cargos.length + '</b><span>cargos</span></div><div><b class="num">' + n.fase2 + '</b><span>cargos fase 2</span></div></div>' +
+      (q.meta ? '<div class="quadro-barra" role="img" aria-label="' + q.pessoas + ' de ' + q.meta + ' colaboradores"><i style="width:' + Math.min(100, Math.round(q.pessoas / q.meta * 100)) + '%"></i></div><p class="caption">Contratação aos poucos: o Caxy e o RH de IA criam o agente no Muse e ele assume a vaga com <code>abacaxy_take_role</code>. Só aparece aqui quem existe de verdade.</p>' : '') +
       '<div class="org-topo">' + pessoa(porId.presidente, true) + '<span class="org-seta" aria-hidden="true"></span>' + pessoa(porId.ceo, true) + '<span class="org-seta" aria-hidden="true"></span>' + pessoa(porId.supervisor, true) + '</div>' +
       '<p class="caption org-fluxo"><b>Como um vídeo anda:</b> Pauteiro → Roteirista → Copywriter → Diretor de Arte → Locutor → Editor (sobe Não listado) → Supervisor (nota e recomendação) → <b>você aprova</b> → Publicador → Social Media.</p>' +
       grupo('canais') + grupo('saas') + grupo('base') +
       (semCargo.length ? '<section class="org-grupo"><h2 class="org-grupo-t">Agentes sem cargo no organograma</h2><p class="caption">' + semCargo.map(function (id) { return esc(agentesPorId[id].nome); }).join(', ') + '</p></section>' : '') +
-      '<div class="px-legend"><span><i style="background:#4ade80"></i>Ocupado: há um agente do painel neste cargo</span><span><i style="background:#fbbf24"></i>Vaga aberta: crie o agente no Muse</span><span><i style="background:#6b7280"></i>Fase 2: liga quando o Abacaxy for vender</span></div>' +
+      '<div class="px-legend"><span><i style="background:#4ade80"></i>Ocupado: há um agente do painel neste cargo</span><span><i style="background:#fbbf24"></i>Vaga aberta: o Caxy contrata (cria o agente no Muse)</span><span><i style="background:#6b7280"></i>Fase 2: liga quando o Abacaxy for vender</span></div>' +
       '<p class="source-line">Fonte: ' + esc(emp.fonte || '') + '</p><dialog class="dlg" id="org-dlg"></dialog>';
     ligarAbas(params, mount);
 
@@ -138,12 +152,18 @@
     { id: 'canal-infantil-cristao', canal: 'infantil-cristao', cor: '#1B2A52' },
     { id: 'canal-professor-historia', canal: 'professor-historia', cor: '#2f4f3a' },
     { id: 'instagram', t: 'Instagram', areas: ['instagram'], cor: '#b5307a' },
-    { id: 'afiliados', t: 'Afiliados', areas: ['afiliados'], cor: '#e8492a' },
+    { id: 'tiktok', t: 'TikTok', areas: ['tiktok'], cor: '#25b8c4' },
+    { id: 'afiliados', t: 'Afiliados Shopee', areas: ['afiliados'], cor: '#e8492a' },
+    { id: 'tiktok-shop', t: 'TikTok Shop', areas: ['tiktok-shop'], cor: '#e0245e' },
+    { id: 'lives', t: 'Estúdio de Lives', areas: ['lives'], cor: '#a3366f' },
+    { id: 'site', t: 'Site e Vendas Online', areas: ['site'], cor: '#3f7f5c' },
     { id: 'marketing', t: 'Marketing', areas: ['marketing'], cor: '#cf8f12' },
     { id: 'vendas', t: 'Vendas', areas: ['vendas'], cor: '#2b9256' },
     { id: 'atendimento', t: 'Atendimento', areas: ['atendimento'], cor: '#2783b8' },
     { id: 'tecnologia', t: 'Tecnologia', areas: ['tecnologia'], cor: '#3d4b7a' },
     { id: 'dados', t: 'Dados', areas: ['dados'], cor: '#14757e' },
+    { id: 'ciberseguranca', t: 'Cibersegurança', areas: ['ciberseguranca'], cor: '#334155' },
+    { id: 'operacoes', t: 'Operações', areas: ['operacoes'], cor: '#7c6a3a' },
     { id: 'financeiro', t: 'Financeiro', areas: ['financeiro'], cor: '#4a8530' },
     { id: 'juridico', t: 'Jurídico', areas: ['juridico'], cor: '#76664b' },
     { id: 'rh', t: 'RH de IA', areas: ['rh'], cor: '#8a55ad' }
@@ -206,8 +226,10 @@
         return;
       }
       var reais = agentesReais(cg, agentesPorId);
-      if (reais.length) reais.forEach(function (ag) { var ms = { cg: cg, tipo: 'agente', lider: lider, sala: x }; x.mesas.push(ms); pessoa(ag, cg, x, ms); });
-      else x.mesas.push({ cg: cg, tipo: cg.plataforma === 'Claude Code' ? 'demanda' : cg.fase === 'fase2' ? 'fase2' : 'vaga', lider: lider, sala: x });
+      reais.forEach(function (ag) { var ms = { cg: cg, tipo: 'agente', lider: lider, sala: x }; x.mesas.push(ms); pessoa(ag, cg, x, ms); });
+      var tipoVago = cg.plataforma === 'Claude Code' ? 'demanda' : cg.fase === 'fase2' ? 'fase2' : 'vaga';
+      var vazias = tipoVago === 'demanda' ? (reais.length ? 0 : 1) : Math.max(0, vagasDe(cg) - reais.length);
+      for (var vz = 0; vz < vazias; vz++) x.mesas.push({ cg: cg, tipo: tipoVago, lider: lider && !reais.length && vz === 0, sala: x });
     });
     /* agentes do painel que não estão em nenhum cargo: entram pela Direção (ou pela área do cargo_id) */
     var porCg = {}; emp.cargos.forEach(function (c) { porCg[c.id] = c; });
@@ -226,12 +248,23 @@
   /* o que vai para o prédio: só o necessário, tudo real */
   function dadosDoPredio(m) {
     var tarefas = A.tarefas || [];
+    /* cada sala do prédio tem 6 mesas: time maior ganha uma sala vizinha (ex.: "YouTube 2") */
+    var salas = [], salaDe = {};
+    m.salas.forEach(function (x) {
+      var ps = x.mesas.filter(function (ms) { return ms.p; }).map(function (ms) { return ms.p; });
+      var n = Math.max(1, Math.ceil(ps.length / POR_SALA));
+      for (var i = 0; i < n; i++) {
+        var id = i ? x.id + '~' + (i + 1) : x.id;
+        salas.push({ id: id, nome: i ? x.titulo + ' ' + (i + 1) : x.titulo });
+        ps.slice(i * POR_SALA, (i + 1) * POR_SALA).forEach(function (p) { salaDe[p.id] = id; });
+      }
+    });
     return {
-      salas: m.salas.map(function (x) { return { id: x.id, nome: x.titulo }; }),
+      salas: salas,
       agentes: m.todos.map(function (p) {
         var k = p.st.k;
         return {
-          id: p.id, nome: p.nome, cargo: p.cg.titulo, titulo: p.ag ? p.ag.nome : 'Presidente (Dono)', sala: p.sala.id,
+          id: p.id, nome: p.nome, cargo: p.cg.titulo, titulo: p.ag ? p.ag.nome : 'Presidente (Dono)', sala: salaDe[p.id] || p.sala.id,
           status: k === 'trabalhando' ? 'working' : k === 'pendencia' ? 'waiting' : 'idle',
           espera: k === 'pendencia' ? p.st.t + ': precisa do Presidente' : undefined,
           execucoes: p.ag ? (p.ag.execucoes || []).map(function (e) { return { id: e.id, inicio: e.inicio, fim: e.fim, resultado: e.resultado, tarefa: e.tarefa, resumo: e.resumo, erro: e.erro }; }) : [],
@@ -240,6 +273,8 @@
       })
     };
   }
+  var POR_SALA = 6;
+  function salaBase(id) { return id ? String(id).split('~')[0] : id; }
   function predio(ctx) { var f = ctx && ctx.mount.querySelector('.esc-hb iframe'); return f && f.contentWindow ? f.contentWindow : null; }
   function paraPredio(ctx, msg) { var w = predio(ctx); if (w) w.postMessage(msg, location.origin); }
   function enviarDados(ctx) { if (MUNDO.pronto) paraPredio(ctx, { tipo: 'abx-dados', dados: dadosDoPredio(ctx.m) }); }
@@ -251,15 +286,16 @@
     var d = ev.data || {};
     if (d.tipo === 'abx-pronto') { MUNDO.pronto = true; enviarDados(ctx); var ld = ctx.mount.querySelector('.esc-hb-load'); if (ld) ld.hidden = true; }
     else if (d.tipo === 'abx-agente') { var p = ctx.m.porId[d.id]; if (p) abrirPerfil(ctx, p, 'perfil'); }
-    else if (d.tipo === 'abx-sala') { abrirSala(ctx, ctx.m.porSala[d.id]); }
+    else if (d.tipo === 'abx-sala') { var sx = ctx.m.porSala[salaBase(d.id)]; if (sx) abrirSala(ctx, sx); }
     else if (d.tipo === 'abx-mover') {
-      var q = ctx.m.porId[d.agente], s = d.sala ? ctx.m.porSala[d.sala] : null;
+      var q = ctx.m.porId[d.agente], s = d.sala ? ctx.m.porSala[salaBase(d.sala)] : null;
       if (!q || q.presidente) return;
       if (!s) { avisar('Solte a pessoa dentro de uma sala para mudar o cargo dela.'); return; }
       if (s !== q.sala) confirmarMover(ctx, q, s);
     } else if (d.tipo === 'abx-retratos' && d.mapa) {
       Object.keys(d.mapa).forEach(function (k) { RETRATOS[k] = d.mapa[k]; });
       document.querySelectorAll('[data-av]').forEach(function (el) { var u = RETRATOS[el.getAttribute('data-av')]; if (u && !el.querySelector('img')) el.innerHTML = '<img src="' + u + '" alt="">'; });
+      var rh = ctx.mount.querySelector('.reu-hb'); if (rh) setTimeout(function () { rh.innerHTML = ''; }, 300);
     }
   });
   function avisar(t) { if (A.toast) A.toast(t); else alert(t); }
@@ -270,11 +306,6 @@
     return (A.tarefas || []).filter(function (t) { return p.ag ? (t.agente_id === p.ag.id || (!t.agente_id && t.cargo_id === p.cg.id)) : t.cargo_id === p.cg.id; });
   }
   function abertas(lst) { return lst.filter(function (t) { return t.status === 'aberta' || t.status === 'em_execucao' || t.status === 'bloqueada'; }); }
-  function htmlMural() {
-    return '<section class="mural" aria-label="Mural de metas"><div class="mural-guirlanda" aria-hidden="true"></div>' +
-      '<div class="mural-topo"><h2 class="mural-t">📌 Mural de metas</h2><span class="caption">Números reais do painel. Sem dado = não disponível.</span></div>' +
-      (A.metas ? A.metas.html() : '<p class="caption">Metas não disponíveis.</p>') + '</section>';
-  }
   function htmlTopo(ctx) {
     var m = ctx.m, ag = m.todos.filter(function (p) { return !p.presidente; });
     var cont = function (k) { return ag.filter(function (p) { return p.st.k === k; }).length; };
@@ -282,19 +313,20 @@
     return '<div class="esc-status"><span><i style="background:#4ade80"></i><b>' + cont('trabalhando') + '</b> trabalhando agora</span>' +
       '<span' + (cont('pendencia') ? ' class="alerta"' : '') + '><i style="background:#f87171"></i><b>' + cont('pendencia') + '</b> bloqueados</span>' +
       '<span><i style="background:#9ca3af"></i><b>' + ag.length + '</b> no prédio</span>' +
-      (vagas.length ? '<span class="vagas"><i style="background:#fbbf24"></i>Mesas vagas: ' + vagas.map(function (ms) { return '<button type="button" class="chip-vaga" data-sala="' + ms.sala.id + '">' + ms.cg.emoji + ' ' + esc(ms.cg.titulo) + '</button>'; }).join('') + '</span>' : '') + '</div>';
+      (ctx.q && ctx.q.meta ? '<span class="quadro"><b>' + ctx.q.pessoas + '</b> de ' + ctx.q.meta + ' colaboradores · <b>' + vagas.length + '</b> vagas abertas</span>' : vagas.length ? '<span><i style="background:#fbbf24"></i><b>' + vagas.length + '</b> vagas abertas</span>' : '') + '</div>';
   }
   function novoCtx(params, mount) {
     var emp = A.data.empresa;
     var agentesPorId = {}; ((A.data.agentes && A.data.agentes.agentes) || []).forEach(function (a) { agentesPorId[a.id] = a; });
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var eps = (A.data.episodios && A.data.episodios.episodios) || [];
-    return { m: montar(emp, agentesPorId, canais), emp: emp, agentesPorId: agentesPorId, mount: mount, params: params, emRevisao: eps.filter(function (e) { return e.etapa === 8; }).length };
+    return { m: montar(emp, agentesPorId, canais), q: quadro(emp, agentesPorId), emp: emp, agentesPorId: agentesPorId, mount: mount, params: params, emRevisao: eps.filter(function (e) { return e.etapa === 8; }).length };
   }
   function ligarPartes(ctx) {
     var ag = ctx.mount.querySelector('.esc-agora');
     var redesenhar = function () { var x = ctx.mount.querySelector('.esc-agora'); if (x) { x.innerHTML = A.linha.html(); A.linha.ligar(x, ctx.mount.querySelector('#ag-dlg'), redesenhar); } };
     if (ag && A.linha) A.linha.ligar(ag, ctx.mount.querySelector('#ag-dlg'), redesenhar);
+    ctx.mount.querySelectorAll('[data-ir-sala]').forEach(function (b) { b.onclick = function () { var x = ctx.m.porSala[b.getAttribute('data-ir-sala')]; if (x) { var f = ctx.mount.querySelector('.esc-hb'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); abrirSala(ctx, x); } }; });
     ctx.mount.querySelectorAll('.esc-topo [data-sala]').forEach(function (b) { b.onclick = function () { abrirSala(ctx, ctx.m.porSala[b.getAttribute('data-sala')]); }; });
   }
 
@@ -310,8 +342,8 @@
       '<div class="esc-hb-load">Abrindo o escritório…</div>' +
       '<div class="esc-hb-ctl" role="group" aria-label="Câmera"><button type="button" data-cam="menos" aria-label="Afastar">−</button><button type="button" data-cam="mais" aria-label="Aproximar">+</button><button type="button" data-cam="inicio" aria-label="Voltar à vista inicial">⌂</button><button type="button" data-cam="visao" aria-label="Ver o prédio inteiro">⤢</button></div></div>' +
       '<div class="esc-topo">' + htmlTopo(ctx) + '</div>' +
+      '<div class="esc-salas" role="group" aria-label="Ir direto para uma sala"><span class="caption">Entrar na sala:</span>' + ctx.m.salas.map(function (x) { return '<button type="button" class="chip-sala" data-ir-sala="' + esc(x.id) + '">' + esc(x.titulo) + ' <b>' + x.mesas.filter(function (ms) { return ms.p; }).length + '</b>' + (function (v) { return v ? '<small>+' + v + ' vaga' + (v > 1 ? 's' : '') + '</small>' : ''; })(x.mesas.filter(function (ms) { return ms.tipo === 'vaga'; }).length) + '</button>'; }).join('') + '</div>' +
       '<p class="caption esc-dica">Toque numa pessoa para conversar, dar tarefa ou mover. Arraste (no celular: segure e arraste) para mudar de sala. <span class="esc-cred">Prédio: <a href="/habblaud/LICENSE.txt" target="_blank" rel="noopener">Habblaud</a> (MIT).</span></p>' +
-      '<div class="esc-mural">' + htmlMural() + '</div>' +
       '<dialog class="dlg ag-dlg" id="ag-dlg"></dialog>' +
       '<dialog class="dlg esc-dlg" id="esc-dlg"></dialog><dialog class="dlg" id="org-dlg"></dialog>';
     ligarAbas(params, mount);
@@ -320,13 +352,12 @@
       b.onclick = function () { var c = b.getAttribute('data-cam'); paraPredio(ctx, c === 'visao' ? { tipo: 'abx-visao' } : c === 'inicio' ? { tipo: 'abx-inicio' } : { tipo: 'abx-zoom', f: c === 'mais' ? 1.25 : 0.8 }); };
     });
   }
-  /* tempo real: atualiza números, mural e o prédio SEM recarregar o prédio */
+  /* tempo real: atualiza números e o prédio SEM recarregar o prédio */
   function atualizar(params, mount) {
     if (aba !== 'escritorio' || !mount.querySelector('.esc-hb iframe') || !A.data.empresa) return render(params, mount);
     var ctx = novoCtx(params, mount);
     MUNDO.ctx = ctx; MUNDO.params = params;
     mount.querySelector('.esc-topo').innerHTML = htmlTopo(ctx);
-    mount.querySelector('.esc-mural').innerHTML = htmlMural();
     var ag = mount.querySelector('.esc-agora'), agDlg = mount.querySelector('#ag-dlg');
     if (ag && A.linha && !(agDlg && agDlg.open)) ag.innerHTML = A.linha.html();
     ligarPartes(ctx);
@@ -455,7 +486,7 @@
         ag.cargo_id = cargo;
         ctx.emp.cargos.forEach(function (c) { c.agentes = (c.agentes || []).filter(function (id) { return id !== ag.id; }); if (c.id === cargo) c.agentes.push(ag.id); });
       }
-      dlg(ctx).close(); atualizar(MUNDO.params, MUNDO.mount);
+      dlg(ctx).close(); if (MUNDO.mount && MUNDO.mount.querySelector('.reu-msgs')) atualizarReuniao(MUNDO.params, MUNDO.mount); else atualizar(MUNDO.params, MUNDO.mount);
     }).catch(function (e) { alert('Não salvei: ' + e.message); });
   }
   function confirmarMover(ctx, p, s) {
@@ -514,6 +545,316 @@
     return '<li>' + avatarHTML(p).replace('class="pf-av"', 'class="pf-av sl-av"') + '<div><b>' + esc(p.nome) + '</b><small><span class="sl-dot" style="background:' + corStatus(p.st.k) + '"></span>' + p.cg.emoji + ' ' + esc(p.cg.titulo) + ' · ' + esc(p.st.t) + (ab ? ' · 📋 ' + ab : '') + '</small><small class="sl-agora">' + esc(agoraFazendo(p)) + '</small></div>' +
       '<div class="sl-acoes"><button type="button" class="btn btn-secondary btn-sm" data-perfil="' + i + '" data-g="conversa"' + (p.presidente ? ' hidden' : '') + '>Conversar</button><button type="button" class="btn btn-ghost btn-sm" data-perfil="' + i + '"' + (p.presidente ? ' data-g="perfil"' : ' data-g="tarefa"') + '>' + (p.presidente ? 'Perfil' : 'Dar tarefa') + '</button>' + (p.presidente ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-perfil="' + i + '" data-g="perfil">Perfil</button>') + '</div></li>';
   }
+
+  /* ================================================================ SALA DE REUNIÃO (#/reuniao)
+     Uma visão de reunião do Escritório (mesmo modelo de dados, mesmos perfis): todo mundo da empresa presente,
+     o status real de cada um (execuções do MCP), os bloqueios que precisam do Presidente e o Caxy conduzindo
+     a conversa (chat do app, com voz). Decisões ficam registradas no banco (abacaxi_reuniao). */
+  var REU = { ctx: null, ao_vivo: false, desde: null, eventos: [], filtro: 'todos', voz: localStorage.getItem('abacaxy_reu_voz') !== '0', falando: false, ouvindo: null, enviando: false, carregou: false };
+  function hojeISO() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' }); }
+  function idReuniao() { return 'reuniao-' + hojeISO(); }
+  function agendaHoje(emp) { return (emp.reunioes || []).filter(function (r) { return r.dia === hojeISO(); })[0] || null; }
+  function textoBloqueio(b) { return typeof b === 'string' ? b : (b && (b.texto || b.descricao || b.motivo || b.titulo)) || ''; }
+  function bloqueios(ctx) {
+    var l = [], porAg = {};
+    ctx.m.todos.forEach(function (p) {
+      if (p.presidente || p.st.k !== 'pendencia') return;
+      porAg[p.id] = 1;
+      l.push({ tipo: 'pessoa', p: p, t: p.nome + ' (' + p.cg.titulo + ') — ' + p.st.t.toLowerCase() + ': ' + ((p.st.ex && (p.st.ex.erro || p.st.ex.resumo || p.st.ex.tarefa)) || 'sem detalhe registrado') });
+    });
+    (A.tarefas || []).forEach(function (t) {
+      if (t.status !== 'bloqueada') return;
+      var p = t.agente_id && ctx.m.porId[t.agente_id];
+      l.push({ tipo: 'tarefa', p: p || null, t: 'Tarefa bloqueada' + (p ? ' de ' + p.nome : '') + ': ' + t.titulo + (t.nota ? ' — ' + t.nota : '') });
+    });
+    var eps = (A.data.episodios && A.data.episodios.episodios) || [];
+    eps.forEach(function (e) { if (e.travado) l.push({ tipo: 'video', e: e, t: (e.canal_nome || e.canal || '') + ' ep' + (e.numero || '?') + ' travado: ' + (e.travado_motivo || 'motivo não informado') }); });
+    ((A.data.canais && A.data.canais.canais) || []).forEach(function (c) { (c.bloqueadores || []).forEach(function (b) { var tx = textoBloqueio(b); if (tx) l.push({ tipo: 'canal', t: c.nome + ': ' + tx }); }); });
+    (A.problemas || []).forEach(function (pr) { if (!pr.status || pr.status === 'aberto') l.push({ tipo: 'problema', t: 'Problema reportado' + (pr.agente ? ' por ' + pr.agente : '') + ': ' + (pr.titulo || pr.descricao || '') }); });
+    var rev = eps.filter(function (e) { return e.etapa === 8; });
+    if (rev.length) l.unshift({ tipo: 'aprovar', t: rev.length + ' vídeo' + (rev.length > 1 ? 's' : '') + ' esperando a sua aprovação', eps: rev });
+    return l;
+  }
+  function participantes(ctx) {
+    var ordemK = { chefe: 0, trabalhando: 1, pendencia: 2, espera: 3, sem: 4 };
+    /* o Caxy é uma pessoa só: os outros agentes do cargo CEO entram no status dele */
+    var temCaxy = !!ctx.m.porId.caxy;
+    return ctx.m.todos.filter(function (p) { return !(temCaxy && p.cg.id === 'ceo' && p.id !== 'caxy'); }).sort(function (a, b) {
+      var ca = a.presidente ? -2 : a.id === 'caxy' ? -1 : ordemK[a.st.k], cb = b.presidente ? -2 : b.id === 'caxy' ? -1 : ordemK[b.st.k];
+      return (ca - cb) || (a.i - b.i);
+    });
+  }
+  function avatarReu(p) {
+    if (p.id === 'caxy') return '<span class="pf-av" aria-hidden="true"><img src="assets/img/caxy/caxy-cabeca.webp" alt=""></span>';
+    return avatarHTML(p);
+  }
+  function statusReu(p) {
+    if (p.id === 'caxy' && REU.ctx) {
+      var ceo = (REU.ctx.m.porCargo.ceo || []).filter(function (q) { return q.st; });
+      return ceo.filter(function (q) { return q.st.k === 'trabalhando'; })[0] || ceo.filter(function (q) { return q.st.k === 'pendencia'; })[0] || p;
+    }
+    return p;
+  }
+  function fazendoReu(p) {
+    if (p.presidente) return 'Conduz a reunião';
+    var q = statusReu(p), k = q.st.k;
+    if (k === 'trabalhando') return 'Trabalhando: ' + ((q.st.ex && (q.st.ex.tarefa || q.st.ex.resumo)) || 'execução aberta');
+    if (k === 'pendencia') return q.st.t + ': ' + ((q.st.ex && (q.st.ex.erro || q.st.ex.resumo || q.st.ex.tarefa)) || 'precisa do Presidente');
+    return q.st.ex ? 'Parado desde ' + quando(q.st.ex.fim || q.st.ex.inicio) : 'Parado · sem execução registrada';
+  }
+  function tileHTML(p, k) {
+    var fazendo = fazendoReu(p), q = statusReu(p);
+    var cls = p.presidente ? 'chefe' : q.st.k;
+    return '<button type="button" class="reu-p st-' + cls + (p.id === 'caxy' ? ' caxy' : '') + '" data-reu-p="' + esc(p.id) + '" style="--d:' + Math.min(k, 40) * 45 + 'ms">' +
+      avatarReu(p).replace('class="pf-av"', 'class="pf-av reu-av"') + '<span class="reu-dot" style="background:' + corStatus(q.st.k) + '"></span>' +
+      '<b>' + esc(p.nome) + '</b><small>' + p.cg.emoji + ' ' + esc(p.cg.titulo) + '</small><em>' + esc(fazendo) + '</em></button>';
+  }
+  function htmlReuNumeros(ctx) {
+    var ag = ctx.m.todos.filter(function (p) { return !p.presidente; }); /* agentes registrados (o painel conta cada agente) */
+    var c = function (k) { return ag.filter(function (p) { return p.st.k === k; }).length; };
+    var parados = ag.length - c('trabalhando') - c('pendencia');
+    return '<div class="reu-kpis"><div class="ok"><b>' + c('trabalhando') + '</b><span>trabalhando agora</span></div>' +
+      '<div><b>' + parados + '</b><span>parados</span></div>' +
+      '<div class="' + (c('pendencia') ? 'mau' : '') + '"><b>' + c('pendencia') + '</b><span>bloqueados</span></div>' +
+      '<div><b>' + ag.length + (ctx.q.meta ? '<small> / ' + ctx.q.meta + '</small>' : '') + '</b><span>na empresa' + (ctx.q.abertas ? ' · ' + ctx.q.abertas + ' vagas' : '') + '</span></div></div>';
+  }
+  function htmlReuPessoas(ctx) {
+    var ps = participantes(ctx).filter(function (p) {
+      if (REU.filtro === 'todos' || p.presidente || p.id === 'caxy') return true;
+      if (REU.filtro === 'trabalhando') return p.st.k === 'trabalhando';
+      if (REU.filtro === 'bloqueados') return p.st.k === 'pendencia';
+      return p.st.k === 'espera' || p.st.k === 'sem';
+    });
+    return '<div class="reu-mesa' + (REU.ao_vivo ? ' viva' : '') + '">' + ps.map(tileHTML).join('') + '</div>';
+  }
+  function htmlReuBloqueios(ctx) {
+    var l = bloqueios(ctx);
+    if (!l.length) return '<p class="caption">Nada travado agora. 👍</p>';
+    return '<ul class="reu-bl">' + l.map(function (b, i) {
+      var acao = b.tipo === 'aprovar' ? '<button type="button" class="btn btn-primary btn-sm" data-reu-aprovar>Ver e aprovar</button>'
+        : b.p ? '<button type="button" class="btn btn-ghost btn-sm" data-reu-p="' + esc(b.p.id) + '">Abrir ' + esc(b.p.nome) + '</button>'
+        : b.tipo === 'video' ? '<a class="btn btn-ghost btn-sm" href="#/producao">Produção</a>'
+        : b.tipo === 'canal' ? '<a class="btn btn-ghost btn-sm" href="#/canais">Canais</a>' : '';
+      return '<li class="bl-' + b.tipo + '"><span>' + esc(b.t) + '</span>' + acao + '</li>';
+    }).join('') + '</ul>';
+  }
+  function htmlReuDecisoes() {
+    var ds = REU.eventos.filter(function (e) { return e.tipo === 'decisao'; });
+    return ds.length ? '<ol class="reu-dec">' + ds.map(function (e) { var d = e.detalhes || {}; return '<li><b>' + esc(d.texto || e.mensagem) + '</b><small>' + quando(e.quando) + ' · ' + esc(e.ator) + (d.cargo_id ? ' · responsável: ' + esc(d.agente_id || d.cargo_id) : '') + (d.tarefa ? ' · virou tarefa' : '') + '</small></li>'; }).join('') + '</ol>'
+      : '<p class="caption">Nenhuma decisão registrada nesta reunião ainda.</p>';
+  }
+  function htmlReuCabeca(ctx) {
+    var ag = agendaHoje(ctx.emp);
+    var quandoTx = ag ? 'Hoje, ' + ag.dia.split('-').reverse().slice(0, 2).join('/') + ' às ' + ag.hora + ' · ' + esc(ag.titulo) : 'Sem reunião marcada para hoje';
+    var dur = REU.desde ? Math.max(0, Math.round((Date.now() - new Date(REU.desde).getTime()) / 60000)) : 0;
+    return '<div class="reu-cab"><div><p class="caption">' + quandoTx + '</p>' +
+      (REU.ao_vivo ? '<p class="reu-live"><i></i>Ao vivo · começou ' + quando(REU.desde) + ' (' + dur + ' min)</p>' : '<p class="caption">A sala está aberta. Quando você iniciar, o time entra e o Caxy abre a pauta.</p>') + '</div>' +
+      '<div class="reu-cab-b">' + (REU.ao_vivo ? '<button type="button" class="btn btn-ghost btn-sm" data-reu-encerrar>Encerrar reunião</button>' : '<button type="button" class="btn btn-primary" data-reu-iniciar>▶ Iniciar reunião</button>') + '</div></div>';
+  }
+  function chatHTML() {
+    var temMic = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    return '<section class="reu-chat" aria-label="Conversa com o Caxy"><header><img src="assets/img/caxy/caxy-cabeca.webp" alt=""><div><b>Caxy</b><small>CEO · responde com números reais' + (('speechSynthesis' in window) ? ' e em voz' : '') + '</small></div>' +
+      (('speechSynthesis' in window) ? '<button type="button" class="btn btn-ghost btn-sm reu-voz" data-reu-voz aria-pressed="' + REU.voz + '">' + (REU.voz ? '🔊 Voz ligada' : '🔇 Voz desligada') + '</button>' : '') + '</header>' +
+      '<div class="reu-msgs" aria-live="polite"></div>' +
+      '<div class="reu-sug">' + ['O que precisa de mim hoje?', 'Quem está trabalhando e quem está parado?', 'Como está a produção dos vídeos?', 'Como estão as contratações?'].map(function (s) { return '<button type="button" class="chip-sala" data-reu-sug>' + s + '</button>'; }).join('') + '</div>' +
+      '<form class="reu-form"><textarea class="input" rows="1" maxlength="4000" placeholder="Fale com o Caxy…" aria-label="Mensagem para o Caxy"></textarea>' +
+      (temMic ? '<button type="button" class="btn btn-ghost reu-mic" data-reu-mic aria-label="Falar (microfone)">🎤</button>' : '') +
+      '<button type="submit" class="btn btn-primary">Enviar</button></form>' +
+      (temMic ? '' : '<p class="caption reu-semmic">Para falar: use o microfone do teclado do celular.</p>') + '</section>';
+  }
+  function falar(texto) {
+    if (!REU.voz || !('speechSynthesis' in window) || !texto) return;
+    var limpo = texto.replace(/```[\s\S]*?```/g, ' ').replace(/[*_#>`|]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\/\/\S+/g, 'link').replace(/\n+/g, '. ').slice(0, 1600);
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(limpo); u.lang = 'pt-BR'; u.rate = 1.05;
+      var v = speechSynthesis.getVoices().filter(function (x) { return /^pt(-|_)BR/i.test(x.lang); })[0]; if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function mdCurto(t) {
+    return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  }
+  function bolhaReu(papel, texto) {
+    var b = document.createElement('div'); b.className = 'reu-msg ' + (papel === 'usuario' ? 'eu' : 'cx');
+    b.innerHTML = (papel === 'usuario' ? '' : '<img src="assets/img/caxy/caxy-cabeca.webp" alt="">') + '<div class="reu-tx">' + mdCurto(texto) + '</div>';
+    return b;
+  }
+  function enviarReu(mount, texto, auto) {
+    texto = String(texto || '').trim(); if (!texto || REU.enviando) return;
+    var lista = mount.querySelector('.reu-msgs'); if (!lista) return;
+    if (REU.voz && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} } /* destrava o áudio no iPhone (precisa de toque) */
+    REU.enviando = true;
+    lista.appendChild(bolhaReu('usuario', texto));
+    var bolha = bolhaReu('agente', ''); bolha.classList.add('pensando'); bolha.querySelector('.reu-tx').innerHTML = '<span class="reu-pens">Caxy está olhando os dados…</span>';
+    lista.appendChild(bolha); lista.scrollTop = lista.scrollHeight;
+    var ta = mount.querySelector('.reu-form textarea'); if (ta && !auto) ta.value = '';
+    var acumulado = '', erro = null;
+    var pinta = function () { bolha.querySelector('.reu-tx').innerHTML = acumulado ? mdCurto(acumulado) : '<span class="reu-pens">Caxy está olhando os dados…</span>'; lista.scrollTop = lista.scrollHeight; };
+    function evento(ev) {
+      if (ev.t === 'texto') { acumulado += ev.d; pinta(); }
+      else if (ev.t === 'descartar') { acumulado = acumulado.slice(0, Math.max(0, acumulado.length - (ev.n || 0))); pinta(); }
+      else if (ev.t === 'ferramenta') { if (!acumulado) bolha.querySelector('.reu-tx').innerHTML = '<span class="reu-pens">' + esc(ev.rotulo || 'Consultando') + '…</span>'; }
+      else if (ev.t === 'erro') erro = ev.msg;
+    }
+    fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.token() }, body: JSON.stringify({ acao: 'enviar', conversa_id: idReuniao(), texto: texto }) })
+      .then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.erro === 'ia_nao_configurada' ? 'A IA ainda não está ligada (falta a chave da Anthropic na Vercel).' : (j.erro || 'HTTP ' + r.status)); });
+        var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '';
+        function ler() {
+          return leitor.read().then(function (p) {
+            if (p.done) { if (resto.trim()) { try { evento(JSON.parse(resto)); } catch (e) {} } return; }
+            resto += dec.decode(p.value, { stream: true });
+            var partes = resto.split('\n'); resto = partes.pop();
+            partes.forEach(function (l) { if (l.trim()) { try { evento(JSON.parse(l)); } catch (e) {} } });
+            return ler();
+          });
+        }
+        return ler();
+      })
+      .catch(function (e) { erro = e.message; })
+      .then(function () {
+        REU.enviando = false; bolha.classList.remove('pensando');
+        if (erro) { bolha.classList.add('erro'); acumulado = (acumulado ? acumulado + '\n\n' : '') + '⚠️ ' + erro; }
+        pinta();
+        if (!erro) falar(acumulado);
+        carregarEventos(mount); /* o Caxy pode ter registrado decisão */
+      });
+  }
+  function ouvir(mount, bt) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+    if (REU.ouvindo) { REU.ouvindo.stop(); return; }
+    var ta = mount.querySelector('.reu-form textarea'), base = ta.value ? ta.value + ' ' : '', final = '';
+    var r = new SR(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false;
+    r.onresult = function (ev) { var parcial = ''; for (var i = ev.resultIndex; i < ev.results.length; i++) { if (ev.results[i].isFinal) final += ev.results[i][0].transcript; else parcial += ev.results[i][0].transcript; } ta.value = base + final + parcial; };
+    r.onerror = function (ev) { if (ev.error === 'not-allowed') avisar('Libere o microfone para o site nas configurações do navegador.'); };
+    r.onend = function () { REU.ouvindo = null; bt.classList.remove('on'); bt.textContent = '🎤'; if (final.trim()) enviarReu(mount, ta.value); };
+    REU.ouvindo = r; bt.classList.add('on'); bt.textContent = '⏺'; 
+    try { speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+    r.start();
+  }
+  function carregarEventos(mount, depois) {
+    return A.api('/api/acao', { acao: 'reuniao', op: 'listar', reuniao: idReuniao() }).then(function (r) {
+      REU.eventos = (r && r.eventos) || [];
+      var ini = null, fim = null;
+      REU.eventos.forEach(function (e) { if (e.tipo === 'reuniao') { if (/encerrada/.test(e.mensagem)) fim = e.quando; else ini = e.quando; } });
+      REU.ao_vivo = !!ini && (!fim || fim < ini); REU.desde = REU.ao_vivo ? ini : null;
+      if (REU.ctx && REU.ctx.mount === mount && document.body.contains(mount)) pintarReu(mount, false);
+      if (depois) depois();
+    }).catch(function () {});
+  }
+  function carregarConversa(mount) {
+    A.api('/api/chat', { acao: 'abrir', conversa_id: idReuniao() }).then(function (r) {
+      var lista = mount.querySelector('.reu-msgs'); if (!lista || lista.children.length) return;
+      var ms = (r && r.mensagens) || [];
+      if (!ms.length) { lista.innerHTML = '<p class="caption reu-vazio">O Caxy está na sala. Pergunte o que quiser: ele responde com os dados reais da empresa' + (REU.voz ? ' e em voz alta' : '') + '.</p>'; return; }
+      ms.forEach(function (m) { lista.appendChild(bolhaReu(m.papel === 'usuario' ? 'usuario' : 'agente', m.texto || '')); });
+      lista.scrollTop = lista.scrollHeight;
+    }).catch(function () {});
+  }
+  /* partes que mudam com os dados (o chat não é redesenhado) */
+  function pintarReu(mount, tudo) {
+    var ctx = REU.ctx;
+    var set = function (sel, h) { var el = mount.querySelector(sel); if (el) el.innerHTML = h; };
+    set('.reu-cabeca', htmlReuCabeca(ctx));
+    set('.reu-num', htmlReuNumeros(ctx));
+    set('.reu-pessoas', htmlReuPessoas(ctx));
+    set('.reu-bloq', htmlReuBloqueios(ctx));
+    set('.reu-decs', htmlReuDecisoes());
+    var sel = mount.querySelector('.reu-dform select');
+    if (sel && (tudo || !sel.options.length)) {
+      var porCargo = {};
+      sel.innerHTML = '<option value="">Sem responsável</option>' + ctx.m.salas.map(function (x) {
+        var ops = x.mesas.filter(function (ms) { return ms.cg.plataforma !== 'humano' && ms.cg.id !== 'sem-cargo'; }).map(function (ms) {
+          if (ms.p) return '<option value="' + esc(ms.cg.id + '|' + ms.p.id) + '">' + esc(ms.p.nome + ' — ' + ms.cg.titulo) + '</option>';
+          if (porCargo[ms.cg.id]) return ''; porCargo[ms.cg.id] = 1;
+          return '<option value="' + esc(ms.cg.id + '|') + '">' + esc(ms.cg.titulo + ' (vaga)') + '</option>';
+        }).join('');
+        return ops ? '<optgroup label="' + esc(x.titulo) + '">' + ops + '</optgroup>' : '';
+      }).join('');
+    }
+  }
+  function renderReuniao(params, mount) {
+    var emp = A.data.empresa;
+    if (!emp || !emp.cargos) { mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Sala de Reunião</h1></div></div><div class="empty-state"><h3>Dados da empresa não disponíveis</h3></div>'; return; }
+    var ctx = novoCtx(params, mount); REU.ctx = ctx;
+    MUNDO.params = params; MUNDO.mount = mount; MUNDO.ctx = ctx; MUNDO.pronto = false;
+    mount.innerHTML =
+      '<div class="page-bar"><div><h1 class="page-title">Sala de Reunião</h1><p class="page-sub">Todo mundo da empresa, ao vivo. O Caxy conduz; o que você decidir fica registrado.</p></div></div>' +
+      '<div class="reu-cabeca"></div><div class="reu-num"></div>' +
+      '<div class="reu-grade"><div class="reu-esq">' +
+        '<section class="card reu-card reu-c-bl"><div class="reu-t"><h2>Precisa do Presidente</h2></div><div class="reu-bloq"></div></section>' +
+        '<section class="card reu-card reu-c-ps"><div class="reu-t"><h2>Na sala</h2><div class="reu-filtros" role="group" aria-label="Filtrar">' + [['todos', 'Todos'], ['trabalhando', 'Trabalhando'], ['parados', 'Parados'], ['bloqueados', 'Bloqueados']].map(function (f) { return '<button type="button" class="chip-sala" data-reu-f="' + f[0] + '" aria-pressed="' + (REU.filtro === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
+        '<p class="caption">Toque em alguém para ver o perfil, as tarefas e falar com a pessoa.</p><div class="reu-pessoas"></div></section>' +
+      '</div><div class="reu-dir">' + chatHTML() +
+        '<section class="card reu-card reu-c-dc"><div class="reu-t"><h2>Decisões desta reunião</h2></div><div class="reu-decs"></div>' +
+        '<form class="reu-dform"><textarea class="input" rows="2" maxlength="2000" required placeholder="O que você decidiu? Ex.: aprovar o ep27 e postar sábado às 18h"></textarea>' +
+        '<div class="reu-dl"><label><span class="caption">Responsável</span><select class="input"></select></label><label><span class="caption">Prazo</span><input class="input" type="date"></label></div>' +
+        '<button class="btn btn-primary btn-sm" type="submit">Registrar decisão</button><p class="caption">Com responsável, vira tarefa na caixa de entrada dele. Fica em Atividades.</p></form></section>' +
+      '</div></div>' +
+      '<div class="esc-hb reu-hb" aria-hidden="true"></div>' +
+      '<dialog class="dlg ag-dlg" id="ag-dlg"></dialog><dialog class="dlg esc-dlg" id="esc-dlg"></dialog><dialog class="dlg" id="org-dlg"></dialog>';
+    pintarReu(mount, true);
+    carregarEventos(mount);
+    carregarConversa(mount);
+    /* retratos: o mesmo boneco do prédio, desenhado por ele numa janela invisível que fecha depois */
+    var faltam = ctx.m.todos.some(function (p) { return !p.presidente && !RETRATOS[p.id]; });
+    if (faltam) setTimeout(function () { var h = mount.querySelector('.reu-hb'); if (h && !h.firstChild) h.innerHTML = '<iframe src="/habblaud/index.html?v=' + HB_VERSAO + '" title="" tabindex="-1"></iframe>'; }, 600);
+
+    if (mount._reuH) mount.removeEventListener('click', mount._reuH);
+    mount.addEventListener('click', mount._reuH = function (ev) {
+      var t = ev.target.closest('[data-reu-p],[data-reu-f],[data-reu-iniciar],[data-reu-encerrar],[data-reu-sug],[data-reu-voz],[data-reu-mic],[data-reu-aprovar]');
+      if (!t || !REU.ctx) return;
+      var c = REU.ctx;
+      if (t.hasAttribute('data-reu-p')) {
+        var p = c.m.porId[t.getAttribute('data-reu-p')]; if (!p) return;
+        if (p.id === 'caxy') { var ta = mount.querySelector('.reu-form textarea'); ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+        abrirPerfil(c, p, 'perfil');
+      } else if (t.hasAttribute('data-reu-f')) { REU.filtro = t.getAttribute('data-reu-f'); mount.querySelectorAll('[data-reu-f]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); }); pintarReu(mount, false); }
+      else if (t.hasAttribute('data-reu-iniciar')) {
+        t.disabled = true;
+        var presentes = c.m.todos.filter(function (p) { return !p.presidente; }).map(function (p) { return p.id; });
+        A.api('/api/acao', { acao: 'reuniao', op: 'iniciar', reuniao: idReuniao(), presentes: presentes }).then(function () {
+          carregarEventos(mount, function () {
+            var lista = mount.querySelector('.reu-msgs'); var v = lista && lista.querySelector('.reu-vazio'); if (v) v.remove();
+            enviarReu(mount, 'Caxy, abre a reunião de hoje: em poucas frases, o que está acontecendo agora, o que precisa de mim e quem está parado.', true);
+          });
+        }).catch(function (e) { t.disabled = false; avisar(e.message); });
+      } else if (t.hasAttribute('data-reu-encerrar')) {
+        if (!confirm('Encerrar a reunião? As decisões continuam registradas.')) return;
+        A.api('/api/acao', { acao: 'reuniao', op: 'encerrar', reuniao: idReuniao() }).then(function () { carregarEventos(mount); }).catch(function (e) { avisar(e.message); });
+      } else if (t.hasAttribute('data-reu-sug')) { var v2 = mount.querySelector('.reu-vazio'); if (v2) v2.remove(); enviarReu(mount, t.textContent); }
+      else if (t.hasAttribute('data-reu-voz')) {
+        REU.voz = !REU.voz; localStorage.setItem('abacaxy_reu_voz', REU.voz ? '1' : '0');
+        t.setAttribute('aria-pressed', String(REU.voz)); t.textContent = REU.voz ? '🔊 Voz ligada' : '🔇 Voz desligada';
+        if (!REU.voz) try { speechSynthesis.cancel(); } catch (e) {}
+      } else if (t.hasAttribute('data-reu-mic')) ouvir(mount, t);
+      else if (t.hasAttribute('data-reu-aprovar')) {
+        var eps = ((A.data.episodios && A.data.episodios.episodios) || []).filter(function (e) { return e.etapa === 8; });
+        if (eps.length && A.linha) A.linha.abrirVideo(mount.querySelector('#ag-dlg'), eps[0], function () { pintarReu(mount, false); });
+      }
+    });
+    var form = mount.querySelector('.reu-form'), ta = form.querySelector('textarea');
+    form.onsubmit = function (e) { e.preventDefault(); var v = mount.querySelector('.reu-vazio'); if (v) v.remove(); enviarReu(mount, ta.value); };
+    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.onsubmit(e); } });
+    var df = mount.querySelector('.reu-dform');
+    df.onsubmit = function (e) {
+      e.preventDefault();
+      var bt = df.querySelector('button'), txt = df.querySelector('textarea').value.trim(), resp = (df.querySelector('select').value || '').split('|'), prazo = df.querySelector('input[type=date]').value;
+      if (!txt) return; bt.disabled = true;
+      A.api('/api/acao', { acao: 'reuniao', op: 'decidir', reuniao: idReuniao(), texto: txt, cargo_id: resp[0] || null, agente_id: resp[1] || null, prazo: prazo || null }).then(function (r) {
+        if (r && r.tarefa && r.tarefa.id) (A.tarefas = A.tarefas || []).unshift({ id: r.tarefa.id, cargo_id: resp[0], agente_id: resp[1] || null, titulo: 'Decisão da reunião: ' + txt, status: 'aberta', criado_em: new Date().toISOString() });
+        df.reset(); bt.disabled = false; avisar('Decisão registrada.'); carregarEventos(mount);
+      }).catch(function (er) { bt.disabled = false; avisar(er.message); });
+    };
+  }
+  function atualizarReuniao(params, mount) {
+    if (!mount.querySelector('.reu-msgs') || !A.data.empresa) return renderReuniao(params, mount);
+    var ctx = novoCtx(params, mount); REU.ctx = ctx; MUNDO.ctx = ctx;
+    var aberto = mount.querySelector('dialog[open]');
+    if (!aberto) pintarReu(mount, false); else { var n = mount.querySelector('.reu-num'); if (n) n.innerHTML = htmlReuNumeros(ctx); }
+  }
+  A.registerPage({ id: 'reuniao', rota: '/reuniao', titulo: 'Sala de Reunião', data: ['agentes', 'rotinas', 'episodios', 'empresa', 'canais', 'metas'], render: renderReuniao, atualizar: atualizarReuniao });
 
   function render(params, mount) {
     if (aba === 'organograma') { MUNDO.ctx = null; return renderOrganograma(params, mount); }

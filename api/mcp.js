@@ -41,7 +41,7 @@ const TOOLS = [
     run: async (a) => {
       const emp = ds(await rpc('abacaxi_read', {}), 'empresa') || {};
       const cargos = emp.cargos || [];
-      if (!a.cargo_id) return tx({ regras_gerais: emp.regras_gerais, areas: emp.areas, cargos: cargos.map((c) => ({ id: c.id, titulo: c.titulo, area: c.area, chefe: c.chefe, fase: c.fase, agentes: c.agentes })) });
+      if (!a.cargo_id) return tx({ regras_gerais: emp.regras_gerais, areas: emp.areas, quadro: emp.quadro || null, vagas_abertas: cargos.reduce((t, c) => t + (c.plataforma === 'Muse' ? Math.max(0, (c.vagas || 1) - (c.agentes || []).length) : 0), 0), cargos: cargos.map((c) => ({ id: c.id, titulo: c.titulo, area: c.area, chefe: c.chefe, fase: c.fase, vagas: c.vagas || 1, agentes: c.agentes, vagas_abertas: Math.max(0, (c.vagas || 1) - (c.agentes || []).length) })) });
       const c = cargos.find((x) => x.id === a.cargo_id);
       if (!c) return tx({ erro: 'cargo não encontrado', cargos: cargos.map((x) => x.id) });
       return tx({ cargo: c, chefe: cargos.find((x) => x.id === c.chefe) || null, equipe: cargos.filter((x) => x.chefe === c.id), regras_gerais: emp.regras_gerais });

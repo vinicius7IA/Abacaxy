@@ -1,5 +1,6 @@
 // POST /api/acao (Bearer token de sessão) — ações HUMANAS do painel.
 // Produção: {acao:'aprovar'|'ajuste'|'mover', video_id, nota?, etapa?} · {acao:'comentar', video_id, texto} · {acao:'historico', video_id}
+// Reunião: {acao:'reuniao', op:'iniciar'|'decidir'|'encerrar'|'listar', reuniao:'reuniao-AAAA-MM-DD', texto?, cargo_id?, agente_id?, prazo?}
 // Financeiro: {acao:'fin_lancar', lancamento:{...}} · {acao:'fin_remover', id}
 // O ator_tipo 'humano' é definido AQUI, no servidor (nunca pelo navegador). Regras de negócio ficam no banco.
 const { verify, bearer, rpc, send } = require('./_lib');
@@ -19,6 +20,10 @@ module.exports = async (req, res) => {
       return send(res, 200, await rpc('abacaxi_upsert_video', { p_payload: { id, canal_id: v.canal_id, titulo: String(v.titulo).trim(), formato: v.formato || 'longo', etapa: 1, data_prevista: v.data_prevista || null, ator } }));
     }
     // Escritório: o Presidente comanda os agentes (tarefa, conversa, mover de sala, dar nome)
+    if (b.acao === 'reuniao') {
+      const op = ['iniciar', 'decidir', 'encerrar', 'listar'].includes(b.op) ? b.op : 'listar';
+      return send(res, 200, await rpc('abacaxi_reuniao', { p_payload: { acao: op, reuniao: b.reuniao, texto: b.texto || null, cargo_id: b.cargo_id || null, agente_id: b.agente_id || null, prazo: b.prazo || null, presentes: Array.isArray(b.presentes) ? b.presentes.slice(0, 200) : undefined, ator, ator_tipo: 'humano' } }));
+    }
     if (b.acao === 'tarefa_criar') return send(res, 200, await rpc('abacaxi_tarefa_criar', { p_payload: { cargo_id: b.cargo_id, agente_id: b.agente_id || null, titulo: b.titulo, descricao: b.descricao || null, ator } }));
     if (b.acao === 'tarefa_status') return send(res, 200, await rpc('abacaxi_tarefa_atualizar', { p_payload: { id: b.id, status: b.status, ator, ator_tipo: 'humano' } }));
     if (b.acao === 'agente_msg') return send(res, 200, await rpc('abacaxi_agente_msg', { p_payload: { agente_id: b.agente_id, texto: b.texto, de: 'presidente', ator } }));

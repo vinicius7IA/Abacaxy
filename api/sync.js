@@ -101,7 +101,16 @@ module.exports = async (req, res) => {
       canais: ok.map((x) => x.canal),
       videos: ok.flatMap((x) => x.videos.map((v) => ({ youtube_id: v.youtube_id, views: v.views }))),
     } });
-    send(res, 200, { ok: true, quando: new Date().toISOString(), resultado: r, resumo, falhas,
+    // Vídeo da fila (Revisão/Aprovado/Agendado) que JÁ está público no YouTube: registra e tira da fila de aprovação.
+    const publicos = {}; ok.forEach((x) => x.videos.forEach((v) => { publicos[v.youtube_id] = v; }));
+    const ytId = (u) => (String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{6,20})/) || [])[1];
+    const jaNoAr = [];
+    for (const e of eps.filter((x) => x.etapa >= 8 && x.etapa <= 10)) {
+      const v = publicos[ytId(e.video_revisao_url)];
+      if (!v) continue;
+      try { await rpc('abacaxi_video_ja_publico', { p_payload: { video_id: e.id, url: e.video_revisao_url, data_publicacao: v.publicado || null } }); jaNoAr.push(e.id); } catch (err) { /* segue */ }
+    }
+    send(res, 200, { ok: true, quando: new Date().toISOString(), resultado: r, resumo, falhas, ja_no_ar: jaNoAr,
       canais: ok.map((x) => ({ id: x.canal.id, nome: x.nome, ...x.canal.metricas, videos_nao_cadastrados: x.canal.metricas.videos_nao_cadastrados.length })) });
   } catch (e) {
     send(res, e.status || 500, { erro: String(e.message).replace(/^supabase_\d+: /, '') });

@@ -49,10 +49,31 @@ const FERRAMENTAS = [
       const etapas = {}; eps.forEach((e) => { const k = e.etapa + ' ' + (e.etapa_label || ''); etapas[k] = (etapas[k] || 0) + 1; });
       return { atualizado_em: (all.datasets.meta || {}).updated_at, canais: canais.map((c) => ({ id: c.id, nome: c.nome, plataforma: c.plataforma, status: c.status_label || c.status, metricas: c.metricas || null, bloqueadores: c.bloqueadores || [], proximo_passo: c.proximo_passo || null })), ultimo_snapshot: snaps[snaps.length - 1] || null, videos_por_etapa: etapas, metas: ((ds(all, 'metas') || {}).metas || []).map((m) => ({ titulo: m.titulo, atual: m.atual, alvo: m.alvo, prazo: m.prazo })), atividades_recentes: (all.atividades || []).slice(0, 12) };
     } },
+  { name: 'ver_time', rotulo: 'Olhando quem está trabalhando',
+    description: 'O time da empresa agora: cada agente (nome, cargo, área), se está trabalhando (execução em_execucao nas últimas 6 h), bloqueado/falhou (precisa do Presidente) ou parado; tarefas abertas e bloqueadas; quadro de pessoas (meta de colaboradores e vagas abertas por cargo). Use na reunião e para perguntas sobre pessoas, cargos e contratação.',
+    input_schema: { type: 'object', properties: {} }, validar: () => null,
+    run: async () => {
+      const all = await rpc('abacaxi_read', {});
+      const emp = ds(all, 'empresa') || { cargos: [] }, ags = ((ds(all, 'agentes') || {}).agentes || []).filter((a) => !a.arquivado);
+      const cargoDe = {}; (emp.cargos || []).forEach((c) => (c.agentes || []).forEach((id) => { cargoDe[id] = c; }));
+      const agora = Date.now();
+      const pessoas = ags.map((a) => {
+        const ex = (a.execucoes || []).slice().sort((x, y) => ((x.inicio || '') < (y.inicio || '') ? 1 : -1))[0];
+        let st = 'parado (sem execução registrada)';
+        if (ex && ex.resultado === 'em_execucao' && agora - new Date(ex.inicio).getTime() < 6 * 36e5) st = 'trabalhando: ' + (ex.tarefa || ex.resumo || '');
+        else if (ex && ['bloqueado', 'falhou'].includes(ex.resultado) && !ex.resolvido) st = ex.resultado + ': ' + (ex.erro || ex.resumo || ex.tarefa || '');
+        else if (ex) st = 'parado (última: ' + ex.resultado + ' em ' + ex.inicio + ')';
+        const c = cargoDe[a.id] || (emp.cargos || []).find((x) => x.id === a.cargo_id);
+        return { id: a.id, nome: a.nome_pessoa || a.nome, cargo: c ? c.titulo : 'sem cargo', cargo_id: c ? c.id : null, area: c ? c.area : null, status: st };
+      });
+      const tarefas = (all.tarefas || []).filter((t) => ['aberta', 'em_execucao', 'bloqueada'].includes(t.status)).map((t) => ({ id: t.id, titulo: t.titulo, status: t.status, cargo_id: t.cargo_id, agente_id: t.agente_id }));
+      const vagas = (emp.cargos || []).filter((c) => c.plataforma === 'Muse').map((c) => ({ cargo_id: c.id, cargo: c.titulo, area: c.area, abertas: Math.max(0, (c.vagas || 1) - (c.agentes || []).length) })).filter((v) => v.abertas);
+      return { quadro: emp.quadro || null, colaboradores: pessoas.length, vagas_abertas: vagas.reduce((t, v) => t + v.abertas, 0), pessoas, tarefas_abertas: tarefas, vagas };
+    } },
   { name: 'ver_dados', rotulo: 'Consultando os dados',
     description: 'Devolve um conjunto de dados completo da plataforma: canais, episodios (fila de vídeos), metricas (snapshots diários), metas, afiliados, agentes, rotinas, integracoes.',
-    input_schema: { type: 'object', properties: { conjunto: { type: 'string', enum: ['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes'] } }, required: ['conjunto'] },
-    validar: (a) => (['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes'].includes(a.conjunto) ? null : 'conjunto inválido'),
+    input_schema: { type: 'object', properties: { conjunto: { type: 'string', enum: ['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes', 'empresa'] } }, required: ['conjunto'] },
+    validar: (a) => (['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes', 'empresa'].includes(a.conjunto) ? null : 'conjunto inválido'),
     run: async (a) => ds(await rpc('abacaxi_read', {}), a.conjunto) || 'não disponível' },
   { name: 'listar_videos', rotulo: 'Olhando a fila de produção',
     description: 'Lista os vídeos da fila de produção (resumido). Filtros opcionais: etapa (1–11), canal_id, so_travados.',
@@ -91,6 +112,11 @@ const FERRAMENTAS = [
     input_schema: { type: 'object', properties: { video_id: { type: 'string' }, etapa: { type: 'integer', minimum: 1, maximum: 8 }, nota: { type: 'string' } }, required: ['video_id', 'etapa'] },
     validar: (a) => (!str(a.video_id, 120) ? 'video_id obrigatório' : !(Number.isInteger(a.etapa) && a.etapa >= 1 && a.etapa <= 8) ? 'etapa deve ser 1–8 (aprovar é só do humano)' : null),
     run: async (a, ctx) => rpc('abacaxi_video_etapa', { p_payload: { video_id: a.video_id, etapa: a.etapa, nota: a.nota || null, ator: 'Caxy (a pedido de ' + ctx.nome + ')', ator_tipo: 'agente' } }) },
+  { name: 'registrar_decisao', rotulo: 'Registrando a decisão', acao: true,
+    description: 'Registra uma decisão que o Presidente tomou na reunião (fica no app, na Sala de Reunião e em Atividades). Se houver responsável, passe cargo_id (e agente_id, se for uma pessoa específica): vira tarefa na caixa de entrada dela. Use só quando o Presidente disser que decidiu algo.',
+    input_schema: { type: 'object', properties: { texto: { type: 'string' }, cargo_id: { type: 'string' }, agente_id: { type: 'string' }, prazo: { type: 'string' }, reuniao: { type: 'string', description: 'reuniao-AAAA-MM-DD (padrão: a de hoje)' } }, required: ['texto'] },
+    validar: (a) => (!str(a.texto, 2000) ? 'texto obrigatório (até 2000 caracteres)' : null),
+    run: async (a, ctx) => rpc('abacaxi_reuniao', { p_payload: { acao: 'decidir', reuniao: a.reuniao || ctx.reuniao || 'reuniao-' + new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' }), texto: a.texto, cargo_id: a.cargo_id || null, agente_id: a.agente_id || null, prazo: a.prazo || null, ator: 'Presidente (via Caxy)', ator_tipo: 'humano' } }) },
   { name: 'registrar_lancamento', rotulo: 'Registrando no financeiro', acao: true,
     description: 'Registra um lançamento financeiro REAL informado pelo usuário. valor em reais (ex.: 49.9). status: realizado (já aconteceu) ou previsto. recorrencia: nenhuma (única), mensal ou anual. Use só quando o usuário pedir.',
     input_schema: { type: 'object', properties: {
@@ -151,7 +177,9 @@ async function conversar(req, res, sessao, b) {
     { type: 'text', text: SISTEMA, cache_control: { type: 'ephemeral' } },
     { type: 'text', text: 'Hoje é ' + hoje + '. Você está conversando com ' + sessao.nome + ', dono da operação.' },
   ];
-  const ctx = { nome: sessao.nome || 'usuário' };
+  const reuniao = /^reuniao-\d{4}-\d{2}-\d{2}(-[a-z0-9]{1,12})?$/.test(conversa) ? conversa : null;
+  if (reuniao) system.push({ type: 'text', text: 'VOCÊ ESTÁ NA SALA DE REUNIÃO do app (' + reuniao + '), conduzindo a reunião com o Presidente e o time presente. Suas respostas são LIDAS EM VOZ ALTA: fale curto (3 a 6 frases), natural, sem tabelas, sem markdown, sem listas longas. Comece pelo fato mais importante, com o número real (consulte as ferramentas; sem dado = diga que não está disponível). Diga quem é o responsável por cada coisa (nome e cargo). Bloqueios que precisam do Presidente vêm primeiro. Quando o Presidente DECIDIR algo, registre com registrar_decisao (com o cargo responsável quando houver) e confirme em uma frase. Você não fala pelos outros agentes: se ele quiser ouvir alguém, diga que a pergunta vai para a caixa de entrada daquela pessoa (botão Conversar no perfil).' });
+  const ctx = { nome: sessao.nome || 'usuário', reuniao };
   let resposta = ''; const usadas = []; let retentativas = 0;
 
   try {
