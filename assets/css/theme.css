@@ -1319,7 +1319,7 @@ body.meet-on { overflow: hidden; }
   .meet-lado { position: absolute; inset: 56px 8px calc(84px + env(safe-area-inset-bottom)) 8px; width: auto; z-index: 5; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
   .mt-grade { grid-auto-rows: minmax(130px, calc((100% - (var(--rows) - 1) * 10px) / var(--rows))); gap: 8px; }
   .mt { min-height: 130px; } .mt-nome small { display: none; }
-  .mc-b { width: 44px; height: 44px; font-size: 17px; } .mc-b.sair { width: 56px; }
+  .mc-b { width: 44px; height: 44px; font-size: 17px; } .mc-b.sair { width: 56px; } .mc-b.mc-part { padding: 0 14px; font-size: 13px; }
   .meet-lobby { gap: 18px; } .mt.lobby { aspect-ratio: 4 / 3; }
 }
 
@@ -1386,3 +1386,4 @@ a.chip-sala { text-decoration: none; display: inline-flex; align-items: center; 
 .mc-b.mc-part { width: auto; padding: 0 18px; border-radius: 99px; font-size: 14px; font-weight: 700; background: #8ab4f8; color: #202124; }
 .ml-assist { padding: 12px 14px; border-top: 1px solid #e0e0e0; display: flex; align-items: center; gap: 10px; }
 .ml-assist .caption { margin: 0; flex: 1; }
+@media (max-width: 700px) { .mc-b.mc-part { padding: 0 14px; font-size: 13px; } }
