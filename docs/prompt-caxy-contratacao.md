@@ -35,7 +35,7 @@ Não crie agente que não vai trabalhar. Vaga aberta é melhor que gente parada.
 
 - Dados reais apenas.
 - Nada vai ao ar sem a aprovação do Presidente (ou do Assistente de Aprovação). Isso vale também para as lives automáticas do TikTok Shop.
-- **Bloqueios:** quando algo travar e precisar do Presidente, registre com `abacaxy_reportar_problema` ou trave o vídeo (`travado` + `travado_motivo`). Exemplo: Professor ep2 aguardando o número de verificação. Assim aparece em "Precisa do Presidente" na Sala de Reunião.
+- **Bloqueios:** quando algo travar e precisar do Presidente, registre com `abacaxy_reportar_problema` ou trave o vídeo (`travado` + `travado_motivo`). Exemplo: Professor ep2 aguardando o número de verificação. Assim o Caxy enxerga o bloqueio e leva para a reunião.
 
 ## Sala de Reunião (estilo videochamada)
 
