@@ -21,6 +21,7 @@ module.exports = async (req, res) => {
     }
     // Escritório: o Presidente comanda os agentes (tarefa, conversa, mover de sala, dar nome)
     if (b.acao === 'reuniao') {
+      if (b.op === 'iniciar') b.op = 'entrar'; /* botão da versão anterior da página */
       const op = ['entrar', 'sair', 'ping', 'falar', 'abaixar', 'decidir', 'encerrar', 'listar'].includes(b.op) ? b.op : 'listar';
       const reu = String(b.reuniao || '');
       const chamar = (extra) => rpc('abacaxi_reuniao', { p_payload: { reuniao: reu, ator, ator_tipo: 'humano', ...extra } });

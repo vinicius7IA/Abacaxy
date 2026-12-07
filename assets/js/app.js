@@ -740,6 +740,18 @@
     render();
   }
   /* Números do YouTube ao vivo: ao abrir o app (no máximo a cada 15 min) o servidor lê o YouTube e grava no banco. */
+  /* versão nova publicada: o app se atualiza sozinho (sem esperar o celular recarregar) — mas nunca no meio de uma reunião */
+  var VERSAO_APP = null;
+  function checarVersao() {
+    fetch('/api/health?v=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.versao || j.versao === 'local') return;
+      if (!VERSAO_APP) { VERSAO_APP = j.versao; return; }
+      if (j.versao !== VERSAO_APP && !document.body.classList.contains('meet-on') && !document.querySelector('dialog[open]')) location.reload();
+    }).catch(function () {});
+  }
+  checarVersao(); setInterval(checarVersao, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checarVersao(); });
+
   function sincronizarYoutube() {
     if (!backend) return;
     var ult = 0; try { ult = Number(ROOT.localStorage.getItem('abacaxy_sync_yt') || 0); } catch (e) {}
