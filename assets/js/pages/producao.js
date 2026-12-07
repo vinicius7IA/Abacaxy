@@ -96,6 +96,8 @@
     if (ep.url_publica) badges += '<span class="tb-bdg" title="Publicado">' + IC.link + '</span>';
     else if (ep.video_revisao_url) badges += '<span class="tb-bdg" title="Vídeo para revisão enviado">▶</span>';
     else if (ep.etapa >= 9) badges += '<span class="tb-bdg semlink" title="Aprovado sem link do vídeo para revisão">sem link</span>';
+    var capa = capaDe(ep);
+    if (!capa && ep.etapa >= 5) badges += '<span class="tb-bdg semlink" title="O agente ainda não enviou a thumbnail deste vídeo">sem thumb</span>';
     var nProd = ep.producao ? Object.keys(ep.producao).filter(function (k) { return ep.producao[k].status === 'pronto'; }).length : 0;
     if (nProd) badges += '<span class="tb-bdg" title="Etapas com entrega registrada">📦' + nProd + '/7</span>';
     var nota = '';
@@ -104,7 +106,7 @@
     if (lista.id === 'revisao') nota += ep.video_revisao_url ? '<p class="tb-nota ok">▶ Vídeo pronto para assistir — toque no cartão</p>' : '<p class="tb-nota warn">O agente ainda não enviou o vídeo</p>';
     var acoes = lista.id === 'revisao' ? '<div class="tb-acoes"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>' : '';
     return '<article class="tb-card' + (ep.travado ? ' travado' : '') + '" draggable="true" data-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(ep.titulo) + '">' +
-      (ep.thumb_url ? '<div class="tb-capa' + (fmt === 'short' ? ' vert' : '') + '"><img src="' + esc(ep.thumb_url) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>' : '') +
+      (capa ? '<div class="tb-capa' + (fmt === 'short' ? ' vert' : '') + '"><img src="' + esc(capa) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>' : '') +
       '<div class="tb-card-in"><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span>' +
       (fmt !== 'longo' ? '<span class="tb-lbl f-' + fmt + '">' + FORMATO[fmt] + '</span>' : '') +
       (lista.id === 'arte' ? '<span class="tb-lbl neutro">' + esc(LABEL[ep.etapa]) + '</span>' : '') + '</div>' +
@@ -129,6 +131,12 @@
   }
 
   /* ---------------------------------------------------------------- vídeo para revisão (player que toca no iPhone) */
+  /* Thumb real: a enviada pelo agente; se não houver, a do próprio YouTube (vídeo publicado ou de revisão). Nunca inventada. */
+  function capaDe(ep) {
+    if (ep.thumb_url) return ep.thumb_url;
+    var id = ytId(ep.url_publica) || ytId(ep.video_revisao_url);
+    return id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : '';
+  }
   function ytId(u) {
     var m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{6,20})/);
     return m ? m[1] : null;
@@ -161,7 +169,7 @@
     var mover = '<select class="select" id="tb-mover" aria-label="Mover para">' + LISTAS.map(function (l) { return '<option value="' + l.drop + '"' + (l === lista ? ' selected' : '') + '>' + esc(l.nome) + '</option>'; }).join('') + '</select>';
     var desc = (ep.observacoes || []).map(function (o) { return '<p>' + esc(o) + '</p>'; }).join('') || '<p class="tb-dim">Sem descrição.</p>';
     return '<div class="tb-modal">' +
-      (ep.thumb_url ? '<div class="tb-m-capa"><img src="' + esc(ep.thumb_url) + '" alt=""></div>' : '<div class="tb-m-capa cor" style="--c:' + cor + '"></div>') +
+      (capaDe(ep) ? '<div class="tb-m-capa"><img src="' + esc(capaDe(ep)) + '" alt=""></div>' : '<div class="tb-m-capa cor" style="--c:' + cor + '"></div>') +
       '<button class="tb-x" data-fechar type="button" aria-label="Fechar">✕</button>' +
       '<div class="tb-m-head"><h2>' + esc(ep.titulo) + '</h2><p class="tb-dim">na lista <b>' + esc(lista.nome) + '</b> · ' + esc(nomeCanal(ep.canal_id)) + '</p></div>' +
       secaoVideo(ep) +
