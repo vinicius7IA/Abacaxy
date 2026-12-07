@@ -64,17 +64,8 @@ h1, h2, h3, .page-title, .section-title, .kpi-value, .brand-name { letter-spacin
 .mobile-header { background: rgba(11,15,20,.85); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 .mobile-header .brand-logo svg { width: 22px; height: 30px; }
 .mobile-header .brand-logo .wordmark { font-size: 20px; }
-.bottom-nav { display: none; }
 @media (max-width: 1023px) {
-  .content { padding-bottom: 96px; }
-  .bottom-nav {
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 45;
-    background: rgba(22,27,34,.92); backdrop-filter: blur(18px); border: 1px solid var(--line-strong); border-radius: 20px; padding: 6px;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom));
-  }
-  .bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 14px; font-size: 10.5px; font-weight: 600; color: var(--text-3); text-decoration: none; min-height: 48px; }
-  .bottom-nav a svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .bottom-nav a.active { color: var(--brand); background: rgba(163,230,53,.12); }
+  .content { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 }
 
 /* ---------------- Cartões */

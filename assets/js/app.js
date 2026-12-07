@@ -306,15 +306,6 @@
       return out;
     }).join('');
     nav.innerHTML = html;
-    var bn = DOC.getElementById('bottom-nav');
-    if (bn) {
-      var curtos = { escritorio: 'Escritório', 'visao-geral': 'Visão', canais: 'Canais', producao: 'Produção', agentes: 'Agentes', chat: 'Caxy' };
-      var ordemM = ['escritorio', 'visao-geral', 'producao', 'canais', 'chat'];
-      bn.innerHTML = ordemM.map(function (id) { return NAV.filter(function (n) { return n.id === id; })[0]; }).map(function (item) {
-        var at = path === item.rota || path.indexOf(item.rota + '/') === 0;
-        return '<a href="#' + item.rota + '"' + (at ? ' class="active" aria-current="page"' : '') + '>' + (ICONS[item.icon] || '') + '<span>' + (curtos[item.id] || item.label) + '</span></a>';
-      }).join('');
-    }
   }
 
   /* Atualiza os badges de atenção a partir dos dados reais. */

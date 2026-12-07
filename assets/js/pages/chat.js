@@ -561,13 +561,11 @@
       else if (t.hasAttribute('data-veu')) alternarLado(false);
     });
 
-    /* Ocupa exatamente a altura visível (abaixo do cabeçalho, acima da barra inferior no celular). */
+    /* Ocupa exatamente a altura visível (abaixo do cabeçalho). */
     function encaixar() {
       if (!raiz.isConnected) { window.removeEventListener('resize', encaixar); return; }
       var topo = raiz.getBoundingClientRect().top + window.scrollY;
-      var bn = document.querySelector('.bottom-nav');
-      var bh = bn && getComputedStyle(bn).display !== 'none' ? bn.offsetHeight : 0;
-      raiz.style.height = Math.max(380, window.innerHeight - topo - bh - 14) + 'px';
+      raiz.style.height = Math.max(380, window.innerHeight - topo - 14) + 'px';
     }
     window.addEventListener('resize', encaixar); encaixar(); setTimeout(encaixar, 60);
 
