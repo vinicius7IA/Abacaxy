@@ -1039,3 +1039,33 @@ dialog.esc-dlg { width: min(620px, calc(100vw - 20px)); }
 .pz-card.abaixo { transform: translate(-50%, 14px); }
 .pz-card.esq { transform: translate(-12%, calc(-100% - 44px)); } .pz-card.dir { transform: translate(-88%, calc(-100% - 44px)); }
 .pz-card.abaixo.esq { transform: translate(-12%, 14px); } .pz-card.abaixo.dir { transform: translate(-88%, 14px); }
+
+/* ---- Escritório: o prédio pixel (Habblaud, MIT) embutido + mural de metas por grupo ---- */
+.esc-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.org-kpis .k-alerta b { color: #f87171; }
+.esc-hb { position: relative; height: clamp(420px, 72vh, 760px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line-strong, rgba(255,255,255,.12)); background: #12151d; box-shadow: 0 18px 40px -24px #000; }
+.esc-hb iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #12151d; }
+.esc-hb-load { position: absolute; inset: 0; display: grid; place-items: center; color: #c4ccd6; font-size: 14px; pointer-events: none; background: #12151d; }
+.esc-hb-load[hidden] { display: none; }
+.esc-hb-ctl { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; z-index: 2; }
+.esc-hb-ctl button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(17,20,28,.86); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.esc-hb-ctl button:hover { background: rgba(40,46,60,.95); }
+.esc-dica { margin-top: 10px; } .esc-cred { opacity: .75; }
+.esc-mural { margin-top: 18px; }
+.mural-grupo + .mural-grupo { margin-top: 16px; }
+.mural-gt { font-size: 14px; color: #ffe9c7; margin: 0 0 10px; font-weight: 700; }
+.mural-grupo .mural-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.meta-logo { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; flex: none; }
+.meta-sub { display: block; font-size: 11px; color: #6b7280; margin-top: 1px; }
+.meta-plano .meta-bar i { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+.mural-obj { margin-top: 4px; }
+.pf-av { display: grid; place-items: center; overflow: hidden; background: linear-gradient(180deg, #2a3346, #1b2230); }
+.pf-av img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.pf-av b { font-size: 24px; color: #fff; }
+.pf-av.sl-av { width: 40px; height: 45px; border-radius: 10px; }
+.pf-av.sl-av b { font-size: 16px; }
+.sl-lista small .sl-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+@media (max-width: 1180px) { .mural-grupo .mural-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } .esc-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .esc-hb { height: 64vh; min-height: 380px; border-radius: 14px; } .esc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .esc-kpis > div:last-child { grid-column: span 2; } }
+@media (max-width: 420px) { .mural-grupo .mural-grade { grid-template-columns: 1fr; } }
+.esc-topo { margin-top: 16px; }

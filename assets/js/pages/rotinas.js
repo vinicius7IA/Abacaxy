@@ -175,7 +175,7 @@
     });
 
     var html = '<div class="page-head"><h1 class="page-title">Rotinas e Objetivos</h1>' +
-      '<p>As rotinas são os crons reais do workspace; os objetivos são as 7 metas reais dos goals. Onde a última execução não foi registrada, a página mostra "não registrada" — nunca uma execução inventada.</p></div>' +
+      '<p>As rotinas são os crons reais do workspace; os objetivos são as metas da empresa (as mesmas do mural do Escritório). Onde a última execução não foi registrada, a página mostra "não registrada" — nunca uma execução inventada.</p></div>' +
       '<div class="notice notice-neutral"><strong>Leitura honesta.</strong> "Ativa" significa que o arquivo do cron existe e está habilitado — não que a última execução foi um sucesso. O resultado de cada rotina vem da execução registrada em hidden_files/ (via data/agentes.json). Sem registro, não há resultado.</div>';
 
     /* ============================ (a) ROTINAS ============================ */
@@ -230,61 +230,10 @@
     html += '</div>';
 
     /* ============================ (b) OBJETIVOS ============================ */
+    /* As metas certas da empresa — o MESMO cálculo e o mesmo cartão do mural do Escritório (assets/js/metas.js). */
     html += '<div class="section"><h2 class="section-title">Objetivos</h2>' +
-      '<p class="caption mb-4">Evolução: só existe 1 snapshot de métricas (06/12/2026). Não há série histórica — a evolução de cada meta ganha um ponto novo a cada snapshot diário, nunca por projeção.</p>' +
-      '<div class="grid grid-2">';
-
-    metas.forEach(function (meta) {
-      var medidas = medidasMeta(meta);
-      var marcos = Abacaxi.utils.calcularMarcos(meta, snapshotData);
-      html += '<article class="card">' +
-        '<div class="card-head"><h3 class="card-title">' + esc(meta.titulo) + '</h3>' +
-        (meta.prazo ? '<span class="caption">até ' + fmtDate(meta.prazo) + '</span>' : '<span class="caption">sem prazo</span>') + '</div>' +
-        '<p><strong>Meta:</strong> ' + esc(meta.alvo) + '</p>' +
-        '<div class="kv-list mt-3">';
-
-      medidas.forEach(function (m) {
-        html += '<div class="kv-row"><span class="kv-key">' + esc(m.rotulo) + ' — atual</span><span class="kv-value">' +
-          fmtValorMedida(m.atual, m.unidade) + ' de ' + fmtValorMedida(m.alvo, m.unidade) + ' (' + fmtPctReal(m.pct) + ')</span></div>' +
-          '<div class="mt-2 mb-2"><div class="progress" role="img" aria-label="' + esc(m.rotulo) + ': ' + fmtPctReal(m.pct) + ' da meta"><div class="progress-bar' + (m.pct === 0 ? ' progress-neutral' : '') + '" style="width:' + Math.min(m.pct, 100) + '%"></div></div></div>';
-      });
-
-      if (meta.falta) {
-        var faltaTxt = Object.keys(meta.falta).map(function (k) {
-          var unidade = k === 'vendas_brl' ? 'brl' : (k === 'horas' ? 'horas' : 'int');
-          return fmtValorMedida(meta.falta[k], unidade);
-        }).join(' · ');
-        html += '<div class="kv-row"><span class="kv-key">Falta</span><span class="kv-value">' + faltaTxt + '</span></div>';
-      }
-      html += '<div class="kv-row"><span class="kv-key">Prazo</span><span class="kv-value">' +
-        (meta.prazo ? fmtDate(meta.prazo) : 'não definido') + '</span></div>';
-      if (meta.prazo_fonte) html += '<div class="kv-row"><span class="kv-key">Origem do prazo</span><span class="kv-value" style="font-weight:400">' + esc(meta.prazo_fonte) + '</span></div>';
-      html += '<div class="kv-row"><span class="kv-key">Ritmo necessário</span><span class="kv-value">' +
-        (meta.ritmo_necessario_dia != null
-          ? (meta.ritmo_unidade === 'R$/dia'
-              ? '~' + fmtBRL(meta.ritmo_necessario_dia) + '/dia'
-              : '~' + fmtInt(meta.ritmo_necessario_dia) + ' ' + esc(meta.ritmo_unidade || '/dia'))
-          : 'não calculável — sem prazo definido') + '</span></div>';
-      html += '</div>';
-
-      if (meta.pendencia) html += '<div class="notice notice-warning mt-3"><strong>Pendência:</strong> ' + esc(meta.pendencia) + '</div>';
-
-      if (marcos.length) {
-        html += '<h4 class="mt-4 mb-2">Marcos (calculados pelo ritmo real)</h4>' +
-          '<div class="table-wrap"><table class="tabela-curta"><thead><tr><th scope="col">Data</th><th scope="col" class="num">Marco</th></tr></thead><tbody>' +
-          marcos.map(function (mc) {
-            var unidade = medidas.length ? medidas[0].unidade : 'int';
-            return '<tr><td data-label="Data">' + fmtDate(mc.data) + '</td><td data-label="Marco" class="num">' + fmtValorMedida(mc.valor, unidade) + '</td></tr>';
-          }).join('') + '</tbody></table></div>' +
-          '<p class="caption mt-2">Marco = atual + ritmo × dias desde ' + fmtDate(snapshotData) + ', com teto no alvo.</p>';
-      } else {
-        html += '<p class="caption mt-3">Sem marcos: meta sem prazo/ritmo definido — marcos só existem quando há ritmo diário calculável.</p>';
-      }
-
-      html += '<p class="source-line">Fonte: ' + esc(meta.fonte || '') + ' · ' + fmtDate(meta.atualizado_em) + '</p>';
-      html += '</article>';
-    });
-    html += '</div></div>';
+      '<p class="caption mb-4">As metas da empresa, iguais às do mural do Escritório: cada canal com 10 mil inscritos e monetizado, cada Instagram com 50 mil seguidores, Shopee R$ 100 mil em 6 meses e os planos do Muse a pagar. Números reais do painel; sem dado = não disponível.</p>' +
+      '<div class="mural mural-obj"><div class="mural-guirlanda" aria-hidden="true"></div>' + (Abacaxi.metas ? Abacaxi.metas.html() : '<p class="caption">Metas não disponíveis.</p>') + '</div></div>';
 
     /* ============================ (c) PROSPECÇÃO 7 DIAS ============================ */
     var prosp = rotinasDados.prospeccao_7_dias || null;
@@ -360,7 +309,7 @@
     id: 'objetivos',
     rota: '/objetivos',
     titulo: 'Objetivos',
-    data: ['rotinas', 'metas', 'agentes'],
+    data: ['rotinas', 'metas', 'agentes', 'canais'],
     render: function (p, m) { render(p, m, 'objetivos'); }
   });
 })();

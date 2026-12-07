@@ -232,10 +232,10 @@
   var NAV = [
     { id: 'chat', rota: '/chat', label: 'Chat com Caxy', icon: 'chat', baxi: true, mobile: true },
     { secao: 'Operação' },
+    { id: 'escritorio', rota: '/escritorio', label: 'Escritório', icon: 'escritorio', mobile: true },
     { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
     { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true, mobile: true },
     { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao', mobile: true },
-    { id: 'escritorio', rota: '/escritorio', label: 'Escritório', icon: 'escritorio' },
     { secao: 'Agentes e automação' },
     { id: 'agentes', rota: '/agentes', label: 'Agentes', icon: 'agentes', mobile: true },
     { id: 'rotinas', rota: '/rotinas', label: 'Rotinas', icon: 'rotinas' },
@@ -265,7 +265,7 @@
 
   function rotaAtiva() {
     var hash = (ROOT.location && ROOT.location.hash) || '';
-    var path = hash.replace(/^#/, '') || '/visao-geral';
+    var path = hash.replace(/^#/, '') || '/escritorio';
     if (path.charAt(0) !== '/') path = '/' + path;
     return path;
   }
@@ -306,8 +306,8 @@
     nav.innerHTML = html;
     var bn = DOC.getElementById('bottom-nav');
     if (bn) {
-      var curtos = { 'visao-geral': 'Visão', canais: 'Canais', producao: 'Produção', agentes: 'Agentes', chat: 'Caxy' };
-      var ordemM = ['visao-geral', 'canais', 'producao', 'agentes', 'chat'];
+      var curtos = { escritorio: 'Escritório', 'visao-geral': 'Visão', canais: 'Canais', producao: 'Produção', agentes: 'Agentes', chat: 'Caxy' };
+      var ordemM = ['escritorio', 'visao-geral', 'producao', 'canais', 'chat'];
       bn.innerHTML = ordemM.map(function (id) { return NAV.filter(function (n) { return n.id === id; })[0]; }).map(function (item) {
         var at = path === item.rota || path.indexOf(item.rota + '/') === 0;
         return '<a href="#' + item.rota + '"' + (at ? ' class="active" aria-current="page"' : '') + '>' + (ICONS[item.icon] || '') + '<span>' + (curtos[item.id] || item.label) + '</span></a>';
@@ -343,7 +343,7 @@
     '/integracoes': ['integracoes'],
     '/rotinas': ['rotinas', 'metas', 'agentes'],
     '/muse': ['integracoes', 'agentes'],
-    '/objetivos': ['rotinas', 'metas', 'agentes', 'metricas'],
+    '/objetivos': ['rotinas', 'metas', 'agentes', 'metricas', 'canais'],
     '/escritorio': ['agentes', 'rotinas', 'episodios'],
     '/receita': ['metricas', 'metas', 'canais', 'afiliados'],
     '/financeiro': ['canais', 'episodios', 'metricas'],
@@ -445,7 +445,7 @@
     if (!mount) return;
     var path = rotaAtiva();
     if (path === '/') {
-      ROOT.location.hash = '#/visao-geral';
+      ROOT.location.hash = '#/escritorio';
       return;
     }
     var achado = encontrarPagina(path);
@@ -714,6 +714,16 @@
      registrou algo pelo MCP — recarrega os dados e redesenha a tela atual. Não interrompe quem está
      digitando ou com uma janela aberta: espera o próximo ciclo. */
   var versaoAtual = null, sincronizando = false;
+  /* Página com atualização própria (o Escritório não recarrega o prédio): só troca os dados na tela. */
+  function atualizarTela() {
+    var mount = DOC.getElementById('app'), achado = encontrarPagina(rotaAtiva());
+    if (mount && achado && achado.page.atualizar && mount.firstChild && !mount.querySelector('.skeleton')) {
+      var base = rotaAtiva().split('/').slice(0, 2).join('/');
+      var nomes = achado.page.data || ROUTE_DATA[base] || [];
+      return loadAll(nomes).then(function () { achado.page.atualizar(achado.params, mount); }).catch(render);
+    }
+    render();
+  }
   function iniciarTempoReal() {
     if (!backend) return;
     var ciclo = function () {
@@ -725,7 +735,7 @@
         if (versaoAtual === null) { versaoAtual = chave; return; }
         if (chave === versaoAtual || ocupado) return;
         sincronizando = true;
-        return carregarDoBackend().then(function () { versaoAtual = chave; render(); atualizarRodape(); loadAll(['episodios', 'integracoes']).then(atualizarBadges).catch(function () {}); });
+        return carregarDoBackend().then(function () { versaoAtual = chave; atualizarTela(); atualizarRodape(); loadAll(['episodios', 'integracoes']).then(atualizarBadges).catch(function () {}); });
       }).catch(function () {}).then(function () { sincronizando = false; });
     };
     ciclo(); setInterval(ciclo, 12000);

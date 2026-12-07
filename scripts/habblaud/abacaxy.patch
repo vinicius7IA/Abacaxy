@@ -92,8 +92,228 @@ index 81ccaa0..9d661d4 100644
  ];
  
  export const THEME_COUNT = THEMES.length;
+diff --git a/client/src/embed.ts b/client/src/embed.ts
+new file mode 100644
+index 0000000..e1aa821
+--- /dev/null
++++ b/client/src/embed.ts
+@@ -0,0 +1,214 @@
++// Abacaxy: o escritório embutido na página do Escritório (iframe da mesma origem). Só o prédio — sem as barras do
++// Habblaud. Os dados chegam da página (abx-dados); cliques, arrasto e retratos voltam para ela por postMessage.
++import { OfficeStore } from './net/store';
++import type { AbxDados } from './net/abacaxy';
++import { createWorld } from './world';
++import { avatarCanvas } from './art';
++import { setCoreLayout } from './world/constants';
++
++type ParaPagina =
++  | { tipo: 'abx-pronto' }
++  | { tipo: 'abx-agente'; id: string }
++  | { tipo: 'abx-sala'; id: string }
++  | { tipo: 'abx-mover'; agente: string; sala: string | null }
++  | { tipo: 'abx-retratos'; mapa: Record<string, string> };
++
++function enviar(m: ParaPagina): void {
++  window.parent.postMessage(m, location.origin);
++}
++
++const CSS = `
++.abx-embed body { background: #12151d; touch-action: none; }
++.abx-card { position: fixed; z-index: 5; transform: translate(-50%, calc(-100% - 34px)); min-width: 170px; max-width: 260px; padding: 9px 11px; border-radius: 10px;
++  background: rgba(17, 20, 28, .94); color: #e8ecf3; font: 12px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.35);
++  display: flex; flex-direction: column; gap: 2px; pointer-events: none; border: 1px solid rgba(255,255,255,.08); }
++.abx-card.abaixo { transform: translate(-50%, 22px); }
++.abx-card .n { font-weight: 700; font-size: 13px; }
++.abx-card .s::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: #9ca3af; }
++.abx-card .s-working::before { background: #4ade80; } .abx-card .s-waiting::before { background: #f87171; } .abx-card .s-idle::before { background: #93c5fd; }
++.abx-card .a { color: #c9d4e5; } .abx-card .d { color: #8d97a8; font-size: 11px; margin-top: 3px; }
++.abx-fantasma { position: fixed; z-index: 6; transform: translate(-50%, -130%); padding: 6px 10px; border-radius: 999px; background: #f6c445; color: #1d1a12;
++  font: 600 13px system-ui, -apple-system, sans-serif; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.35); white-space: nowrap; }
++`;
++
++export function startEmbed(): void {
++  const st = document.createElement('style');
++  st.textContent = CSS;
++  document.head.appendChild(st);
++  setCoreLayout('full');
++  document.documentElement.lang = 'pt-BR';
++  document.documentElement.classList.add('abx-embed');
++  const store = new OfficeStore({ mock: true });
++  const canvas = document.getElementById('world') as HTMLCanvasElement;
++  const world = createWorld(canvas, store);
++  world.setOptions({ daylight: 'day', bubbles: 'important', liveliness: 'lively', showNames: true });
++  store.connect();
++
++  // ---- cartão ao passar o mouse
++  const card = document.createElement('div');
++  card.className = 'abx-card';
++  card.hidden = true;
++  document.body.appendChild(card);
++  const ST: Record<string, string> = { working: 'Trabalhando', waiting: 'Precisa de você', idle: 'Sem execução aberta' };
++  world.onHover((id) => {
++    if (!id || arrasto) {
++      card.hidden = true;
++      return;
++    }
++    const a = store.snapshot?.agents.find((x) => x.id === id);
++    const pos = world.screenPositionOf(id);
++    if (!a || !pos) {
++      card.hidden = true;
++      return;
++    }
++    const linha = (t: string, cls = '') => {
++      const s = document.createElement('span');
++      s.textContent = t;
++      if (cls) s.className = cls;
++      return s;
++    };
++    card.replaceChildren(
++      linha(a.name, 'n'),
++      linha(a.role),
++      linha(a.status === 'waiting' ? a.waitingFor || ST.waiting : a.activity ? (ST[a.status] ?? '') : 'Sem execução registrada', 's s-' + a.status),
++      ...(a.activity && a.status === 'working' ? [linha('⚙️ ' + a.activity.text, 'a')] : []),
++      linha('Clique para abrir o perfil · arraste para mudar de sala', 'd'),
++    );
++    card.style.left = Math.round(pos.x) + 'px';
++    card.style.top = Math.round(pos.y) + 'px';
++    card.classList.toggle('abaixo', pos.y < 140);
++    card.hidden = false;
++  });
++
++  // ---- clique (toque) numa pessoa ou numa sala: a página abre o perfil ou a sala
++  world.onSelect((sel) => {
++    if (!sel) return;
++    card.hidden = true;
++    if (sel.type === 'agent') enviar({ tipo: 'abx-agente', id: sel.id });
++    else enviar({ tipo: 'abx-sala', id: sel.id });
++    world.select(null);
++  });
++
++  // ---- arrastar uma pessoa até outra sala (mouse: arrasta direto; toque: segura e arrasta)
++  const fantasma = document.createElement('div');
++  fantasma.className = 'abx-fantasma';
++  fantasma.hidden = true;
++  document.body.appendChild(fantasma);
++  let arrasto: { id: string; nome: string; x0: number; y0: number; pid: number; toque: boolean; pronto: boolean; ativo: boolean; timer: number } | null = null;
++  const ponto = (e: PointerEvent) => {
++    const r = canvas.getBoundingClientRect();
++    return { x: e.clientX - r.left, y: e.clientY - r.top };
++  };
++  const nomeSala = (id: string | null) => (id ? (store.snapshot?.rooms.find((r) => r.id === id)?.name ?? null) : null);
++  window.addEventListener(
++    'pointerdown',
++    (e) => {
++      if (e.target !== canvas || e.button > 0 || !world.pickAt) return;
++      const p = ponto(e);
++      const hit = world.pickAt(p.x, p.y);
++      if (!hit.agent) return;
++      const a = store.snapshot?.agents.find((x) => x.id === hit.agent);
++      const toque = e.pointerType !== 'mouse';
++      arrasto = { id: hit.agent, nome: a?.name ?? hit.agent, x0: e.clientX, y0: e.clientY, pid: e.pointerId, toque, pronto: !toque, ativo: false, timer: 0 };
++      if (!toque) {
++        // mouse: o mundo não começa a arrastar a câmera; o clique sem arrasto abre o perfil (pointerup)
++        e.stopPropagation();
++        return;
++      }
++      arrasto.timer = window.setTimeout(() => {
++        if (!arrasto) return;
++        arrasto.pronto = true;
++        // encerra o arrasto da câmera que o mundo já começou
++        canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, pointerType: e.pointerType, bubbles: true }));
++        navigator.vibrate?.(15);
++        mostrarFantasma(e.clientX, e.clientY, null);
++      }, 380);
++    },
++    { capture: true },
++  );
++  const mostrarFantasma = (x: number, y: number, sala: string | null) => {
++    if (!arrasto) return;
++    arrasto.ativo = true;
++    card.hidden = true;
++    fantasma.textContent = sala ? `${arrasto.nome} → ${sala}` : arrasto.nome;
++    fantasma.style.left = x + 'px';
++    fantasma.style.top = y + 'px';
++    fantasma.hidden = false;
++  };
++  window.addEventListener(
++    'pointermove',
++    (e) => {
++      if (!arrasto || e.pointerId !== arrasto.pid) return;
++      const d = Math.abs(e.clientX - arrasto.x0) + Math.abs(e.clientY - arrasto.y0);
++      if (!arrasto.pronto) {
++        if (d > 10) {
++          clearTimeout(arrasto.timer);
++          arrasto = null;
++        }
++        return;
++      }
++      if (!arrasto.ativo && d < 6) return;
++      e.stopPropagation();
++      const p = ponto(e);
++      mostrarFantasma(e.clientX, e.clientY, nomeSala(world.pickAt?.(p.x, p.y).room ?? null));
++    },
++    { capture: true },
++  );
++  const fim = (e: PointerEvent, cancelado: boolean) => {
++    if (!arrasto || e.pointerId !== arrasto.pid) return;
++    clearTimeout(arrasto.timer);
++    const a = arrasto;
++    arrasto = null;
++    fantasma.hidden = true;
++    card.hidden = true;
++    if (a.ativo) {
++      e.stopPropagation();
++      if (!cancelado) {
++        const p = ponto(e);
++        enviar({ tipo: 'abx-mover', agente: a.id, sala: world.pickAt?.(p.x, p.y).room ?? null });
++      }
++    } else if (!a.toque && !cancelado) enviar({ tipo: 'abx-agente', id: a.id });
++  };
++  window.addEventListener('pointerup', (e) => fim(e, false), { capture: true });
++  document.addEventListener('mouseleave', () => { if (!arrasto) card.hidden = true; });
++  window.addEventListener('pointercancel', (e) => {
++    if (arrasto?.pronto && e.target === canvas && !e.isTrusted) return; // o cancel que nós mesmos mandamos
++    fim(e, true);
++  }, { capture: true });
++  canvas.addEventListener('touchmove', (e) => {
++    if (arrasto?.pronto) e.preventDefault();
++  }, { passive: false });
++
++  // ---- mensagens da página
++  const retratos = new Set<string>();
++  let vistaFeita = false;
++  window.addEventListener('message', (ev) => {
++    if (ev.origin !== location.origin || ev.source !== window.parent) return;
++    const m = ev.data as { tipo?: string; id?: string; dados?: AbxDados };
++    if (m.tipo === 'abx-dados' && m.dados) {
++      store.abacaxy?.receber(m.dados);
++      if (!vistaFeita) {
++        vistaFeita = true;
++        setTimeout(() => world.startView?.(innerWidth < 700 ? 0.95 : 0.8), 250);
++      }
++      // retratos (mesmo boneco do prédio) para o perfil e a lista da sala
++      const mapa: Record<string, string> = {};
++      for (const a of store.abacaxy?.snapshot().agents ?? []) {
++        if (retratos.has(a.id)) continue;
++        try {
++          mapa[a.id] = avatarCanvas(a.seed, { look: a.look, scale: 3 }).toDataURL('image/png');
++          retratos.add(a.id);
++        } catch {
++          // sem retrato: a página usa a inicial
++        }
++      }
++      if (Object.keys(mapa).length) enviar({ tipo: 'abx-retratos', mapa });
++    } else if (m.tipo === 'abx-foco-sala' && m.id) world.focusRoom(m.id);
++    else if (m.tipo === 'abx-foco-agente' && m.id) world.focusAgent(m.id);
++    else if (m.tipo === 'abx-visao') world.overview();
++    else if (m.tipo === 'abx-inicio') world.startView?.(innerWidth < 700 ? 0.95 : 0.8);
++    else if (m.tipo === 'abx-zoom') world.zoomBy(Number((m as { f?: number }).f) || 1.25);
++  });
++  enviar({ tipo: 'abx-pronto' });
++  Object.assign(window, { habblaud: { store, world } });
++}
 diff --git a/client/src/main.ts b/client/src/main.ts
-index 8e70cae..0509d38 100644
+index 8e70cae..b36e549 100644
 --- a/client/src/main.ts
 +++ b/client/src/main.ts
 @@ -2,11 +2,8 @@
@@ -110,43 +330,39 @@ index 8e70cae..0509d38 100644
  
  // Teclado virtual: no iOS (e Android sem interactive-widget) ele só encolhe o visualViewport, e os painéis fixos com
  // inset 0 ficam atrás dele. --kb = altura coberta embaixo; o terminal em tela cheia (styles.css) sobe por ela.
+@@ -21,4 +18,6 @@ if (vv) {
+ const locale = getLocale();
+ const load = LOADERS[locale];
+ const dictionary = load ? load().then((d) => registerDictionary(locale, d)).catch(() => undefined) : Promise.resolve();
+-void dictionary.then(() => import('./app')).then((app) => app.start());
++// Abacaxy: o escritório só existe dentro da página do Escritório (iframe). Aberto sozinho, vai para lá.
++if (window.parent === window) location.replace('/#/escritorio');
++else void dictionary.then(() => import('./embed')).then((m) => m.startEmbed());
 diff --git a/client/src/net/abacaxy.ts b/client/src/net/abacaxy.ts
 new file mode 100644
-index 0000000..efd982f
+index 0000000..ed026eb
 --- /dev/null
 +++ b/client/src/net/abacaxy.ts
-@@ -0,0 +1,258 @@
-+// Fonte de dados do Abacaxy: no lugar do simulador, lê os agentes REAIS do Abacaxy (/api/data, mesma sessão
-+// do painel) e monta o snapshot do escritório. Nada inventado: um agente só aparece se tem execução registrada,
-+// só aparece trabalhando com execução em andamento (menos de 6 h) e as falas vêm das execuções de verdade.
-+import type { Activity, AgentInfo, AgentStatus, FeedItem, Notice, OfficeSnapshot, RoomInfo, TaskItem } from '../../../shared/types';
+@@ -0,0 +1,155 @@
++// Fonte de dados do Abacaxy: no lugar do simulador, o escritório recebe da página do Escritório do Abacaxy
++// (window.parent, mesma origem) os agentes REAIS do painel e monta o snapshot. Nada inventado: "trabalhando" só
++// com execução em andamento registrada; as falas e o feed vêm das execuções de verdade; o confete sai quando uma
++// execução nova termina.
++import type { Activity, AgentInfo, AgentStatus, FeedItem, Notice, OfficeSnapshot, RoomEffect, RoomInfo, TaskItem } from '../../../shared/types';
 +
-+interface Execucao { id?: string; inicio?: string; fim?: string | null; resultado?: string; tarefa?: string; resumo?: string; erro?: string | null; resolvido?: boolean }
-+interface Agente { id: string; nome?: string; nome_pessoa?: string; cargo_id?: string; arquivado?: boolean; especialidade?: string; execucoes?: Execucao[] }
-+interface Cargo { id: string; area?: string; titulo?: string; agentes?: string[] }
-+interface Canal { id: string; nome?: string }
-+interface Tarefa { id: number | string; agente_id?: string | null; cargo_id?: string; titulo?: string; status?: string }
-+
-+const SALAS: Array<{ id: string; t: string; areas?: string[]; canal?: string }> = [
-+  { id: 'direcao', t: 'Direção', areas: ['topo'] },
-+  { id: 'youtube', t: 'YouTube', areas: ['youtube'] },
-+  { id: 'canal-dobra', t: 'Dobra', canal: 'dobra' },
-+  { id: 'canal-prima-rica', t: 'Prima Rica', canal: 'prima-rica' },
-+  { id: 'canal-infantil-cristao', t: 'Durma com Jesus', canal: 'infantil-cristao' },
-+  { id: 'instagram', t: 'Instagram', areas: ['instagram'] },
-+  { id: 'canal-professor-historia', t: 'Professor de História', canal: 'professor-historia' },
-+  { id: 'afiliados', t: 'Afiliados', areas: ['afiliados'] },
-+  { id: 'marketing', t: 'Marketing', areas: ['marketing'] },
-+  { id: 'vendas', t: 'Vendas', areas: ['vendas'] },
-+  { id: 'atendimento', t: 'Atendimento', areas: ['atendimento'] },
-+  { id: 'tecnologia', t: 'Tecnologia', areas: ['tecnologia'] },
-+  { id: 'dados', t: 'Dados', areas: ['dados'] },
-+  { id: 'financeiro', t: 'Financeiro', areas: ['financeiro'] },
-+  { id: 'juridico', t: 'Jurídico', areas: ['juridico'] },
-+  { id: 'rh', t: 'RH de IA', areas: ['rh'] },
-+];
-+const SEIS_HORAS = 6 * 3_600_000;
-+const POLL_MS = 15_000;
++export interface AbxExecucao { id?: string; inicio?: string; fim?: string | null; resultado?: string; tarefa?: string; resumo?: string; erro?: string | null }
++export interface AbxAgente {
++  id: string;
++  nome: string;
++  cargo: string;
++  titulo?: string;
++  sala: string;
++  status: 'working' | 'waiting' | 'idle';
++  espera?: string;
++  execucoes: AbxExecucao[];
++  tarefas: Array<{ id: string | number; titulo: string; status: string }>;
++}
++export interface AbxDados { salas: Array<{ id: string; nome: string }>; agentes: AbxAgente[] }
 +
 +function hash(s: string): number {
 +  let h = 2166136261;
@@ -157,25 +373,9 @@ index 0000000..efd982f
 +  const t = iso ? Date.parse(iso) : NaN;
 +  return Number.isFinite(t) ? t : 0;
 +}
-+function token(): string {
-+  try {
-+    return localStorage.getItem('abacaxy_token') || '';
-+  } catch {
-+    return '';
-+  }
-+}
-+function salaDoCargo(cg: Cargo | undefined): string {
-+  if (!cg) return 'direcao';
-+  const m = /^(roteirista|social)-(.+)$/.exec(cg.id);
-+  if (m && SALAS.some((s) => s.id === 'canal-' + m[2])) return 'canal-' + m[2];
-+  return SALAS.find((s) => (s.areas || []).includes(cg.area || ''))?.id ?? 'direcao';
-+}
-+function ordenadas(ag: Agente): Execucao[] {
-+  return (ag.execucoes || []).slice().sort((a, b) => ms(b.inicio) - ms(a.inicio));
-+}
 +const RES: Record<string, string> = { em_execucao: 'em execução', concluido: 'concluído', parcial: 'parcial', falhou: 'falhou', bloqueado: 'bloqueado' };
 +
-+function atividade(ex: Execucao, agId: string): Activity {
++function atividade(ex: AbxExecucao, agId: string): Activity {
 +  const andando = ex.resultado === 'em_execucao';
 +  const erro = ex.resultado === 'falhou' || ex.resultado === 'bloqueado';
 +  return {
@@ -199,133 +399,70 @@ index 0000000..efd982f
 +  private notices: Notice[] = [];
 +  private vistos = new Set<string>();
 +  private primeira = true;
-+  private versao = '';
++  private efeitos = new Map<string, RoomEffect>();
 +  private readonly startedAt = Date.now();
-+  private timer: ReturnType<typeof setInterval> | null = null;
 +
-+  constructor() {
-+    void this.carregar(true);
-+    this.timer = setInterval(() => void this.carregar(false), POLL_MS);
-+  }
-+
-+  stop(): void {
-+    if (this.timer) clearInterval(this.timer);
-+  }
-+
-+  private aviso(level: Notice['level'], text: string): void {
-+    this.notices.push({ id: `abx-${Date.now()}-${this.notices.length}`, level, text, at: Date.now() });
-+  }
-+
-+  private async carregar(forcar: boolean): Promise<void> {
-+    const h = { Authorization: 'Bearer ' + token() };
-+    try {
-+      if (!forcar) {
-+        const v = await fetch('/api/data?versao=1', { headers: h, cache: 'no-store' });
-+        if (v.ok) {
-+          const j = JSON.stringify(await v.json());
-+          if (j === this.versao) return;
-+          this.versao = j;
-+        }
-+      }
-+      const r = await fetch('/api/data', { headers: h, cache: 'no-store' });
-+      if (r.status === 401) {
-+        if (this.primeira) this.aviso('alert', 'Entre no Abacaxy primeiro: abra o painel, faça login e volte ao Escritório.');
-+        this.primeira = false;
-+        this.dirty = true;
-+        return;
-+      }
-+      if (!r.ok) throw new Error('HTTP ' + r.status);
-+      this.montar(await r.json());
-+    } catch (e) {
-+      if (this.primeira) this.aviso('warn', 'Não foi possível ler os agentes do Abacaxy agora (' + (e as Error).message + ').');
-+      this.primeira = false;
-+      this.dirty = true;
-+    }
-+  }
-+
-+  private montar(all: { datasets?: Record<string, { payload: unknown }>; tarefas?: Tarefa[] }): void {
-+    const ds = all.datasets || {};
-+    const agentes = ((ds.agentes?.payload as { agentes?: Agente[] })?.agentes || []).filter((a) => !a.arquivado && (a.execucoes || []).length);
-+    const cargos = (ds.empresa?.payload as { cargos?: Cargo[] })?.cargos || [];
-+    const canais = ((ds.canais?.payload as { canais?: Canal[] })?.canais || []) as Canal[];
-+    const tarefas = all.tarefas || [];
-+    const cargoPorId = new Map(cargos.map((c) => [c.id, c]));
++  /** Dados novos da página do Escritório (o mesmo modelo que o perfil e a sala usam). */
++  receber(d: AbxDados): void {
 +    const now = Date.now();
-+
-+    const porSala = new Map<string, AgentInfo[]>();
-+    const agents: AgentInfo[] = [];
 +    const novas: FeedItem[] = [];
-+    for (const ag of agentes) {
-+      const cg = ag.cargo_id ? cargoPorId.get(ag.cargo_id) : cargos.find((c) => (c.agentes || []).includes(ag.id));
-+      const roomId = salaDoCargo(cg);
-+      const exs = ordenadas(ag);
++    const agents: AgentInfo[] = [];
++    const nomeSala = new Map(d.salas.map((s) => [s.id, s.nome]));
++    for (const ag of d.agentes) {
++      const exs = (ag.execucoes || []).slice().sort((a, b) => ms(b.inicio) - ms(a.inicio));
 +      const ult = exs[0];
-+      let status: AgentStatus = 'idle';
-+      let waitingFor: string | undefined;
-+      if (ult.resultado === 'em_execucao' && now - ms(ult.inicio) <= SEIS_HORAS) status = 'working';
-+      else if ((ult.resultado === 'bloqueado' || ult.resultado === 'falhou') && !ult.resolvido) {
-+        status = 'waiting';
-+        waitingFor = ult.resultado === 'falhou' ? 'Falhou: precisa do Presidente' : 'Bloqueado: precisa do Presidente';
-+      }
-+      const recent = exs.slice(0, 30).map((e) => atividade(e, ag.id)).reverse();
-+      const minhas = tarefas.filter((t) => t.agente_id === ag.id && t.status !== 'cancelada');
-+      const tasks: TaskItem[] = minhas.map((t) => ({
++      const status: AgentStatus = ag.status;
++      const tasks: TaskItem[] = (ag.tarefas || []).map((t) => ({
 +        id: String(t.id),
 +        title: t.titulo || 'Tarefa',
 +        status: t.status === 'concluida' ? 'completed' : t.status === 'em_execucao' ? 'in_progress' : 'pending',
 +      }));
-+      const nome = ag.nome_pessoa || ag.nome || ag.id;
-+      const info: AgentInfo = {
++      const primeiroNome = ag.nome.trim().split(/\s+/)[0] || ag.nome;
++      const desde = ult ? ms(ult.fim) || ms(ult.inicio) : this.startedAt;
++      agents.push({
 +        id: ag.id,
 +        kind: 'main',
 +        provider: 'external',
-+        roomId,
-+        name: nome,
-+        look: /a$/i.test(nome.trim().split(/\s+/)[0]) ? 'f' : 'm',
-+        role: cg?.titulo || ag.nome || 'Agente',
-+        title: ag.nome || ag.especialidade,
++        roomId: ag.sala,
++        name: ag.nome,
++        look: /a$/i.test(primeiroNome) ? 'f' : 'm',
++        role: ag.cargo,
++        title: ag.titulo,
 +        sessionId: ag.id,
 +        account: 'muse',
 +        status,
-+        waitingFor,
-+        activity: atividade(ult, ag.id),
-+        recent,
++        waitingFor: ag.espera,
++        activity: ult ? atividade(ult, ag.id) : undefined,
++        recent: exs.slice(0, 30).map((e) => atividade(e, ag.id)).reverse(),
 +        tasks,
-+        startedAt: ms(exs[exs.length - 1].inicio) || this.startedAt,
-+        lastEventAt: ms(ult.fim) || ms(ult.inicio) || this.startedAt,
-+        statusSince: ms(ult.fim) || ms(ult.inicio) || this.startedAt,
++        startedAt: exs.length ? ms(exs[exs.length - 1].inicio) || this.startedAt : this.startedAt,
++        lastEventAt: desde,
++        statusSince: desde,
 +        stats: { toolCalls: 0, tokensIn: 0, tokensOut: 0, subagents: 0 },
 +        seed: hash(ag.id),
-+        canMessage: true,
-+      };
-+      agents.push(info);
-+      porSala.set(roomId, [...(porSala.get(roomId) || []), info]);
++        canMessage: false,
++      });
 +      for (const e of exs.slice(0, 30)) {
 +        const a = atividade(e, ag.id);
 +        if (this.vistos.has(a.id)) continue;
 +        this.vistos.add(a.id);
-+        novas.push({ id: a.id, agentId: ag.id, roomId, agentName: nome, roomName: '', account: 'muse', activity: a });
++        novas.push({ id: a.id, agentId: ag.id, roomId: ag.sala, agentName: ag.nome, roomName: nomeSala.get(ag.sala) || '', account: 'muse', activity: a });
 +      }
 +    }
-+    const rooms: RoomInfo[] = [];
-+    SALAS.forEach((s, i) => {
-+      if (!porSala.has(s.id)) return;
-+      const canal = s.canal ? canais.find((c) => c.id === s.canal) : undefined;
-+      rooms.push({ id: s.id, name: canal?.nome?.replace(/\s*\(Kids\)$/, '') || s.t, path: 'abacaxy/' + s.id, slot: i, seed: hash(s.id), createdAt: this.startedAt });
-+    });
-+    const nomeSala = new Map(rooms.map((r) => [r.id, r.name]));
 +    novas.sort((a, b) => a.activity.at - b.activity.at);
-+    // Na primeira leitura entram só as últimas, para o feed não abrir com centenas de itens antigos.
-+    const entrar = this.primeira ? novas.slice(-15) : novas;
-+    entrar.forEach((f) => (f.roomName = nomeSala.get(f.roomId) || ''));
 +    if (!this.primeira) {
-+      for (const f of entrar) {
-+        if (f.activity.kind === 'error') this.aviso('alert', `${f.agentName}: ${f.activity.text} (${f.activity.detail || 'precisa de atenção'})`);
-+        else if (f.activity.kind === 'done') this.aviso('success', `${f.agentName} terminou: ${f.activity.text}`);
++      for (const f of novas) {
++        if (f.activity.kind === 'done') {
++          // Confete na sala de quem terminou uma execução de verdade.
++          this.efeitos.set(f.roomId, { kind: 'party', text: `${f.agentName} terminou: ${f.activity.text}`, at: now, until: now + 15_000, agentId: f.agentId });
++          this.notices.push({ id: `abx-${f.id}`, level: 'success', text: `${f.agentName} terminou: ${f.activity.text}`, agentId: f.agentId, roomId: f.roomId, at: now });
++        } else if (f.activity.kind === 'error') {
++          this.efeitos.set(f.roomId, { kind: 'alarm', text: `${f.agentName}: ${f.activity.text}`, at: now, until: now + 10_000, agentId: f.agentId });
++        }
 +      }
 +    }
-+    this.feed.push(...entrar);
-+    this.rooms = rooms;
++    this.feed.push(...(this.primeira ? novas.slice(-15) : novas));
++    this.rooms = d.salas.map((s, i) => ({ id: s.id, name: s.nome, path: 'abacaxy/' + s.id, slot: i, seed: hash(s.id), createdAt: this.startedAt }));
 +    this.agents = agents;
 +    this.primeira = false;
 +    this.rev++;
@@ -336,7 +473,10 @@ index 0000000..efd982f
 +    return {
 +      rev: this.rev,
 +      serverTime: now,
-+      rooms: this.rooms.map((r) => ({ ...r })),
++      rooms: this.rooms.map((r) => {
++        const ef = this.efeitos.get(r.id);
++        return ef && ef.until > now ? { ...r, effect: { ...ef } } : { ...r };
++      }),
 +      agents: this.agents.map((a) => ({ ...a, recent: a.recent.slice(), tasks: a.tasks.slice() })),
 +      accounts: [],
 +      meta: { demo: false, sources: [], startedAt: this.startedAt, version: 'abacaxy' },
@@ -351,23 +491,8 @@ index 0000000..efd982f
 +    return r;
 +  }
 +
-+  /** Mensagem do Presidente: vai para a caixa de entrada do agente no Abacaxy (o agente lê pelo MCP). */
-+  receiveMessage(agentId: string, text: string): boolean {
-+    if (!this.agents.some((a) => a.id === agentId)) return false;
-+    void fetch('/api/acao', {
-+      method: 'POST',
-+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-+      body: JSON.stringify({ acao: 'agente_msg', agente_id: agentId, texto: text }),
-+    })
-+      .then((r) => {
-+        this.aviso(r.ok ? 'success' : 'alert', r.ok ? 'Mensagem entregue na caixa do agente (ele lê na próxima execução no Muse).' : 'A mensagem não foi entregue (erro ' + r.status + ').');
-+        this.dirty = true;
-+      })
-+      .catch(() => {
-+        this.aviso('alert', 'A mensagem não foi entregue (sem conexão).');
-+        this.dirty = true;
-+      });
-+    return true;
++  receiveMessage(): boolean {
++    return false;
 +  }
 +
 +  decidePermission(): boolean {
@@ -375,7 +500,7 @@ index 0000000..efd982f
 +  }
 +}
 diff --git a/client/src/net/store.ts b/client/src/net/store.ts
-index 1e8d4f9..f7b105d 100644
+index 1e8d4f9..e32ab33 100644
 --- a/client/src/net/store.ts
 +++ b/client/src/net/store.ts
 @@ -8,7 +8,7 @@ import type { AppearanceParts } from '../../../shared/appearance';
@@ -396,12 +521,25 @@ index 1e8d4f9..f7b105d 100644
        this.applySnapshot(sim.snapshot());
        return undefined;
      }
-@@ -555,14 +555,14 @@ export class OfficeStore {
+@@ -400,7 +400,7 @@ export class OfficeStore {
+     this.mockOutbox.set(msg.id, msg);
+     setTimeout(() => {
+       const sim = this.mockSim;
+-      const ok = !!sim?.receiveMessage(agentId, text);
++      const ok = !!sim?.receiveMessage();
+       Object.assign(msg, { status: ok ? 'delivered' : 'failed', updatedAt: Date.now() }, ok ? {} : { error: tr('o agente saiu do escritório') });
+       if (ok && sim) this.applySnapshot(sim.snapshot());
+     }, 1_000);
+@@ -555,14 +555,18 @@ export class OfficeStore {
    }
  
    /** Simulador do modo ?mock=1 (também responde os pedidos de permissão fictícios). */
 -  private mockSim: DemoSimulator | null = null;
 +  private mockSim: AbacaxySource | null = null;
++  /** Abacaxy: a fonte que recebe os dados da página do Escritório. */
++  get abacaxy(): AbacaxySource | null {
++    return this.mockSim;
++  }
  
    private startMock(): void {
      if (this.mockTimer) return;
@@ -447,11 +585,74 @@ index fcf12bf..c1a1260 100644
          : conn === 'open'
            ? tr('Recebendo eventos do servidor em tempo real')
            : tr('Sem conexão com o servidor do Habblaud'),
+diff --git a/client/src/world/api.ts b/client/src/world/api.ts
+index 08fcfc1..c989d82 100644
+--- a/client/src/world/api.ts
++++ b/client/src/world/api.ts
+@@ -123,6 +123,10 @@ export interface WorldApi {
+    * escritório continua à vista, mas a 30 qps gasta cerca de metade da CPU.
+    */
+   setFrameCap?(fps: number): void;
++  /** Abacaxy: quem (agente) e qual sala estão neste ponto da tela. */
++  pickAt?(sx: number, sy: number): { agent: string | null; room: string | null };
++  /** Abacaxy: vista inicial com o prédio ocupando `fill` da altura da tela. */
++  startView?(fill: number): void;
+   destroy(): void;
+ }
+ 
+diff --git a/client/src/world/index.ts b/client/src/world/index.ts
+index 78d3f80..6b54dc1 100644
+--- a/client/src/world/index.ts
++++ b/client/src/world/index.ts
+@@ -572,6 +572,33 @@ export function createWorld(canvas: HTMLCanvasElement, store: OfficeStore, o: Cr
+       frameCap = next;
+       wake();
+     },
++    /** Abacaxy: vista inicial — o prédio ocupa `fill` da altura da tela, começando pela esquerda (recepção, copa). */
++    startView: (fill: number) => {
++      const b = buildingRect();
++      const zFit = overviewTarget().zoom;
++      const z = Math.min(4, Math.max(zFit, camera.minZoom, (camera.viewH * fill) / (b.h + 4 * TILE)));
++      const halfW = camera.viewW / 2 / z;
++      const cx = Math.max(b.x + halfW - 2 * TILE, Math.min(b.x + b.w / 2, b.x + b.w - halfW + 2 * TILE));
++      const c = camera.centerFor(z <= zFit + 1e-3 ? b.x + b.w / 2 : cx, b.y + b.h / 2 + TILE, z);
++      camera.follow = null;
++      camera.stop();
++      camera.x = c.x;
++      camera.y = c.y;
++      camera.zoom = z;
++      camera.clamp();
++      userMoved = true;
++      wake();
++    },
++    pickAt: (sx: number, sy: number) => {
++      const hit = pick(sx, sy);
++      const w = camera.screenToWorld(sx, sy);
++      const agent = hit?.type === 'agent' ? hit.id : null;
++      const room =
++        hit?.type === 'room'
++          ? hit.id
++          : ([...sim.rooms.values()].find((r) => r.present && !r.ghost && inRect(r.layout.rect, Math.floor(w.x / TILE), Math.floor(w.y / TILE)))?.id ?? null);
++      return { agent, room };
++    },
+     destroy: () => {
+       cancelAnimationFrame(raf);
+       clearTimeout(timer);
 diff --git a/client/src/world/render/seasonal.ts b/client/src/world/render/seasonal.ts
-index f80bbc5..6aff245 100644
+index f80bbc5..c83b4de 100644
 --- a/client/src/world/render/seasonal.ts
 +++ b/client/src/world/render/seasonal.ts
-@@ -38,7 +38,7 @@ export function seasonalFurniture(theme: SeasonalTheme, kind: FurnitureKind, are
+@@ -20,7 +20,8 @@ function prop(kind: SeasonalProp): Sprite {
+ }
+ 
+ export function seasonalCostume(theme: SeasonalTheme, seed: number): CharacterFrameRequest['costume'] {
+-  if (theme === 'christmas') return 'santa';
++  // Abacaxy: Natal discreto (árvore e presentes), sem fantasia de Papai Noel em todo mundo.
++  if (theme === 'christmas') return undefined;
+   if (theme === 'halloween') return (['witch', 'pumpkin', 'vampire'] as const)[(seed >>> 0) % 3];
+   return undefined;
+ }
+@@ -38,7 +39,7 @@ export function seasonalFurniture(theme: SeasonalTheme, kind: FurnitureKind, are
  }
  
  export function seasonalRugColor(theme: SeasonalTheme, original: string): string {
@@ -460,7 +661,7 @@ index f80bbc5..6aff245 100644
  }
  
  export function seasonalWallStyle(theme: SeasonalTheme, original: WallStyle): WallStyle {
-@@ -48,7 +48,7 @@ export function seasonalWallStyle(theme: SeasonalTheme, original: WallStyle): Wa
+@@ -48,7 +49,7 @@ export function seasonalWallStyle(theme: SeasonalTheme, original: WallStyle): Wa
  
  /** Motivos de tapete (cacheados junto com o piso). */
  export function decorateSeasonalRug(ctx: CanvasRenderingContext2D, theme: SeasonalTheme, rug: { x: number; y: number; w: number; h: number }): void {

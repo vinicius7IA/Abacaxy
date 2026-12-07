@@ -85,7 +85,7 @@
     var pts = f.pontos;
     var fonte = pts.length ? pts[pts.length - 1].fonte : '';
     var vazio = '<div class="empty-state"><h3>Sem snapshots neste período</h3><p>A série histórica começa em 06/12/2026 e cresce a cada checagem diária.</p></div>';
-    var mMonet = metaPorId('monetizacao-dobra'), mViews = metaPorId('dobra-1m-views-100-reels');
+    var mMonet = metaPorId('monetizacao-dobra'), mViews = null;
     var canais = (D().canais && D().canais.canais) || [];
     var barras = function (campo) {
       return canais.map(function (c) { return { rotulo: c.nome, rotuloCurto: ROTULO_CURTO[c.slug] || c.nome, valor: c.metricas ? c.metricas[campo] : null, fonte: c.metricas ? c.metricas.fonte : '', nota: 'não criado' }; });
