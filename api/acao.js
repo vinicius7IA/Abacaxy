@@ -20,6 +20,8 @@ module.exports = async (req, res) => {
       return send(res, 200, await rpc('abacaxi_upsert_video', { p_payload: { id, canal_id: v.canal_id, titulo: String(v.titulo).trim(), formato: v.formato || 'longo', etapa: 1, data_prevista: v.data_prevista || null, ator } }));
     }
     // Escritório: o Presidente comanda os agentes (tarefa, conversa, mover de sala, dar nome)
+    // Escritório: reuniões acontecendo agora e quem está dentro (presença real)
+    if (b.acao === 'reunioes_ativas') return send(res, 200, { reunioes: (await rpc('abacaxi_reunioes_ativas', {})) || [] });
     if (b.acao === 'reuniao') {
       /* nomes oficiais (iguais aos da ferramenta abacaxy_reuniao): entrar, ver, falar, levantar_mao, abaixar_mao, sair.
          Só do Presidente no app: ping (presença), decidir, encerrar. Nomes antigos continuam aceitos. */

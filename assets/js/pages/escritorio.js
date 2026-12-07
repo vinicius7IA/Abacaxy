@@ -259,6 +259,21 @@
         ps.slice(i * POR_SALA, (i + 1) * POR_SALA).forEach(function (p) { salaDe[p.id] = id; });
       }
     });
+    /* sala de reunião do prédio: quem está numa reunião agora (presença real) senta lá; sem reunião, fica vazia */
+    var salasReu = [], usado = {};
+    AO_VIVO.lista.forEach(function (r) {
+      var suf = sufixoReu(r.reuniao); if (suf === null) return;
+      var ps = (r.presentes || []).map(function (p) { return p.quem; }).filter(function (q) { return m.porId[q] && !usado[q]; });
+      if (!ps.length) return;
+      var base = 'reu-' + (suf || 'geral'), nome = 'Reunião: ' + nomeReuCurto(suf);
+      for (var i = 0; i < Math.ceil(ps.length / POR_SALA); i++) {
+        var id = i ? base + '~' + (i + 1) : base;
+        salasReu.push({ id: id, nome: i ? nome + ' ' + (i + 1) : nome });
+        ps.slice(i * POR_SALA, (i + 1) * POR_SALA).forEach(function (q) { usado[q] = 1; salaDe[q] = id; });
+      }
+    });
+    if (!salasReu.length) salasReu.push({ id: 'reu', nome: 'Sala de Reunião' });
+    salas.splice.apply(salas, [Math.min(1, salas.length), 0].concat(salasReu));
     return {
       salas: salas,
       agentes: m.todos.map(function (p) {
@@ -275,6 +290,53 @@
   }
   var POR_SALA = 6;
   function salaBase(id) { return id ? String(id).split('~')[0] : id; }
+
+  /* ---------------------------------------------------------------- reuniões ao vivo dentro do escritório */
+  var AO_VIVO = { lista: [], chave: '', timer: null };
+  /* 'reuniao-2026-12-08-daily-youtube' → 'daily-youtube'; geral → ''; formato estranho → null */
+  function sufixoReu(id) { var mm = /^reuniao-\d{4}-\d{2}-\d{2}(?:-([a-z0-9][a-z0-9-]{0,40}))?$/.exec(String(id || '')); return mm ? (mm[1] || '') : null; }
+  function salaValida(suf) { return /^(daily-[a-z0-9-]{2,30}|direcao|weekly|monthly)$/.test(suf || '') ? suf : ''; }
+  function nomeReuCurto(suf) { var emp = A.data.empresa; return salaValida(suf) ? nomeSala(salaValida(suf), emp) : 'geral'; }
+  function nomeReuLongo(suf) { var emp = A.data.empresa, ag = agendaHoje(emp); return salaValida(suf) ? nomeSala(salaValida(suf), emp) : (ag ? ag.titulo : 'Reunião geral'); }
+  function destravarVoz() { if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} } }
+  /* abre a Sala de Reunião; com assistir=true entra direto vendo e ouvindo, sem aparecer para os outros */
+  function abrirReuniao(suf, assistir) {
+    destravarVoz(); REU.autoAssistir = !!assistir;
+    var s = salaValida(suf); location.hash = '#/reuniao' + (s ? '/' + s : '');
+  }
+  function quemNome(id) { var c = MUNDO.ctx, p = c && c.m.porId[id]; return id === 'presidente' ? 'Você' : p ? p.nome : id; }
+  function htmlAoVivo() {
+    var l = AO_VIVO.lista.filter(function (r) { return sufixoReu(r.reuniao) !== null && (r.presentes || []).length; });
+    if (!l.length) return '<div class="esc-live vazio"><span class="lv-dot"></span><span>Nenhuma reunião acontecendo agora. Quando alguém entrar numa reunião, ele aparece sentado na <b>Sala de Reunião</b> do prédio.</span><button type="button" class="btn btn-ghost btn-sm" data-reu-ir="">Abrir Sala de Reunião</button></div>';
+    return l.map(function (r) {
+      var suf = sufixoReu(r.reuniao), ps = r.presentes || [], uf = r.ultima_fala;
+      return '<div class="esc-live"><span class="lv-tag"><span class="lv-dot on"></span>AO VIVO</span>' +
+        '<div class="lv-tx"><b>' + esc(nomeReuLongo(suf)) + '</b><small>' + ps.length + (ps.length === 1 ? ' pessoa' : ' pessoas') + ': ' + esc(ps.slice(0, 4).map(function (p) { return quemNome(p.quem); }).join(', ') + (ps.length > 4 ? ' e mais ' + (ps.length - 4) : '')) + ' · ' + (r.falas || 0) + ' fala' + (r.falas === 1 ? '' : 's') + '</small>' +
+        (uf ? '<p>“' + esc(quemNome(uf.quem) + ': ' + uf.texto) + '”</p>' : '<p class="caption">Ninguém falou ainda.</p>') + '</div>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-reu-ver="' + esc(suf) + '">🎧 Ver e ouvir</button></div>';
+    }).join('');
+  }
+  function buscarAoVivo() {
+    var c = MUNDO.ctx;
+    if (!c || !document.body.contains(c.mount) || !c.mount.querySelector('.esc-hb iframe')) { clearInterval(AO_VIVO.timer); AO_VIVO.timer = null; return; }
+    if (document.hidden) return;
+    A.api('/api/acao', { acao: 'reunioes_ativas' }).then(function (r) {
+      var lista = (r && r.reunioes) || [], chave = JSON.stringify(lista);
+      if (chave === AO_VIVO.chave) return;
+      AO_VIVO.chave = chave; AO_VIVO.lista = lista;
+      var c2 = MUNDO.ctx; if (!c2) return;
+      var box = c2.mount.querySelector('.esc-aovivo'); if (box) box.innerHTML = htmlAoVivo();
+      enviarDados(c2);
+    }).catch(function () {});
+  }
+  function ligarAoVivo(mount) {
+    if (mount._lvH) mount.removeEventListener('click', mount._lvH);
+    mount.addEventListener('click', mount._lvH = function (ev) {
+      var b = ev.target.closest('[data-reu-ver],[data-reu-ir]'); if (!b) return;
+      if (b.hasAttribute('data-reu-ver')) abrirReuniao(b.getAttribute('data-reu-ver'), true); else abrirReuniao('', false);
+    });
+    clearInterval(AO_VIVO.timer); AO_VIVO.timer = setInterval(buscarAoVivo, 8000); buscarAoVivo();
+  }
   function predio(ctx) { var f = ctx && ctx.mount.querySelector('.esc-hb iframe'); return f && f.contentWindow ? f.contentWindow : null; }
   function paraPredio(ctx, msg) { var w = predio(ctx); if (w) w.postMessage(msg, location.origin); }
   function enviarDados(ctx) { if (MUNDO.pronto) paraPredio(ctx, { tipo: 'abx-dados', dados: dadosDoPredio(ctx.m) }); }
@@ -286,10 +348,16 @@
     var d = ev.data || {};
     if (d.tipo === 'abx-pronto') { MUNDO.pronto = true; enviarDados(ctx); var ld = ctx.mount.querySelector('.esc-hb-load'); if (ld) ld.hidden = true; }
     else if (d.tipo === 'abx-agente') { var p = ctx.m.porId[d.id]; if (p) abrirPerfil(ctx, p, 'perfil'); }
-    else if (d.tipo === 'abx-sala') { var sx = ctx.m.porSala[salaBase(d.id)]; if (sx) abrirSala(ctx, sx); }
+    else if (d.tipo === 'abx-sala') {
+      var bs = salaBase(d.id);
+      if (bs === 'reu') abrirReuniao('', false);
+      else if (/^reu-/.test(bs)) abrirReuniao(bs === 'reu-geral' ? '' : bs.slice(4), true);
+      else { var sx = ctx.m.porSala[bs]; if (sx) abrirSala(ctx, sx); }
+    }
     else if (d.tipo === 'abx-mover') {
       var q = ctx.m.porId[d.agente], s = d.sala ? ctx.m.porSala[salaBase(d.sala)] : null;
       if (!q || q.presidente) return;
+      if (d.sala && /^reu/.test(salaBase(d.sala))) { avisar('Para chamar alguém para a reunião, abra a Sala de Reunião e use 👥 Chamar. Ele aparece aqui quando entrar de verdade.'); return; }
       if (!s) { avisar('Solte a pessoa dentro de uma sala para mudar o cargo dela.'); return; }
       if (s !== q.sala) confirmarMover(ctx, q, s);
     } else if (d.tipo === 'abx-retratos' && d.mapa) {
@@ -338,6 +406,7 @@
     mount.innerHTML =
       '<div class="page-bar"><div><h1 class="page-title">Escritório</h1></div></div>' + abas() +
       '<div class="esc-agora">' + (A.linha ? A.linha.html() : '') + '</div>' +
+      '<div class="esc-aovivo" aria-live="polite">' + htmlAoVivo() + '</div>' +
       '<div class="esc-hb"><iframe src="/habblaud/index.html?v=' + HB_VERSAO + '" title="Escritório da Abacaxy visto de cima: salas, pessoas e o que cada uma está fazendo" allow="vibrate"></iframe>' +
       '<div class="esc-hb-load">Abrindo o escritório…</div>' +
       '<div class="esc-hb-ctl" role="group" aria-label="Câmera"><button type="button" data-cam="menos" aria-label="Afastar">−</button><button type="button" data-cam="mais" aria-label="Aproximar">+</button><button type="button" data-cam="inicio" aria-label="Voltar à vista inicial">⌂</button><button type="button" data-cam="visao" aria-label="Ver o prédio inteiro">⤢</button></div></div>' +
@@ -348,6 +417,7 @@
       '<dialog class="dlg esc-dlg" id="esc-dlg"></dialog><dialog class="dlg" id="org-dlg"></dialog>';
     ligarAbas(params, mount);
     ligarPartes(ctx);
+    ligarAoVivo(mount);
     mount.querySelectorAll('[data-cam]').forEach(function (b) {
       b.onclick = function () { var c = b.getAttribute('data-cam'); paraPredio(ctx, c === 'visao' ? { tipo: 'abx-visao' } : c === 'inicio' ? { tipo: 'abx-inicio' } : { tipo: 'abx-zoom', f: c === 'mais' ? 1.25 : 0.8 }); };
     });
@@ -615,14 +685,15 @@
     if (!REU.entrou) { var lh = lobbyHTML(); if (palco._h !== lh) { palco.innerHTML = lh; palco._h = lh; } return; }
     palco._h = null;
     var ps = presentes().slice();
-    if (!ps.some(function (p) { return p.quem === 'presidente'; })) ps.unshift({ quem: 'presidente', tipo: 'humano' });
+    if (!REU.assistindo && !ps.some(function (p) { return p.quem === 'presidente'; })) ps.unshift({ quem: 'presidente', tipo: 'humano' });
     var chave = ps.map(function (p) { return p.quem; }).join(',');
     var n = ps.length, larg = palco.clientWidth || innerWidth;
     var cols = larg < 700 ? (n <= 1 ? 1 : 2) : n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4;
     if (chave !== REU.chave || !palco.querySelector('.mt-grade')) {
       REU.chave = chave;
       palco.innerHTML = '<div class="mt-grade" style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '">' + ps.map(quadroHTML).join('') + '</div>' +
-        (n === 1 ? '<div class="mt-so">Só você na sala por enquanto. Os agentes do Muse entram pela ferramenta <b>abacaxy_reuniao</b>' + (REU.ia ? '.' : '; o Caxy do app entra quando a IA estiver ligada (chave MODEL_API_KEY na Vercel).') + ' Use 👥 para chamar alguém.</div>' : '');
+        (REU.assistindo && !n ? '<div class="mt-so">Ninguém está nesta reunião agora. Você está só assistindo: quando alguém entrar e falar, aparece aqui e você ouve.</div>' : '') +
+        (!REU.assistindo && n === 1 ? '<div class="mt-so">Só você na sala por enquanto. Os agentes do Muse entram pela ferramenta <b>abacaxy_reuniao</b>' + (REU.ia ? '.' : '; o Caxy do app entra quando a IA estiver ligada (chave MODEL_API_KEY na Vercel).') + ' Use 👥 para chamar alguém.</div>' : '');
     } else {
       ps.forEach(function (pr) {
         var el = palco.querySelector('.mt[data-q="' + CSS.escape(pr.quem) + '"]'); if (!el) return;
@@ -634,7 +705,7 @@
       });
     }
     var cont = m.querySelector('[data-mc-n]'); if (cont) cont.textContent = ps.length;
-    var top = m.querySelector('.meet-n'); if (top) top.textContent = ps.length + (ps.length === 1 ? ' pessoa' : ' pessoas') + ' na sala';
+    var top = m.querySelector('.meet-n'); if (top) top.textContent = ps.length + (ps.length === 1 ? ' pessoa' : ' pessoas') + ' na sala' + (REU.assistindo ? ' · você está assistindo' : '');
   }
   function tituloSala() { var emp = REU.ctx && REU.ctx.emp, ag = !REU.sala && agendaHoje(emp); return nomeSala(REU.sala, emp) || (ag ? ag.titulo : 'Reunião de hoje'); }
   function subSala() {
@@ -648,8 +719,9 @@
     return '<div class="meet-lobby"><div class="mt lobby" style="--bg:' + corDe('presidente') + '"><div class="mt-av">' + avatarGrande(pessoaReu('presidente')) + '</div><span class="mt-mic">' + SVG_MUDO + '</span><span class="mt-nome">Você<small>microfone começa mudo</small></span></div>' +
       '<div class="meet-lobby-tx">' + salasHTML(REU.ctx && REU.ctx.emp) + '<h2>' + esc(tituloSala()) + '</h2><p class="caption">' + esc(subSala()) + 'Sala de Reunião do Abacaxy</p>' +
       '<div class="meet-quem">' + (ps.length ? '<div class="meet-avs">' + ps.slice(0, 5).map(function (p) { return '<span class="meet-mini">' + avatarGrande(pessoaReu(p.quem)) + '</span>'; }).join('') + '</div><p>' + esc(nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ' e mais ' + (nomes.length - 3) : '')) + (nomes.length > 1 ? ' estão' : ' está') + ' na reunião</p>' : '<p>Ninguém entrou ainda.</p>') + '</div>' +
-      '<button type="button" class="btn btn-primary meet-entrar" data-mc="entrar">Participar agora</button>' +
-      '<p class="caption">Só aparece quem entrar de verdade. ' + (REU.ia ? 'O Caxy entra junto com você.' : 'O Caxy do app entra quando a IA estiver ligada.') + ' Os agentes do Muse entram pelo conector.</p></div></div>';
+      '<div class="meet-bts"><button type="button" class="btn btn-primary meet-entrar" data-mc="entrar">Participar agora</button>' +
+      '<button type="button" class="btn meet-assistir" data-mc="assistir">🎧 Só assistir e ouvir</button></div>' +
+      '<p class="caption">Assistindo, você vê e ouve a conversa sem aparecer na sala. Só aparece quem entrar de verdade. ' + (REU.ia ? 'O Caxy entra junto com você.' : 'O Caxy do app entra quando a IA estiver ligada.') + ' Os agentes do Muse entram pelo conector.</p></div></div>';
   }
 
   /* ---------- painel lateral (chat, pessoas, decisões) */
@@ -661,13 +733,14 @@
     var t = REU.painel;
     if (t === 'chat') return '<div class="ml-cab"><h3>Mensagens na reunião</h3><button type="button" class="btn btn-ghost btn-icon" data-mc="fechar" aria-label="Fechar">✕</button></div>' +
       '<ul class="ml-chat">' + (REU.falas.length ? REU.falas.map(falaHTML).join('') : '<li class="vazio">As falas da reunião aparecem aqui.</li>') + '</ul>' +
-      '<form class="ml-form"><textarea class="input" rows="1" maxlength="4000" placeholder="Enviar mensagem para todos"></textarea><button class="btn btn-primary btn-sm" type="submit">Enviar</button></form>';
+      (REU.assistindo ? '<div class="ml-assist"><p class="caption">Você está só assistindo. Para falar, participe da reunião.</p><button type="button" class="btn btn-primary btn-sm" data-mc="participar">Participar</button></div>' :
+      '<form class="ml-form"><textarea class="input" rows="1" maxlength="4000" placeholder="Enviar mensagem para todos"></textarea><button class="btn btn-primary btn-sm" type="submit">Enviar</button></form>');
     if (t === 'pessoas') {
       var ps = presentes().slice().sort(function (a, b) { return (b.mao ? 1 : 0) - (a.mao ? 1 : 0); }), ids = {};
       ps.forEach(function (p) { ids[p.quem] = 1; });
       var fora = (REU.ctx ? REU.ctx.m.todos : []).filter(function (p) { return !p.presidente && !ids[p.id]; });
       return '<div class="ml-cab"><h3>Pessoas</h3><button type="button" class="btn btn-ghost btn-icon" data-mc="fechar" aria-label="Fechar">✕</button></div>' +
-        '<p class="ml-sub">Na reunião (' + (ps.length || 1) + ')</p><ul class="ml-pes">' + (ps.length ? ps : [{ quem: 'presidente' }]).map(function (pr) {
+        '<p class="ml-sub">Na reunião (' + (ps.length || (REU.assistindo ? 0 : 1)) + ')' + (REU.assistindo ? ' · você está assistindo' : '') + '</p><ul class="ml-pes">' + (ps.length || REU.assistindo ? ps : [{ quem: 'presidente' }]).map(function (pr) {
           var pp = pessoaReu(pr.quem);
           return '<li><span class="meet-mini">' + avatarGrande(pp) + '</span><div><b>' + esc(pp.eu ? 'Você' : pp.nome) + (pr.mao ? ' ✋' : '') + '</b><small>' + esc(pp.cargo) + (pr.via === 'muse' ? ' · pelo Muse' : pr.via === 'app' && pr.quem !== 'presidente' ? ' · IA do app' : '') + '</small></div>' +
             (pr.mao ? '<button type="button" class="btn btn-primary btn-sm" data-mc="palavra" data-q="' + esc(pr.quem) + '">Dar a palavra</button>' : pp.p && !pp.eu ? '<button type="button" class="btn btn-ghost btn-sm" data-mc="perfil" data-q="' + esc(pr.quem) + '">Perfil</button>' : '') + '</li>';
@@ -801,17 +874,17 @@
       }
       REU.ultimo = Math.max(REU.ultimo, r.ultimo_id || 0, (REU.falas[REU.falas.length - 1] || {}).id || 0);
       /* o Presidente "caiu" (aba fechada, sem ping): volta para a entrada */
-      if (REU.entrou && !forcar && !presentes().some(function (p) { return p.quem === 'presidente'; }) && Date.now() - (REU.entrouEm || 0) > 8000) { REU.entrou = false; sairTela(); }
+      if (REU.entrou && !REU.assistindo && !forcar && !presentes().some(function (p) { return p.quem === 'presidente'; }) && Date.now() - (REU.entrouEm || 0) > 8000) { REU.entrou = false; sairTela(); }
       pintarPalco(); repintarPainel(); badge(); proximaFala();
     }).catch(function () {});
   }
   function pararSala() {
     clearInterval(REU.timer); clearInterval(REU.ping); REU.timer = REU.ping = null;
-    REU.mic = false; pausarEscuta(); try { speechSynthesis.cancel(); } catch (e) {}
+    REU.mic = false; REU.assistindo = false; pausarEscuta(); try { speechSynthesis.cancel(); } catch (e) {}
     document.body.classList.remove('meet-on');
   }
   function sairTela() {
-    clearInterval(REU.ping); REU.ping = null; REU.mic = false; pausarEscuta(); REU.fila = []; REU.falando = null;
+    clearInterval(REU.ping); REU.ping = null; REU.mic = false; pausarEscuta(); REU.fila = []; REU.falando = null; REU.assistindo = false; modoCtl();
     try { speechSynthesis.cancel(); } catch (e) {}
     var m = REU.mount; if (!m) return;
     m.querySelector('.meet').classList.remove('cheia'); document.body.classList.remove('meet-on');
@@ -822,11 +895,30 @@
     if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} } /* destrava o áudio no iPhone */
     var b = REU.mount.querySelector('[data-mc="entrar"]'); if (b) b.disabled = true;
     A.api('/api/acao', { acao: 'reuniao', op: 'entrar', reuniao: idReuniao() }).then(function () {
-      REU.entrou = true; REU.entrouEm = Date.now(); REU.chave = ''; REU.ultimo = 0; REU.est = null; REU.fila = [];
+      var vinha = REU.assistindo; REU.assistindo = false; modoCtl();
+      REU.entrou = true; REU.entrouEm = Date.now(); REU.chave = ''; REU.fila = []; if (!vinha) { REU.ultimo = 0; REU.est = null; }
       var m = REU.mount; m.querySelector('.meet').classList.add('cheia'); document.body.classList.add('meet-on'); m.querySelector('.meet-ctl').hidden = false; botaoMic();
       clearInterval(REU.ping); REU.ping = setInterval(function () { A.api('/api/acao', { acao: 'reuniao', op: 'ping', reuniao: idReuniao() }).catch(function () {}); }, 25000);
+      if (vinha && REU.painel === 'chat') { var lado = m.querySelector('.meet-lado'); lado.innerHTML = painelHTML(); ligarPainel(); }
       return atualizarSala(true);
     }).catch(function (e) { if (b) b.disabled = false; avisar(e.message); });
+  }
+  /* só assistir: vê quem está, lê e ouve as falas, sem entrar na lista de presença (ninguém vê você) */
+  function assistir() {
+    destravarVoz();
+    if (!REU.audio) { REU.audio = true; localStorage.setItem('abacaxy_reu_voz', '1'); var ab = REU.mount.querySelector('[data-mc="audio"]'); if (ab) { ab.textContent = '🔊'; ab.classList.remove('off'); } }
+    REU.entrou = true; REU.assistindo = true; REU.entrouEm = Date.now(); REU.chave = ''; REU.fila = [];
+    var m = REU.mount; m.querySelector('.meet').classList.add('cheia'); document.body.classList.add('meet-on'); m.querySelector('.meet-ctl').hidden = false; modoCtl();
+    pintarPalco();
+    if (innerWidth >= 700) { REU.painel = null; abrirPainel('chat'); }
+    return atualizarSala(true);
+  }
+  function modoCtl() {
+    var m = REU.mount; if (!m) return;
+    var mic = m.querySelector('[data-mc="mic"]'), part = m.querySelector('.mc-part'), tag = m.querySelector('.meet-tag');
+    if (mic) mic.hidden = !!REU.assistindo; if (part) part.hidden = !REU.assistindo;
+    if (tag) tag.textContent = REU.assistindo ? 'Assistindo' : 'Sala de Reunião';
+    if (REU.assistindo) botaoMic();
   }
 
   function renderReuniao(params, mount) {
@@ -834,7 +926,7 @@
     if (!emp || !emp.cargos) { mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Sala de Reunião</h1></div></div><div class="empty-state"><h3>Dados da empresa não disponíveis</h3></div>'; return; }
     pararSala();
     REU.sala = params && params.sala && /^(daily-[a-z0-9-]{2,30}|direcao|weekly|monthly)$/.test(params.sala) ? params.sala : '';
-    var ctx = novoCtx(params, mount); REU.ctx = ctx; REU.mount = mount; REU.entrou = false; REU.est = null; REU.ultimo = 0; REU.falas = []; REU.painel = null; REU.chave = ''; REU.naoLidas = 0;
+    var ctx = novoCtx(params, mount); REU.ctx = ctx; REU.mount = mount; REU.entrou = false; REU.assistindo = false; REU.est = null; REU.ultimo = 0; REU.falas = []; REU.painel = null; REU.chave = ''; REU.naoLidas = 0;
     MUNDO.params = params; MUNDO.mount = mount; MUNDO.ctx = ctx; MUNDO.pronto = false;
     mount.innerHTML =
       '<div class="meet"><div class="meet-top"><div><b>' + esc(tituloSala()) + '</b><small><span class="meet-hora">' + horaAgora() + '</span> · <span class="meet-n"></span></small></div>' +
@@ -842,6 +934,7 @@
       '<div class="meet-corpo"><div class="meet-palco"></div><aside class="meet-lado" hidden></aside></div>' +
       '<div class="meet-ctl" hidden>' +
         '<button type="button" class="mc-b" data-mc="mic"></button>' +
+        '<button type="button" class="mc-b mc-part" data-mc="participar" hidden>Participar</button>' +
         '<button type="button" class="mc-b' + (REU.audio ? '' : ' off') + '" data-mc="audio" aria-label="Ouvir as falas em voz alta">' + (REU.audio ? '🔊' : '🔇') + '</button>' +
         '<button type="button" class="mc-b" data-mc-p="pessoas" aria-label="Pessoas">👥<span class="mc-n" data-mc-n></span></button>' +
         '<button type="button" class="mc-b" data-mc-p="chat" aria-label="Mensagens">💬<span class="mc-badge" data-mc-badge hidden></span></button>' +
@@ -854,6 +947,7 @@
     pintarPalco();
     atualizarSala();
     REU.timer = setInterval(function () { atualizarSala(); var h = mount.querySelector('.meet-hora'); if (h) h.textContent = horaAgora(); }, 2500);
+    if (REU.autoAssistir) { REU.autoAssistir = false; assistir(); }
     var faltam = ctx.m.todos.some(function (p) { return !p.presidente && !RETRATOS[p.id]; });
     if (faltam) setTimeout(function () { var h = mount.querySelector('.reu-hb'); if (h && !h.firstChild) h.innerHTML = '<iframe src="/habblaud/index.html?v=' + HB_VERSAO + '" title="" tabindex="-1"></iframe>'; }, 600);
 
@@ -873,9 +967,10 @@
         A.api('/api/acao', { acao: 'reuniao', op: o === 'encerrar' ? 'encerrar' : 'sair', reuniao: idReuniao() }).catch(function () {}).then(function () { REU.entrou = false; sairTela(); atualizarSala(); });
         return;
       }
-      if (a === 'entrar') return entrar();
+      if (a === 'entrar' || a === 'participar') return entrar();
+      if (a === 'assistir') return assistir();
       if (a === 'fechar') { REU.painel = 'x'; return abrirPainel('x'); }
-      if (a === 'sair') return mount.querySelector('#meet-sair').showModal();
+      if (a === 'sair') { if (REU.assistindo) { REU.entrou = false; sairTela(); return atualizarSala(); } return mount.querySelector('#meet-sair').showModal(); }
       if (a === 'audio') { REU.audio = !REU.audio; localStorage.setItem('abacaxy_reu_voz', REU.audio ? '1' : '0'); t.textContent = REU.audio ? '🔊' : '🔇'; t.classList.toggle('off', !REU.audio); if (!REU.audio) try { speechSynthesis.cancel(); } catch (e) {} return; }
       if (a === 'mic') {
         if (!SRClasse()) { avisar('Este navegador não liga o microfone aqui. Escreva no chat (💬) — ou use o ditado do teclado.'); if (REU.painel !== 'chat') abrirPainel('chat'); return; }
