@@ -1,0 +1,396 @@
+diff --git a/client/index.html b/client/index.html
+index de8179a..5102bbb 100644
+--- a/client/index.html
++++ b/client/index.html
+@@ -6,7 +6,7 @@
+     <meta name="color-scheme" content="dark" />
+     <meta name="theme-color" content="#12151d" />
+     <meta name="description" content="Escritório virtual em pixel art que mostra, em tempo real, o que seus agentes do Claude Code estão fazendo." />
+-    <title>Habblaud</title>
++    <title>Escritório · Abacaxy</title>
+     <!-- Prévia ao compartilhar o link (Open Graph / Twitter). -->
+     <meta property="og:type" content="website" />
+     <meta property="og:site_name" content="Habblaud" />
+diff --git a/client/src/app.ts b/client/src/app.ts
+index fe6dc8f..e77a93c 100644
+--- a/client/src/app.ts
++++ b/client/src/app.ts
+@@ -24,12 +24,12 @@ export function start(): void {
+   );
+ 
+   const params = new URLSearchParams(location.search);
+-  const store = new OfficeStore({ mock: params.has('mock') });
++  const store = new OfficeStore({ mock: true });
+   const worldCanvas = document.getElementById('world') as HTMLCanvasElement;
+   const uiRoot = document.getElementById('ui') as HTMLElement;
+   const world = createWorld(worldCanvas, store);
+   const city = cityHost({ world, worldCanvas, uiRoot, mock: store.mock, params, version: () => store.liveSnapshot?.meta.version ?? '' });
+-  createUI(uiRoot, store, world, city);
++  createUI(uiRoot, store, world);
+   // O que esta página pode fazer (porta local ou remota com login) chega antes do primeiro snapshot (ou desiste em
+   // poucos segundos e fica a regra de antes).
+   if (store.mock) store.connect();
+diff --git a/client/src/main.ts b/client/src/main.ts
+index 8e70cae..0509d38 100644
+--- a/client/src/main.ts
++++ b/client/src/main.ts
+@@ -2,11 +2,8 @@
+ // (client/src/app.ts), porque vários módulos chamam tr() ao carregar. Se o dicionário não carregar, fica em português.
+ import { getLocale, registerDictionary, type Locale } from '../../shared/i18n';
+ 
+-const LOADERS: Partial<Record<Locale, () => Promise<Readonly<Record<string, string>>>>> = {
+-  en: () => import('../../shared/locales/en').then((m) => m.EN),
+-  es: () => import('../../shared/locales/es').then((m) => m.ES),
+-  fr: () => import('../../shared/locales/fr').then((m) => m.FR),
+-};
++// Abacaxy: sempre em português.
++const LOADERS: Partial<Record<Locale, () => Promise<Readonly<Record<string, string>>>>> = {};
+ 
+ // Teclado virtual: no iOS (e Android sem interactive-widget) ele só encolhe o visualViewport, e os painéis fixos com
+ // inset 0 ficam atrás dele. --kb = altura coberta embaixo; o terminal em tela cheia (styles.css) sobe por ela.
+diff --git a/client/src/net/abacaxy.ts b/client/src/net/abacaxy.ts
+new file mode 100644
+index 0000000..efd982f
+--- /dev/null
++++ b/client/src/net/abacaxy.ts
+@@ -0,0 +1,258 @@
++// Fonte de dados do Abacaxy: no lugar do simulador, lê os agentes REAIS do Abacaxy (/api/data, mesma sessão
++// do painel) e monta o snapshot do escritório. Nada inventado: um agente só aparece se tem execução registrada,
++// só aparece trabalhando com execução em andamento (menos de 6 h) e as falas vêm das execuções de verdade.
++import type { Activity, AgentInfo, AgentStatus, FeedItem, Notice, OfficeSnapshot, RoomInfo, TaskItem } from '../../../shared/types';
++
++interface Execucao { id?: string; inicio?: string; fim?: string | null; resultado?: string; tarefa?: string; resumo?: string; erro?: string | null; resolvido?: boolean }
++interface Agente { id: string; nome?: string; nome_pessoa?: string; cargo_id?: string; arquivado?: boolean; especialidade?: string; execucoes?: Execucao[] }
++interface Cargo { id: string; area?: string; titulo?: string; agentes?: string[] }
++interface Canal { id: string; nome?: string }
++interface Tarefa { id: number | string; agente_id?: string | null; cargo_id?: string; titulo?: string; status?: string }
++
++const SALAS: Array<{ id: string; t: string; areas?: string[]; canal?: string }> = [
++  { id: 'direcao', t: 'Direção', areas: ['topo'] },
++  { id: 'youtube', t: 'YouTube', areas: ['youtube'] },
++  { id: 'canal-dobra', t: 'Dobra', canal: 'dobra' },
++  { id: 'canal-prima-rica', t: 'Prima Rica', canal: 'prima-rica' },
++  { id: 'canal-infantil-cristao', t: 'Durma com Jesus', canal: 'infantil-cristao' },
++  { id: 'instagram', t: 'Instagram', areas: ['instagram'] },
++  { id: 'canal-professor-historia', t: 'Professor de História', canal: 'professor-historia' },
++  { id: 'afiliados', t: 'Afiliados', areas: ['afiliados'] },
++  { id: 'marketing', t: 'Marketing', areas: ['marketing'] },
++  { id: 'vendas', t: 'Vendas', areas: ['vendas'] },
++  { id: 'atendimento', t: 'Atendimento', areas: ['atendimento'] },
++  { id: 'tecnologia', t: 'Tecnologia', areas: ['tecnologia'] },
++  { id: 'dados', t: 'Dados', areas: ['dados'] },
++  { id: 'financeiro', t: 'Financeiro', areas: ['financeiro'] },
++  { id: 'juridico', t: 'Jurídico', areas: ['juridico'] },
++  { id: 'rh', t: 'RH de IA', areas: ['rh'] },
++];
++const SEIS_HORAS = 6 * 3_600_000;
++const POLL_MS = 15_000;
++
++function hash(s: string): number {
++  let h = 2166136261;
++  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
++  return h >>> 0;
++}
++function ms(iso?: string | null): number {
++  const t = iso ? Date.parse(iso) : NaN;
++  return Number.isFinite(t) ? t : 0;
++}
++function token(): string {
++  try {
++    return localStorage.getItem('abacaxy_token') || '';
++  } catch {
++    return '';
++  }
++}
++function salaDoCargo(cg: Cargo | undefined): string {
++  if (!cg) return 'direcao';
++  const m = /^(roteirista|social)-(.+)$/.exec(cg.id);
++  if (m && SALAS.some((s) => s.id === 'canal-' + m[2])) return 'canal-' + m[2];
++  return SALAS.find((s) => (s.areas || []).includes(cg.area || ''))?.id ?? 'direcao';
++}
++function ordenadas(ag: Agente): Execucao[] {
++  return (ag.execucoes || []).slice().sort((a, b) => ms(b.inicio) - ms(a.inicio));
++}
++const RES: Record<string, string> = { em_execucao: 'em execução', concluido: 'concluído', parcial: 'parcial', falhou: 'falhou', bloqueado: 'bloqueado' };
++
++function atividade(ex: Execucao, agId: string): Activity {
++  const andando = ex.resultado === 'em_execucao';
++  const erro = ex.resultado === 'falhou' || ex.resultado === 'bloqueado';
++  return {
++    id: `${agId}:${ex.id ?? ex.inicio}`,
++    kind: andando ? 'other' : erro ? 'error' : 'done',
++    icon: andando ? '⚙️' : erro ? '⚠️' : '✅',
++    text: ex.tarefa || 'Execução registrada',
++    detail: [RES[ex.resultado || ''] || ex.resultado, ex.resumo || ex.erro].filter(Boolean).join(' — ') || undefined,
++    at: ms(ex.fim) || ms(ex.inicio),
++    durationMs: ex.fim && ex.inicio ? Math.max(0, ms(ex.fim) - ms(ex.inicio)) : undefined,
++    error: erro || undefined,
++  };
++}
++
++export class AbacaxySource {
++  private rev = 0;
++  private dirty = false;
++  private rooms: RoomInfo[] = [];
++  private agents: AgentInfo[] = [];
++  private feed: FeedItem[] = [];
++  private notices: Notice[] = [];
++  private vistos = new Set<string>();
++  private primeira = true;
++  private versao = '';
++  private readonly startedAt = Date.now();
++  private timer: ReturnType<typeof setInterval> | null = null;
++
++  constructor() {
++    void this.carregar(true);
++    this.timer = setInterval(() => void this.carregar(false), POLL_MS);
++  }
++
++  stop(): void {
++    if (this.timer) clearInterval(this.timer);
++  }
++
++  private aviso(level: Notice['level'], text: string): void {
++    this.notices.push({ id: `abx-${Date.now()}-${this.notices.length}`, level, text, at: Date.now() });
++  }
++
++  private async carregar(forcar: boolean): Promise<void> {
++    const h = { Authorization: 'Bearer ' + token() };
++    try {
++      if (!forcar) {
++        const v = await fetch('/api/data?versao=1', { headers: h, cache: 'no-store' });
++        if (v.ok) {
++          const j = JSON.stringify(await v.json());
++          if (j === this.versao) return;
++          this.versao = j;
++        }
++      }
++      const r = await fetch('/api/data', { headers: h, cache: 'no-store' });
++      if (r.status === 401) {
++        if (this.primeira) this.aviso('alert', 'Entre no Abacaxy primeiro: abra o painel, faça login e volte ao Escritório.');
++        this.primeira = false;
++        this.dirty = true;
++        return;
++      }
++      if (!r.ok) throw new Error('HTTP ' + r.status);
++      this.montar(await r.json());
++    } catch (e) {
++      if (this.primeira) this.aviso('warn', 'Não foi possível ler os agentes do Abacaxy agora (' + (e as Error).message + ').');
++      this.primeira = false;
++      this.dirty = true;
++    }
++  }
++
++  private montar(all: { datasets?: Record<string, { payload: unknown }>; tarefas?: Tarefa[] }): void {
++    const ds = all.datasets || {};
++    const agentes = ((ds.agentes?.payload as { agentes?: Agente[] })?.agentes || []).filter((a) => !a.arquivado && (a.execucoes || []).length);
++    const cargos = (ds.empresa?.payload as { cargos?: Cargo[] })?.cargos || [];
++    const canais = ((ds.canais?.payload as { canais?: Canal[] })?.canais || []) as Canal[];
++    const tarefas = all.tarefas || [];
++    const cargoPorId = new Map(cargos.map((c) => [c.id, c]));
++    const now = Date.now();
++
++    const porSala = new Map<string, AgentInfo[]>();
++    const agents: AgentInfo[] = [];
++    const novas: FeedItem[] = [];
++    for (const ag of agentes) {
++      const cg = ag.cargo_id ? cargoPorId.get(ag.cargo_id) : cargos.find((c) => (c.agentes || []).includes(ag.id));
++      const roomId = salaDoCargo(cg);
++      const exs = ordenadas(ag);
++      const ult = exs[0];
++      let status: AgentStatus = 'idle';
++      let waitingFor: string | undefined;
++      if (ult.resultado === 'em_execucao' && now - ms(ult.inicio) <= SEIS_HORAS) status = 'working';
++      else if ((ult.resultado === 'bloqueado' || ult.resultado === 'falhou') && !ult.resolvido) {
++        status = 'waiting';
++        waitingFor = ult.resultado === 'falhou' ? 'Falhou: precisa do Presidente' : 'Bloqueado: precisa do Presidente';
++      }
++      const recent = exs.slice(0, 30).map((e) => atividade(e, ag.id)).reverse();
++      const minhas = tarefas.filter((t) => t.agente_id === ag.id && t.status !== 'cancelada');
++      const tasks: TaskItem[] = minhas.map((t) => ({
++        id: String(t.id),
++        title: t.titulo || 'Tarefa',
++        status: t.status === 'concluida' ? 'completed' : t.status === 'em_execucao' ? 'in_progress' : 'pending',
++      }));
++      const nome = ag.nome_pessoa || ag.nome || ag.id;
++      const info: AgentInfo = {
++        id: ag.id,
++        kind: 'main',
++        provider: 'external',
++        roomId,
++        name: nome,
++        look: /a$/i.test(nome.trim().split(/\s+/)[0]) ? 'f' : 'm',
++        role: cg?.titulo || ag.nome || 'Agente',
++        title: ag.nome || ag.especialidade,
++        sessionId: ag.id,
++        account: 'muse',
++        status,
++        waitingFor,
++        activity: atividade(ult, ag.id),
++        recent,
++        tasks,
++        startedAt: ms(exs[exs.length - 1].inicio) || this.startedAt,
++        lastEventAt: ms(ult.fim) || ms(ult.inicio) || this.startedAt,
++        statusSince: ms(ult.fim) || ms(ult.inicio) || this.startedAt,
++        stats: { toolCalls: 0, tokensIn: 0, tokensOut: 0, subagents: 0 },
++        seed: hash(ag.id),
++        canMessage: true,
++      };
++      agents.push(info);
++      porSala.set(roomId, [...(porSala.get(roomId) || []), info]);
++      for (const e of exs.slice(0, 30)) {
++        const a = atividade(e, ag.id);
++        if (this.vistos.has(a.id)) continue;
++        this.vistos.add(a.id);
++        novas.push({ id: a.id, agentId: ag.id, roomId, agentName: nome, roomName: '', account: 'muse', activity: a });
++      }
++    }
++    const rooms: RoomInfo[] = [];
++    SALAS.forEach((s, i) => {
++      if (!porSala.has(s.id)) return;
++      const canal = s.canal ? canais.find((c) => c.id === s.canal) : undefined;
++      rooms.push({ id: s.id, name: canal?.nome?.replace(/\s*\(Kids\)$/, '') || s.t, path: 'abacaxy/' + s.id, slot: i, seed: hash(s.id), createdAt: this.startedAt });
++    });
++    const nomeSala = new Map(rooms.map((r) => [r.id, r.name]));
++    novas.sort((a, b) => a.activity.at - b.activity.at);
++    // Na primeira leitura entram só as últimas, para o feed não abrir com centenas de itens antigos.
++    const entrar = this.primeira ? novas.slice(-15) : novas;
++    entrar.forEach((f) => (f.roomName = nomeSala.get(f.roomId) || ''));
++    if (!this.primeira) {
++      for (const f of entrar) {
++        if (f.activity.kind === 'error') this.aviso('alert', `${f.agentName}: ${f.activity.text} (${f.activity.detail || 'precisa de atenção'})`);
++        else if (f.activity.kind === 'done') this.aviso('success', `${f.agentName} terminou: ${f.activity.text}`);
++      }
++    }
++    this.feed.push(...entrar);
++    this.rooms = rooms;
++    this.agents = agents;
++    this.primeira = false;
++    this.rev++;
++    this.dirty = true;
++  }
++
++  snapshot(now = Date.now()): OfficeSnapshot {
++    return {
++      rev: this.rev,
++      serverTime: now,
++      rooms: this.rooms.map((r) => ({ ...r })),
++      agents: this.agents.map((a) => ({ ...a, recent: a.recent.slice(), tasks: a.tasks.slice() })),
++      accounts: [],
++      meta: { demo: false, sources: [], startedAt: this.startedAt, version: 'abacaxy' },
++    };
++  }
++
++  tick(_now: number): { changed: boolean; feed: FeedItem[]; notices: Notice[] } {
++    const r = { changed: this.dirty, feed: this.feed, notices: this.notices };
++    this.dirty = false;
++    this.feed = [];
++    this.notices = [];
++    return r;
++  }
++
++  /** Mensagem do Presidente: vai para a caixa de entrada do agente no Abacaxy (o agente lê pelo MCP). */
++  receiveMessage(agentId: string, text: string): boolean {
++    if (!this.agents.some((a) => a.id === agentId)) return false;
++    void fetch('/api/acao', {
++      method: 'POST',
++      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
++      body: JSON.stringify({ acao: 'agente_msg', agente_id: agentId, texto: text }),
++    })
++      .then((r) => {
++        this.aviso(r.ok ? 'success' : 'alert', r.ok ? 'Mensagem entregue na caixa do agente (ele lê na próxima execução no Muse).' : 'A mensagem não foi entregue (erro ' + r.status + ').');
++        this.dirty = true;
++      })
++      .catch(() => {
++        this.aviso('alert', 'A mensagem não foi entregue (sem conexão).');
++        this.dirty = true;
++      });
++    return true;
++  }
++
++  decidePermission(): boolean {
++    return false;
++  }
++}
+diff --git a/client/src/net/store.ts b/client/src/net/store.ts
+index 1e8d4f9..20ebd89 100644
+--- a/client/src/net/store.ts
++++ b/client/src/net/store.ts
+@@ -8,7 +8,7 @@ import type { AppearanceParts } from '../../../shared/appearance';
+ import type { Activity, AgentDetail, AgentInfo, FeedItem, Notice, OfficeSnapshot, OutboxMessage, PermissionDecision, PermissionRequestInfo, RoomInfo, SessionCommand } from '../../../shared/types';
+ import { DEMO_COMMANDS, DEMO_FILES } from '../../../shared/demo/composer';
+ import { rankFiles } from '../../../shared/messages';
+-import { DemoSimulator } from '../../../shared/demo/simulator';
++import { AbacaxySource } from './abacaxy';
+ import { tr } from '../../../shared/i18n';
+ 
+ export type ConnectionState = 'connecting' | 'open' | 'closed' | 'mock';
+@@ -254,7 +254,7 @@ export class OfficeStore {
+   async decidePermission(id: string, d: PermissionDecision): Promise<string | undefined> {
+     if (this.mock) {
+       const sim = this.mockSim;
+-      if (!sim?.decidePermission(id, d)) return tr('Este pedido já foi respondido.');
++      if (!sim?.decidePermission()) return tr('Este pedido já foi respondido.');
+       this.applySnapshot(sim.snapshot());
+       return undefined;
+     }
+@@ -555,12 +555,12 @@ export class OfficeStore {
+   }
+ 
+   /** Simulador do modo ?mock=1 (também responde os pedidos de permissão fictícios). */
+-  private mockSim: DemoSimulator | null = null;
++  private mockSim: AbacaxySource | null = null;
+ 
+   private startMock(): void {
+     if (this.mockTimer) return;
+     this.setConnection('mock');
+-    const sim = new DemoSimulator(mockOptionsFrom(this.search));
++    const sim = new AbacaxySource();
+     this.mockSim = sim;
+     this.applySnapshot(sim.snapshot());
+     this.mockTimer = setInterval(() => {
+diff --git a/client/src/push/index.ts b/client/src/push/index.ts
+index 64f63c1..36fb053 100644
+--- a/client/src/push/index.ts
++++ b/client/src/push/index.ts
+@@ -144,7 +144,7 @@ export class PushClient {
+     }
+     try {
+       // Escopo explícito: o service worker vive na raiz e precisa de alcançar `/?app=1`.
+-      this.reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
++      throw new Error('notificações desligadas no Abacaxy');
+       this.swError = undefined;
+       this.stopListening ??= listenForOpen();
+       return true;
+diff --git a/client/src/ui/topbar.ts b/client/src/ui/topbar.ts
+index fcf12bf..c1a1260 100644
+--- a/client/src/ui/topbar.ts
++++ b/client/src/ui/topbar.ts
+@@ -182,13 +182,13 @@ export class TopBar implements UiComponent {
+     const conn = store.connection;
+     if (conn === 'open') this.hadOpen = true;
+     const label =
+-      conn === 'open' ? tr('Conectado') : conn === 'mock' ? tr('Simulação') : conn === 'closed' ? tr('Desconectado') : this.hadOpen ? tr('Reconectando…') : tr('Conectando…');
++      conn === 'open' ? tr('Conectado') : conn === 'mock' ? 'Abacaxy · ao vivo' : conn === 'closed' ? tr('Desconectado') : this.hadOpen ? tr('Reconectando…') : tr('Conectando…');
+     setText(this.pillText, label);
+     setVariant(this.pill, 'is-', conn);
+     setTitle(
+       this.pill,
+       conn === 'mock'
+-        ? tr('Dados simulados no navegador (?mock=1)')
++        ? 'Agentes reais do Abacaxy (Muse), atualizados a cada 15 s'
+         : conn === 'open'
+           ? tr('Recebendo eventos do servidor em tempo real')
+           : tr('Sem conexão com o servidor do Habblaud'),
+diff --git a/vite.config.ts b/vite.config.ts
+index 7b77f23..c897181 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -7,6 +7,7 @@ const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+ // `npm run dev:client` sobe só o Vite (use ?mock=1 para dados simulados no navegador).
+ export default defineConfig({
+   root: r('./client'),
++  base: '/habblaud/',
+   // No navegador vai só o dicionário do idioma ativo (client/src/main.ts), não os três: ver shared/locales/all.ts.
+   resolve: { alias: [{ find: /^\.\/locales\/all$/, replacement: r('./shared/locales/none.ts') }] },
+   publicDir: r('./client/public'),

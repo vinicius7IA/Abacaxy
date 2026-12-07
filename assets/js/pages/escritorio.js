@@ -615,7 +615,7 @@
     }).join('');
 
     mount.innerHTML =
-      '<div class="page-bar"><div><h1 class="page-title">Escritório</h1><p class="page-sub">Daqui você toca a empresa: veja quem está trabalhando, fale com quem precisa e veja quem tem que entrar. Só aparece trabalhando quem registrou execução real pelo Muse.</p></div></div>' + abas() +
+      '<div class="page-bar"><div><h1 class="page-title">Escritório</h1><p class="page-sub">Daqui você toca a empresa: veja quem está trabalhando, fale com quem precisa e veja quem tem que entrar. Só aparece trabalhando quem registrou execução real pelo Muse.</p></div><a class="btn btn-primary" href="/habblaud/index.html" target="_blank" rel="noopener">🏢 Abrir escritório pixel</a></div>' + abas() +
       htmlMural() +
       '<div class="org-kpis esc-kpis"><div class="k-ok"><b class="num">' + cont('trabalhando') + '</b><span>trabalhando agora</span></div>' +
       '<div><b class="num">' + (cont('espera') + cont('sem') + cont('pendencia')) + '</b><span>circulando, sem execução aberta' + (cont('pendencia') ? ' · ' + cont('pendencia') + ' com bloqueio' : '') + '</span></div>' +
