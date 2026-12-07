@@ -1,0 +1,109 @@
+// /api/sync — lê os canais no YouTube (página pública + feed de vídeos) e grava os números reais no banco.
+// Grava só números públicos: inscritos, views e vídeos. Nunca muda etapa, aprovação ou publicação.
+// Quem pode chamar: o painel (token de sessão), um agente (INGEST_TOKEN) ou o agendamento diário da Vercel.
+const { env, verify, bearer, safeEqual, rpc, send } = require('./_lib');
+
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
+const HEADERS = { 'User-Agent': UA, 'Accept-Language': 'pt-BR,pt;q=0.9', Cookie: 'CONSENT=YES+1; SOCS=CAI' };
+
+function autorizado(req) {
+  const t = bearer(req);
+  const sessao = verify(t);
+  if (sessao) return sessao.nome || 'painel';
+  if (env('INGEST_TOKEN') && t && safeEqual(t, env('INGEST_TOKEN'))) return 'agente';
+  if (env('CRON_SECRET') && t && safeEqual(t, env('CRON_SECRET'))) return 'agendamento diário';
+  if (!env('CRON_SECRET') && /vercel-cron/i.test(req.headers['user-agent'] || '')) return 'agendamento diário';
+  return null;
+}
+
+async function baixar(url) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(url, { headers: HEADERS, signal: ctl.signal, redirect: 'follow' });
+    if (!r.ok) throw new Error('YouTube respondeu ' + r.status);
+    return await r.text();
+  } finally { clearTimeout(timer); }
+}
+
+const desfazer = (s) => String(s).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+// Feed RSS: os 15 vídeos públicos mais recentes, com views.
+function lerFeed(xml) {
+  return xml.split('<entry>').slice(1).map((e) => ({
+    youtube_id: (e.match(/<yt:videoId>([^<]+)</) || [])[1],
+    titulo: desfazer((e.match(/<title>([^<]*)</) || [])[1] || ''),
+    publicado: ((e.match(/<published>([^<]+)</) || [])[1] || '').slice(0, 10),
+    views: Number((e.match(/<media:statistics views="(\d+)"/) || [])[1]),
+    url: (e.match(/<link rel="alternate" href="([^"]+)"/) || [])[1] || null,
+  })).filter((v) => v.youtube_id && Number.isFinite(v.views));
+}
+
+// "12 inscritos", "1,2 mil inscritos", "3,4 mi de inscritos" → número (aproximado como o YouTube mostra). Sem texto → null.
+function lerInscritos(html) {
+  const m = html.match(/"(?:content|simpleText|accessibilityLabel|label)":"([\d.,]+)\s*(mil|mi|M|K|k)?\s*(?:de\s+)?(?:inscritos?|subscribers?)\b/);
+  if (!m) return null;
+  let n = Number(m[1].replace(/\./g, '').replace(',', '.'));
+  if (m[2] === 'mil' || /k/i.test(m[2] || '')) n *= 1000;
+  if (m[2] === 'mi' || m[2] === 'M') n *= 1e6;
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== 'POST' && req.method !== 'GET') return send(res, 405, { erro: 'metodo_nao_permitido' });
+  const quem = autorizado(req);
+  if (!quem) return send(res, 401, { erro: 'nao_autorizado' });
+  try {
+    const tudo = await rpc('abacaxi_read', {});
+    const ds = tudo.datasets || {};
+    const canais = ((ds.canais && ds.canais.payload && ds.canais.payload.canais) || []).filter((c) => c.channel_id);
+    const eps = (ds.episodios && ds.episodios.payload && ds.episodios.payload.episodios) || [];
+    const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' });
+
+    const resultados = await Promise.all(canais.map(async (c) => {
+      try {
+        const [xml, html] = await Promise.all([
+          baixar('https://www.youtube.com/feeds/videos.xml?channel_id=' + encodeURIComponent(c.channel_id)),
+          baixar('https://www.youtube.com/channel/' + encodeURIComponent(c.channel_id)).catch(() => ''),
+        ]);
+        const videos = lerFeed(xml);
+        const conhecidos = eps.filter((e) => e.url_publica).map((e) => e.url_publica).concat(c.trailer && c.trailer.url ? [c.trailer.url] : []);
+        const naoCadastrados = videos.filter((v) => !conhecidos.some((u) => u.includes(v.youtube_id)));
+        const inscritos = html ? lerInscritos(html) : null;
+        const metricas = {
+          inscritos,
+          views_total: videos.reduce((s, v) => s + v.views, 0),
+          videos_publicos: videos.length,
+          videos_nao_cadastrados: naoCadastrados.map((v) => ({ youtube_id: v.youtube_id, titulo: v.titulo, publicado: v.publicado, views: v.views, url: v.url })),
+          nota_views: 'Soma das views dos vídeos públicos do feed do YouTube (até os 15 mais recentes; não inclui vídeos excluídos).',
+        };
+        const anterior = c.metricas && c.metricas.inscritos != null ? c.metricas.inscritos : null;
+        if (inscritos != null) metricas.nota_inscritos = null;
+        else if (anterior != null) delete metricas.inscritos; // não consegui ler agora: mantém o último número real
+        else metricas.nota_inscritos = 'O YouTube não mostra o número de inscritos na página pública deste canal.';
+        return { ok: true, canal: { id: c.id, metricas }, videos, nome: c.nome };
+      } catch (e) {
+        return { ok: false, id: c.id, nome: c.nome, erro: String(e.message || e) };
+      }
+    }));
+
+    const ok = resultados.filter((r) => r.ok);
+    const falhas = resultados.filter((r) => !r.ok).map((r) => ({ canal: r.nome, erro: r.erro }));
+    if (!ok.length) return send(res, 502, { erro: 'Não consegui ler o YouTube agora. Tente de novo em alguns minutos.', falhas });
+
+    const resumo = 'YouTube sincronizado (' + quem + '): ' + ok.map((r) => {
+      const m = r.canal.metricas;
+      return r.nome + ' ' + (m.inscritos == null ? '' : m.inscritos + ' inscritos, ') + m.videos_publicos + ' vídeos, ' + m.views_total + ' views';
+    }).join(' · ');
+    const r = await rpc('abacaxi_sync_youtube', { p_payload: {
+      data: hoje, fonte: 'YouTube — página pública e feed, sincronização de ' + hoje.split('-').reverse().join('/'),
+      ator: 'Sincronização YouTube', resumo,
+      canais: ok.map((x) => x.canal),
+      videos: ok.flatMap((x) => x.videos.map((v) => ({ youtube_id: v.youtube_id, views: v.views }))),
+    } });
+    send(res, 200, { ok: true, quando: new Date().toISOString(), resultado: r, resumo, falhas,
+      canais: ok.map((x) => ({ id: x.canal.id, nome: x.nome, ...x.canal.metricas, videos_nao_cadastrados: x.canal.metricas.videos_nao_cadastrados.length })) });
+  } catch (e) {
+    send(res, e.status || 500, { erro: String(e.message).replace(/^supabase_\d+: /, '') });
+  }
+};
