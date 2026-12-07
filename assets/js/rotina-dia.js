@@ -119,6 +119,7 @@
     }).join('');
     return '<div class="statbar rd-kpis"><span class="stat"><b>' + ok + '</b> de ' + tot + ' entregaram</span>' + (parc ? '<span class="stat"><b>' + parc + '</b> parcial</span>' : '') +
       (bloq ? '<span class="stat bad"><b>' + bloq + '</b> bloqueado' + (bloq > 1 ? 's' : '') + '</span>' : '') + '<span class="stat"><b>' + aguard + '</b> passaram do horário sem registro</span><span class="stat">agora ' + esc(d.agora) + '</span></div>' +
+      (d.hoje === '2026-12-07' ? '<p class="caption mb-3">O registro de entregas no app começou hoje (07/12). O que foi feito antes disso não aparece aqui como entrega.</p>' : '') +
       '<div class="esc-salas rd-areas">' + chips + '</div>' + lista +
       '<p class="source-line">Rotina: cadastro de cada agente (horário + entrega do dia). Entregas: registradas pelo próprio agente com abacaxy_entregar_rotina. Hoje = ' + dataBR(d.hoje) + ' (' + FUSO + ').</p>';
   }
