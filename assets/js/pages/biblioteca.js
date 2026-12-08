@@ -46,10 +46,55 @@
     mount.innerHTML = '<div class="page-bar"><h1 class="page-title">Biblioteca</h1></div><div class="tabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" type="button" data-aba="' + t[0] + '" aria-selected="' + (aba === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mt-4">' + corpo + '</div>';
     ligar(mount, function () { render(params, mount); });
   }
+  /* Brand book por canal: começa da identidade real do canal (cores e fonte já registradas) e você completa */
+  var abaBrand = 'canais';
+  var CAMPOS_BRAND = [
+    { k: 'cores', rot: 'Cores (separe por vírgula)', dica: '#000000, #FFFFFF, #E93F40' },
+    { k: 'fontes', rot: 'Fontes', meia: true, dica: 'Montserrat Bold (títulos)…' },
+    { k: 'tom', rot: 'Tom de voz', meia: true, dica: 'Calmo, próximo, sem gírias…' },
+    { k: 'publico', rot: 'Para quem é o canal', tipo: 'textarea', linhas: 2 },
+    { k: 'thumb', rot: 'Thumbnail: como deve ser', tipo: 'textarea', linhas: 3, dica: 'Rosto + 3 palavras grandes, fundo escuro…' },
+    { k: 'abertura', rot: 'Abertura e encerramento', tipo: 'textarea', linhas: 2 },
+    { k: 'faca', rot: 'Sempre faça', tipo: 'textarea', linhas: 3 },
+    { k: 'nao_faca', rot: 'Nunca faça', tipo: 'textarea', linhas: 3 }
+  ];
+  function coresDe(v) { return (Array.isArray(v) ? v : String(v || '').split(',')).map(function (c) { return String(c).trim(); }).filter(function (c) { return /^#[0-9a-f]{3,8}$/i.test(c); }); }
+  function brandCanais(mount, refazer) {
+    var canais = (A.data.canais && A.data.canais.canais) || [];
+    var box = mount.querySelector('.bb-corpo'), dlg = mount.querySelector('#bb-dlg');
+    if (!canais.length) { box.innerHTML = '<div class="empty-state"><h3>Nenhum canal cadastrado</h3><p>Crie um canal para montar o brand book dele.</p></div>'; return; }
+    A.itens.listar('brand').then(function (itens) {
+      var porCanal = {}; itens.forEach(function (it) { if (it.dados && it.dados.canal) porCanal[it.dados.canal] = it; });
+      box.innerHTML = '<div class="bb-grid">' + canais.map(function (c) {
+        var it = porCanal[c.id], d = (it && it.dados) || {}, idt = c.identidade || {};
+        var cores = coresDe(d.cores || idt.cores), fonte = d.fontes || idt.fonte || '';
+        var linhas = [['Tom de voz', d.tom], ['Público', d.publico], ['Thumbnail', d.thumb], ['Sempre faça', d.faca], ['Nunca faça', d.nao_faca]].filter(function (x) { return x[1]; });
+        return '<article class="bb-card"><div class="bb-top">' + (c.logo_url ? '<img src="' + esc(c.logo_url) + '" alt="" width="44" height="44" loading="lazy">' : '<span class="bb-ini">' + esc((c.nome || '?').charAt(0)) + '</span>') +
+          '<div><b>' + esc(c.nome) + '</b><small>' + (it ? 'Brand book criado' : 'Ainda sem brand book') + '</small></div></div>' +
+          (cores.length ? '<div class="bb-cores">' + cores.map(function (k) { return '<button type="button" class="bb-cor" data-cor="' + esc(k) + '" title="Copiar ' + esc(k) + '"><i style="background:' + esc(k) + '"></i>' + esc(k) + '</button>'; }).join('') + '</div>' : '<p class="caption">Cores: não disponível.</p>') +
+          (fonte ? '<p class="bb-fonte">Fonte: <b>' + esc(fonte) + '</b></p>' : '') +
+          (linhas.length ? '<dl class="bb-dl">' + linhas.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' : '') +
+          '<button type="button" class="btn ' + (it ? 'btn-secondary' : 'btn-primary') + ' btn-sm" data-bb="' + esc(c.id) + '">' + (it ? 'Editar brand book' : 'Criar brand book') + '</button></article>';
+      }).join('') + '</div>';
+      box.querySelectorAll('[data-bb]').forEach(function (b) {
+        b.onclick = function () {
+          var c = canais.filter(function (x) { return x.id === b.getAttribute('data-bb'); })[0], it = porCanal[c.id], idt = c.identidade || {};
+          var v = it ? it.dados : { cores: coresDe(idt.cores).join(', '), fontes: idt.fonte || '' };
+          A.itens.formulario(dlg, c.nome, 'Brand book do canal', CAMPOS_BRAND, v, function (d) { d.canal = c.id; return A.itens.salvar('brand', d, it && it.id).then(refazer); },
+            it ? function () { return A.itens.remover('brand', it.id).then(refazer); } : null);
+        };
+      });
+      box.querySelectorAll('[data-cor]').forEach(function (b) { b.onclick = function () { A.itens.copiar(b.getAttribute('data-cor'), null); }; });
+    }).catch(function (e) { box.innerHTML = '<p class="caption">Não consegui carregar os brand books (' + esc(e.message) + ').</p>'; });
+  }
   function renderBrand(params, mount) {
-    mount.innerHTML = '<div class="page-bar"><h1 class="page-title">Brand book</h1></div><div class="mt-4">' + brand() + '</div>';
-    ligar(mount, function () { renderBrand(params, mount); });
+    mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Brand book</h1><p class="caption">A identidade de cada canal num lugar só. Os agentes seguem o que estiver aqui.</p></div></div>' +
+      '<div class="tabs" role="tablist"><button type="button" role="tab" data-ab="canais" aria-selected="' + (abaBrand === 'canais') + '">Canais</button><button type="button" role="tab" data-ab="abacaxy" aria-selected="' + (abaBrand === 'abacaxy') + '">Abacaxy</button></div>' +
+      '<div class="mt-4 bb-corpo">' + (abaBrand === 'abacaxy' ? brand() : '<p class="caption">Carregando…</p>') + '</div><dialog class="dlg" id="bb-dlg"></dialog>';
+    var refazer = function () { renderBrand(params, mount); };
+    mount.querySelectorAll('[data-ab]').forEach(function (b) { b.onclick = function () { abaBrand = b.getAttribute('data-ab'); refazer(); }; });
+    if (abaBrand === 'abacaxy') ligar(mount, refazer); else brandCanais(mount, refazer);
   }
   A.registerPage({ id: 'biblioteca', rota: '/biblioteca', titulo: 'Biblioteca', data: ['producao-extra', 'episodios', 'canais'], render: render });
-  A.registerPage({ id: 'brand', rota: '/brand', titulo: 'Brand book', data: [], render: renderBrand });
+  A.registerPage({ id: 'brand', rota: '/brand', titulo: 'Brand book', data: ['canais'], render: renderBrand });
 })();

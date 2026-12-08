@@ -13,6 +13,12 @@ module.exports = async (req, res) => {
   const b = req.body || {};
   try {
     if (b.acao === 'fin_lancar') return send(res, 200, await rpc('abacaxi_fin_lancar', { p_payload: { ...(b.lancamento || {}), ator, ator_tipo: 'humano' } }));
+    // Itens do painel: lives, prompts/templates, brand book por canal
+    if (b.acao === 'itens') {
+      const op = String(b.op || ''), tipo = String(b.tipo || '');
+      if (!['listar', 'salvar', 'remover'].includes(op) || !['live', 'prompt', 'template', 'brand'].includes(tipo)) return send(res, 400, { erro: 'pedido_invalido' });
+      return send(res, 200, await rpc('abacaxi_itens', { p_payload: { op, tipo, id: b.id || null, dados: b.dados || {}, ator } }));
+    }
     if (b.acao === 'fin_remover') return send(res, 200, await rpc('abacaxi_fin_remover', { p_id: b.id, p_ator: ator }));
     // Modo administrador: só o dono. Vê todos os clientes, libera e-mails de compradores e redefine senha.
     if (/^admin_/.test(b.acao || '')) {

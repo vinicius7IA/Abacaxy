@@ -203,6 +203,9 @@
     relatorios: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg>',
     conta: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
     muse: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.3L20 9l-4.2 3.9L17 19l-5-2.9L7 19l1.2-6.1L4 9l5.8-.7L12 3z"/></svg>',
+    lives: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
+    prompts: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg>',
+    brand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.6-1-2.6 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg>',
     cadeado: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
   };
 
@@ -213,6 +216,7 @@
     { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
     { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao', mobile: true },
     { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true, mobile: true },
+    { id: 'lives', rota: '/lives', label: 'Lives', icon: 'lives' },
     { id: 'escritorio', rota: '/escritorio', label: 'Escritório', icon: 'escritorio', mobile: true },
     { id: 'reuniao', rota: '/reuniao', label: 'Sala de Reunião', icon: 'reuniao', mobile: true },
     { secao: 'Equipe' },
@@ -225,7 +229,8 @@
     { id: 'afiliados', rota: '/afiliados', label: 'Afiliados', icon: 'afiliados' },
     { secao: 'Conteúdo' },
     { id: 'biblioteca', rota: '/biblioteca', label: 'Biblioteca', icon: 'biblioteca' },
-    { id: 'brand', rota: '/brand', label: 'Brand book', icon: 'objetivos' },
+    { id: 'prompts', rota: '/prompts', label: 'Prompts e templates', icon: 'prompts' },
+    { id: 'brand', rota: '/brand', label: 'Brand book', icon: 'brand' },
     { id: 'relatorios', rota: '/relatorios', label: 'Relatórios', icon: 'relatorios' },
     { secao: 'Sistema' },
     { id: 'integracoes', rota: '/integracoes', label: 'Integrações', icon: 'integracoes' },
@@ -320,7 +325,9 @@
     '/receita': ['metricas', 'metas', 'canais', 'afiliados'],
     '/financeiro': ['canais', 'episodios', 'metricas'],
     '/biblioteca': ['producao-extra', 'episodios', 'canais'],
-    '/brand': [],
+    '/brand': ['canais'],
+    '/prompts': ['canais'],
+    '/lives': [],
     '/relatorios': ['metricas', 'metas', 'canais', 'episodios', 'agentes', 'afiliados', 'rotinas'],
     '/conta': ['canais', 'integracoes', 'meta'],
     '/admin': []
