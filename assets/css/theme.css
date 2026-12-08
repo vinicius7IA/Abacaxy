@@ -1387,3 +1387,29 @@ a.chip-sala { text-decoration: none; display: inline-flex; align-items: center; 
 .ml-assist { padding: 12px 14px; border-top: 1px solid #e0e0e0; display: flex; align-items: center; gap: 10px; }
 .ml-assist .caption { margin: 0; flex: 1; }
 @media (max-width: 700px) { .mc-b.mc-part { padding: 0 14px; font-size: 13px; } }
+
+/* ---- Quadro de produção no PC: largura toda, listas na altura da tela, cartões que não encolhem */
+body[data-rota="producao"] .content-inner { max-width: none; }
+.tb-fase, .tb-list-h, .tb-add, .tb-card, .tb-ph, .tb-empty { flex: none; }
+.tb-list-in { flex: 1 1 auto; max-height: 100%; }
+.tb-cards { flex: 1 1 auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
+.tb-cards::-webkit-scrollbar { width: 8px; } .tb-cards::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 8px; }
+.tb-list.nao .tb-list-in { box-shadow: 0 0 0 2px rgba(239,68,68,.55); background: #1f1719; }
+.tb-board.arrastando .tb-card:not(.drag):hover { box-shadow: none; background: #222a35; }
+.tb-ph { min-height: 44px; }
+.tb-revbtn[hidden] { display: none; }
+.tb-m-capa { position: relative; height: 220px; overflow: hidden; display: grid; place-items: center; }
+.tb-m-capa-bg { position: absolute; inset: -24px; background: center / cover no-repeat; filter: blur(22px) brightness(.45); }
+.tb-m-capa img { position: relative; width: auto; max-width: 100%; height: 220px; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#tb-compacto[aria-pressed="false"] { color: var(--brand); box-shadow: inset 0 0 0 1px rgba(163,230,53,.4); }
+.tb-m-capa.cor { display: block; }
+@media (min-width: 768px) {
+  .tb-board { min-height: 0; scroll-snap-type: none; }
+  .tb-list { max-height: 100%; }
+  .tb-card h4 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  dialog.tb-dlg { width: min(940px, calc(100vw - 48px)); max-height: calc(100vh - 48px); }
+  .tb-m-grid { grid-template-columns: minmax(0, 1fr) 220px; }
+  .tb-m-side { position: sticky; top: 12px; align-self: start; }
+}
+@media (min-width: 1600px) { .tb-list { flex-basis: 288px; } .tb-list.vazia:not(.rec) { flex-basis: 210px; } }
+@media (max-width: 767px) { .tb-m-capa { height: 170px; } .tb-m-capa img { height: 170px; } }
