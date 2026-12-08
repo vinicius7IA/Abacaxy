@@ -1,4 +1,4 @@
-/* conta.js — #/conta · Conta, acesso por e-mail, equipe e preferências. Nenhum segredo passa por aqui:
+/* conta.js · #/conta · Conta, acesso por e-mail, equipe e preferências. Nenhum segredo passa por aqui:
    a senha vai direto para o servidor, que guarda só o código cifrado (scrypt). */
 (function () {
   'use strict';
@@ -46,7 +46,7 @@
         '<label class="caption mt-3" for="c-drive" style="display:block">Pasta do Google Drive (fotos e vídeos do Caxy)</label><input class="input" id="c-drive" placeholder="https://drive.google.com/drive/folders/…" value="' + esc(get('abacaxy_drive', '')) + '"><button class="btn btn-primary btn-sm mt-2" id="c-save" type="button">Salvar</button> <span class="caption" id="c-ok"></span></div>' +
         '<div class="card"><div class="card-head"><h3 class="card-title">Segurança</h3></div>' +
         '<div class="status-row"><span class="dot-live"></span>Login conferido no servidor, com limite de tentativas</div>' +
-        '<div class="status-row"><span class="' + (eu && eu.por_email ? 'dot-live' : 'dot-off') + '"></span>' + (eu && eu.por_email ? 'Acesso individual por e-mail' : 'Ainda na senha única — crie o acesso por e-mail') + '</div>' +
+        '<div class="status-row"><span class="' + (eu && eu.por_email ? 'dot-live' : 'dot-off') + '"></span>' + (eu && eu.por_email ? 'Acesso individual por e-mail' : 'Ainda na senha única · crie o acesso por e-mail') + '</div>' +
         '<div class="status-row"><span class="dot-live"></span>Chaves e tokens só no servidor (Vercel)</div>' +
         '<p class="caption mt-2">' + canais.length + ' canais neste workspace.</p></div>' +
         '<div class="card"><div class="card-head"><h3 class="card-title">Contas conectadas</h3><a class="card-action" href="#/integracoes">Integrações →</a></div>' +

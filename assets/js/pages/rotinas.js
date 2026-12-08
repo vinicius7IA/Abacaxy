@@ -1,8 +1,8 @@
 /* ==========================================================================
-   pages/rotinas.js — Central de Rotinas e Objetivos (Fase 4, parte 2)
+   pages/rotinas.js · Central de Rotinas e Objetivos (Fase 4, parte 2)
    Rota: #/rotinas · JSONs: rotinas, metas, agentes
    (a) ROTINAS = os crons reais de data/rotinas.json, com última execução,
-       próxima execução, status, resultado, duração e erros — onde a última
+       próxima execução, status, resultado, duração e erros · onde a última
        execução não é conhecida, mostra "não registrada" (nunca inventada).
    (b) OBJETIVOS = as 7 metas reais de data/metas.json, com % de conclusão,
        prazo, ritmo e evolução. Marcos calculados em JS pelo ritmo real
@@ -95,7 +95,7 @@
     if (r.tipo === 'intervalo') {
       var freq = r.frequencia || '2h';
       var freqTxt = freq.indexOf('a cada') === 0 ? freq : 'a cada ' + freq;
-      return freqTxt + ' — próxima checagem não programável a partir dos dados';
+      return freqTxt + ' · próxima checagem não programável a partir dos dados';
     }
     if (r.tipo === 'runonce') {
       var quando = r.horario ? fmtDT(r.horario.replace(' ', 'T') + ':00-03:00') : '—';
@@ -104,7 +104,7 @@
         var dt = new Date(r.horario.replace(' ', 'T') + ':00-03:00');
         passou = !isNaN(dt) && dt.getTime() < Date.now();
       }
-      return quando + (passou ? ' — horário passou sem registro de execução' : '');
+      return quando + (passou ? ' · horário passou sem registro de execução' : '');
     }
     return '—';
   }
@@ -116,7 +116,7 @@
     return Number(pct).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) + '%';
   }
 
-  /* Medidas de uma meta: [{ rotulo, atual, alvo, unidade, pct }] — sem inventar. */
+  /* Medidas de uma meta: [{ rotulo, atual, alvo, unidade, pct }] · sem inventar. */
   var ALVO_UNIDADES = [
     { alvo: 'alvo_inscritos', atual: 'inscritos', rotulo: 'Inscritos', unidade: 'int' },
     { alvo: 'alvo_seguidores', atual: 'seguidores', rotulo: 'Seguidores', unidade: 'int' },
@@ -175,8 +175,8 @@
     });
 
     var html = '<div class="page-head"><h1 class="page-title">Rotinas e Objetivos</h1>' +
-      '<p>As rotinas são os crons reais do workspace; os objetivos são as metas da empresa (as mesmas do mural do Escritório). Onde a última execução não foi registrada, a página mostra "não registrada" — nunca uma execução inventada.</p></div>' +
-      '<div class="notice notice-neutral"><strong>Leitura honesta.</strong> "Ativa" significa que o arquivo do cron existe e está habilitado — não que a última execução foi um sucesso. O resultado de cada rotina vem da execução registrada em hidden_files/ (via data/agentes.json). Sem registro, não há resultado.</div>';
+      '<p>As rotinas são os crons reais do workspace; os objetivos são as metas da empresa (as mesmas do mural do Escritório). Onde a última execução não foi registrada, a página mostra "não registrada" · nunca uma execução inventada.</p></div>' +
+      '<div class="notice notice-neutral"><strong>Leitura honesta.</strong> "Ativa" significa que o arquivo do cron existe e está habilitado · não que a última execução foi um sucesso. O resultado de cada rotina vem da execução registrada em hidden_files/ (via data/agentes.json). Sem registro, não há resultado.</div>';
 
     /* ============================ (a) ROTINAS ============================ */
     html += '<div class="section"><h2 class="section-title">Rotinas</h2>';
@@ -190,7 +190,7 @@
         var e = execPorRotina[r.id] || null;
         var ultima = r.ultima_execucao
           ? fmtDT(r.ultima_execucao)
-          : 'não registrada' + (r.id === 'dobra-prospeccao-7-dias' ? ' — primeira rodada em 07/12/2026' : '');
+          : 'não registrada' + (r.id === 'dobra-prospeccao-7-dias' ? ' · primeira rodada em 07/12/2026' : '');
         return '<tr><td data-label="Rotina"><strong>' + esc(r.nome) + '</strong><br><span class="caption">' + esc(r.funcao || '') + '</span>' +
           (r.periodo ? '<br><span class="caption">Período: ' + esc(r.periodo) + '</span>' : '') +
           (r.nota ? '<br><span class="caption">' + esc(r.nota) + '</span>' : '') + '</td>' +
@@ -204,7 +204,7 @@
       '<p class="source-line">Fonte: data/rotinas.json + data/agentes.json · ' + fmtDate(atualizadoEm) + '. Duração só existe quando o registro traz início e término.</p>';
 
     /* Runonce */
-    html += '<h3 class="mt-5 mb-2">Execuções únicas — 06/12/2026 (' + runonce.length + ')</h3>' +
+    html += '<h3 class="mt-5 mb-2">Execuções únicas · 06/12/2026 (' + runonce.length + ')</h3>' +
       '<div class="table-wrap table-cards"><table><thead><tr>' +
       '<th scope="col">Rotina</th><th scope="col">Horário programado</th><th scope="col">Última execução</th><th scope="col">Status</th>' +
       '</tr></thead><tbody>' + runonce.map(function (r) {
@@ -223,21 +223,21 @@
         '<h3>Nenhum erro registrado</h3><p>Nenhuma rotina deixou erro literal registrado até ' + fmtDate(atualizadoEm) + '.</p></div></div>';
     } else {
       html += erros.map(function (item) {
-        return '<div class="notice notice-danger"><strong>' + esc(item.rotina.nome) + ' — ' + fmtDT(item.exec.inicio) + ':</strong><br>' +
+        return '<div class="notice notice-danger"><strong>' + esc(item.rotina.nome) + ' · ' + fmtDT(item.exec.inicio) + ':</strong><br>' +
           esc(item.exec.erro) + '</div>';
       }).join('');
     }
     html += '</div>';
 
     /* ============================ (b) OBJETIVOS ============================ */
-    /* As metas certas da empresa — o MESMO cálculo e o mesmo cartão do mural do Escritório (assets/js/metas.js). */
+    /* As metas certas da empresa · o MESMO cálculo e o mesmo cartão do mural do Escritório (assets/js/metas.js). */
     html += '<div class="section"><h2 class="section-title">Objetivos</h2>' +
       '<p class="caption mb-4">As metas da empresa, iguais às do mural do Escritório: cada canal com 10 mil inscritos e monetizado, cada Instagram com 50 mil seguidores, Shopee R$ 100 mil em 6 meses e os planos do Muse a pagar. Números reais do painel; sem dado = não disponível.</p>' +
       '<div class="mural mural-obj"><div class="mural-guirlanda" aria-hidden="true"></div>' + (Abacaxi.metas ? Abacaxi.metas.html() : '<p class="caption">Metas não disponíveis.</p>') + '</div></div>';
 
     /* ============================ (c) PROSPECÇÃO 7 DIAS ============================ */
     var prosp = rotinasDados.prospeccao_7_dias || null;
-    html += '<div class="section"><h2 class="section-title">Prospecção 7 dias — clínicas e empresas (Salvador)</h2>';
+    html += '<div class="section"><h2 class="section-title">Prospecção 7 dias · clínicas e empresas (Salvador)</h2>';
     if (!prosp) {
       html += '<div class="card"><div class="empty-state">' + ICON_SEARCH +
         '<h3>Sem dados de prospecção</h3><p>A fila de prospecção não está registrada em data/rotinas.json.</p></div></div>';
@@ -252,7 +252,7 @@
         '<div class="kv-row"><span class="kv-key">Respostas até 06/12/2026</span><span class="kv-value">' + (prosp.respostas_ate_06_12 != null ? prosp.respostas_ate_06_12 : '—') + '</span></div>' +
         '<div class="kv-row"><span class="kv-key">Planilha</span><span class="kv-value" style="font-weight:400">' + esc(prosp.planilha_nome || 'Prospecção') + ' <span class="mono">' + esc(prosp.planilha_id || '') + '</span></span></div>' +
         '</div>' +
-        '<p class="caption mt-3">Rotina: ' + esc('dobra-prospeccao-7-dias') + ' — diária às 10:02:52, 07–13/12/2026, 3 empresas/dia, 3 mensagens humanizadas cada, sem preço na DM. Status: ativa (cron verificado), última execução não registrada — a primeira rodada é em 07/12.</p>' +
+        '<p class="caption mt-3">Rotina: ' + esc('dobra-prospeccao-7-dias') + ' · diária às 10:02:52, 07–13/12/2026, 3 empresas/dia, 3 mensagens humanizadas cada, sem preço na DM. Status: ativa (cron verificado), última execução não registrada · a primeira rodada é em 07/12.</p>' +
         '<p class="source-line">Fonte: ' + esc(prosp.fonte || '') + ' · ' + fmtDate(prosp.atualizado_em) + '</p></div>';
 
       html += '<div class="table-wrap table-cards mt-4"><table><thead><tr>' +
@@ -267,7 +267,7 @@
         }).join('') + '</tbody></table></div>';
 
       if (prosp.ja_abordadas_03_12 && prosp.ja_abordadas_03_12.length) {
-        html += '<div class="notice notice-neutral mt-4"><strong>Já abordadas em 03/12 — não reenviar (' + prosp.ja_abordadas_03_12.length + '):</strong> ' +
+        html += '<div class="notice notice-neutral mt-4"><strong>Já abordadas em 03/12 · não reenviar (' + prosp.ja_abordadas_03_12.length + '):</strong> ' +
           prosp.ja_abordadas_03_12.map(esc).join(', ') + '.</div>';
       }
       if (prosp.pacotes_ia_brl) {

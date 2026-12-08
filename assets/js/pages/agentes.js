@@ -1,5 +1,5 @@
 /* ==========================================================================
-   pages/agentes.js — Central de Agentes (Fase 4, parte 2)
+   pages/agentes.js · Central de Agentes (Fase 4, parte 2)
    Rota: #/agentes · JSONs: agentes
    REGRA DURA: nunca simular agentes trabalhando. Tudo aqui reflete o estado
    real a partir dos registros do workspace (crons em crons/ + execuções em
@@ -57,7 +57,7 @@
 
   /*
    * Próxima ocorrência de um cron diário "HH:MM[:SS]" (America/Bahia),
-   * calculada a partir do horário atual — o cron é recorrente, então a
+   * calculada a partir do horário atual · o cron é recorrente, então a
    * próxima execução é sempre hoje (se o horário ainda não passou) ou
    * amanhã. Nunca inventa uma execução: é a agenda do cron, não um fato.
    */
@@ -92,7 +92,7 @@
     if (agente.tipo === 'cron_intervalo') {
       var freq = agente.frequencia || '2h';
       var freqTxt = freq.indexOf('a cada') === 0 ? freq : 'a cada ' + freq;
-      return freqTxt + ' — próxima checagem não programável a partir dos dados';
+      return freqTxt + ' · próxima checagem não programável a partir dos dados';
     }
     if (agente.tipo === 'cron_diaria' && agente.horario) {
       return proximaExecucaoDiaria(agente.horario) + ' (cron diário ' + esc(agente.horario.slice(0, 5)) + ')';
@@ -149,7 +149,7 @@
       '</div>';
 
     if (ultima) {
-      html += '<h4 class="mt-4 mb-2">Última execução — ' + fmtDT(ultima.inicio) + '</h4>' + execucaoHTML(ultima);
+      html += '<h4 class="mt-4 mb-2">Última execução · ' + fmtDT(ultima.inicio) + '</h4>' + execucaoHTML(ultima);
     } else {
       html += '<div class="empty-state mt-3">' + ICON_SEARCH +
         '<h3>Nenhuma execução registrada ainda</h3>' +
@@ -212,7 +212,7 @@
       html += '<div class="grid grid-2">' + emExecucao.map(function (item) {
         return '<div class="card"><div class="card-head"><h3 class="card-title">' + esc(item.agente.nome) + '</h3>' +
           '<span class="badge badge-info">Em execução</span></div>' +
-          '<p>' + esc(item.exec.tarefa || '') + ' — em execução desde ' + fmtDT(item.exec.inicio) + '.</p></div>';
+          '<p>' + esc(item.exec.tarefa || '') + ' · em execução desde ' + fmtDT(item.exec.inicio) + '.</p></div>';
       }).join('') + '</div>';
     }
     html += '</div>';
@@ -220,7 +220,7 @@
     /* ---- KPIs ---- */
     html += '<div class="kpi-grid">' +
       '<div class="card"><div class="kpi-label">Agentes</div><div class="kpi-value num">' + agentes.length + '</div><div class="kpi-sub">crons reais verificados em crons/</div><p class="source-line">Fonte: data/agentes.json · ' + fmtDate(atualizadoEm) + '</p></div>' +
-      '<div class="card"><div class="kpi-label">Com execução registrada</div><div class="kpi-value num">' + comExec + '</div><div class="kpi-sub">' + semDados + ' sem dados — nenhuma execução registrada</div><p class="source-line">Fonte: data/agentes.json · ' + fmtDate(atualizadoEm) + '</p></div>' +
+      '<div class="card"><div class="kpi-label">Com execução registrada</div><div class="kpi-value num">' + comExec + '</div><div class="kpi-sub">' + semDados + ' sem dados · nenhuma execução registrada</div><p class="source-line">Fonte: data/agentes.json · ' + fmtDate(atualizadoEm) + '</p></div>' +
       '<div class="card"><div class="kpi-label">Execuções registradas</div><div class="kpi-value num">' + todasExecs.length + '</div><div class="kpi-sub">' + concluidas + ' concluídas · ' + bloqueadas + ' bloqueadas</div><p class="source-line">Fonte: hidden_files/ · ' + fmtDate(atualizadoEm) + '</p></div>' +
       '<div class="card"><div class="kpi-label">Execuções com erro</div><div class="kpi-value num">' + comErro + '</div><div class="kpi-sub">erro literal registrado, sem suavizar</div><p class="source-line">Fonte: hidden_files/ · ' + fmtDate(atualizadoEm) + '</p></div>' +
       '</div>';
@@ -239,7 +239,7 @@
         var e = item.exec;
         return '<li class="timeline-item"><span class="timeline-dot ' + dotClass(e.resultado) + '" aria-hidden="true"></span>' +
           '<div class="timeline-time">' + fmtDT(e.inicio) + '</div>' +
-          '<div class="mt-1"><strong>' + esc(item.agente.nome) + '</strong> — ' + esc(e.tarefa || '') + ' ' + badgeResultado(e.resultado) + '</div>' +
+          '<div class="mt-1"><strong>' + esc(item.agente.nome) + '</strong> · ' + esc(e.tarefa || '') + ' ' + badgeResultado(e.resultado) + '</div>' +
           (e.resumo ? '<p class="mt-1">' + esc(e.resumo) + '</p>' : '') +
           (e.erro ? '<p class="mt-1"><span class="attention">Erro:</span> ' + esc(e.erro) + '</p>' : '') +
           '</li>';
@@ -270,10 +270,10 @@
       '<div class="kv-row"><span class="kv-key">Tempo médio de execução</span><span class="kv-value">' +
       (tempoMedio != null
         ? fmtDuracaoMin(tempoMedio) + ' (média das ' + duracoes.length + ' execuções com término registrado: 55 min + 2 min)'
-        : 'sem dados — nenhuma execução com término registrado') + '</span></div>' +
+        : 'sem dados · nenhuma execução com término registrado') + '</span></div>' +
       '<div class="kv-row"><span class="kv-key">Agentes sem nenhuma execução registrada</span><span class="kv-value">' + semDados + ' (Coordenador de Produção, Produção Noturna)</span></div>' +
       '</div>' +
-      '<p class="source-line mt-3">Fonte: data/agentes.json + hidden_files/ · ' + fmtDate(atualizadoEm) + '. Não há uptime, latência nem contagem de tarefas além do que os registros mostram — o site não inventa métricas de produtividade.</p>' +
+      '<p class="source-line mt-3">Fonte: data/agentes.json + hidden_files/ · ' + fmtDate(atualizadoEm) + '. Não há uptime, latência nem contagem de tarefas além do que os registros mostram · o site não inventa métricas de produtividade.</p>' +
       '<p class="caption mt-2">O que falta para ter mais dados aqui: cada agente registrar o início e o término de cada execução em hidden_files/ (com registro_fonte em data/agentes.json), como já fazem o Check Diário, a Caça de Oportunidades e a Verificação de Identidade.</p></div></div>';
 
     mount.innerHTML = html;

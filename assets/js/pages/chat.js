@@ -1,10 +1,10 @@
 /* ==========================================================================
-   pages/chat.js — Chat Central (Fase 4, parte 2)
+   pages/chat.js · Chat Central (Fase 4, parte 2)
    HTML estático não conversa sozinho: este chat é uma interface de
    perguntas frequentes respondidas a partir dos JSONs reais carregados
    (metricas, episodios, metas, afiliados, agentes, rotinas, canais,
    integracoes). Perguntas fora das intenções conhecidas recebem a resposta
-   honesta "não tenho esse dado na plataforma" — nunca um dado inventado
+   honesta "não tenho esse dado na plataforma" · nunca um dado inventado
    e nunca um "vou verificar". Histórico fica só na sessão (memória da
    página); nada é enviado a lugar nenhum. O aviso no topo é permanente.
    ========================================================================== */
@@ -17,7 +17,7 @@
   /* Histórico local da sessão (só memória desta página; some ao fechar). */
   var sessao = [];
 
-  /* Sugestões iniciais — perguntas que o chat sabe responder. */
+  /* Sugestões iniciais · perguntas que o chat sabe responder. */
   var SUGESTOES = [
     'Quantos canais temos monetizados?',
     'Quais vídeos estão atrasados?',
@@ -58,8 +58,8 @@
     var linhas = ['Nenhum canal monetizado ainda: 0 de 4 canais.'];
     canais().forEach(function (c) {
       var falta = '';
-      if (c.id === 'dobra') falta = ' — faltam 993 inscritos e 3.997,3 horas para os 1.000 inscritos + 4.000 horas da monetização';
-      else if (c.status === 'em_criacao' || c.status === 'plano_pronto') falta = ' — canal ainda não criado (bloqueado pela verificação de identidade do YouTube)';
+      if (c.id === 'dobra') falta = ' · faltam 993 inscritos e 3.997,3 horas para os 1.000 inscritos + 4.000 horas da monetização';
+      else if (c.status === 'em_criacao' || c.status === 'plano_pronto') falta = ' · canal ainda não criado (bloqueado pela verificação de identidade do YouTube)';
       linhas.push('• ' + c.nome + ' (' + (c.status_label || c.status) + ')' + falta + '.');
     });
     linhas.push('O que falta para monetizar o Dobra da Página: 993 inscritos e 3.997,3 horas de exibição (hoje: 7 inscritos, 2,7 h).');
@@ -72,12 +72,12 @@
     var aguardando = episodios().filter(function (e) { return e.etapa === 9; });
     var linhas = [];
     travados.forEach(function (e) {
-      linhas.push('• Ep' + e.numero + ' — ' + e.titulo + ': TRAVADO na etapa "' + (e.etapa_label || 'Áudio (TTS)') + '". Motivo: ' + (e.travado_motivo || 'não registrado') + '.');
+      linhas.push('• Ep' + e.numero + ' · ' + e.titulo + ': TRAVADO na etapa "' + (e.etapa_label || 'Áudio (TTS)') + '". Motivo: ' + (e.travado_motivo || 'não registrado') + '.');
     });
     if (!travados.length) linhas.push('Nenhum episódio travado.');
     if (aguardando.length) {
       linhas.push('Aguardando a verificação de identidade do YouTube: ' + aguardando.length + ' episódios prontos para upload (ep' +
-        aguardando.map(function (e) { return e.numero; }).join(', ep') + '), o primeiro é o ep2 — A Psicologia Financeira.');
+        aguardando.map(function (e) { return e.numero; }).join(', ep') + '), o primeiro é o ep2 · A Psicologia Financeira.');
     }
     if (fase1.length) {
       linhas.push('Em fase 1 (roteiro/capa/thumb/descrição prontos; faltam áudio e vídeo): ep' +
@@ -93,8 +93,8 @@
     var linhas = [
       'Vendemos R$ 0 pela Shopee até 06/12/2026. Vendas registradas: 0. Comissões recebidas: R$ 0.',
       'Links ativos: ' + (shopee ? shopee.links_ativos : '—') + ' (um por episódio do Dobra da Página, eps 1–30).',
-      'Maior comissão: A Sutil Arte de Ligar o F*da-se — 50% (R$ 22,00 por venda).',
-      'Pendência: completar os dados de pagamento/fiscais da Shopee — a conta bancária é de outra pessoa. As comissões só são pagas depois disso.'
+      'Maior comissão: A Sutil Arte de Ligar o F*da-se · 50% (R$ 22,00 por venda).',
+      'Pendência: completar os dados de pagamento/fiscais da Shopee · a conta bancária é de outra pessoa. As comissões só são pagas depois disso.'
     ];
     return linhas.join('\n');
   }
@@ -102,16 +102,16 @@
   function respAgentes() {
     var lista = agentes();
     if (!lista.length) return 'Não há agentes registrados no painel.';
-    var linhas = ['Estado real dos agentes (snapshot 06/12/2026 — o site é estático e não mostra "online" em tempo real):'];
+    var linhas = ['Estado real dos agentes (snapshot 06/12/2026 · o site é estático e não mostra "online" em tempo real):'];
     lista.forEach(function (a) {
       var ultima = (a.execucoes && a.execucoes[a.execucoes.length - 1]) || null;
       var estado;
-      if (ultima) estado = 'última execução ' + (ultima.resultado || 'sem resultado') + ' em ' + U.fmtDateTime(ultima.inicio) + ' — ' + (ultima.resumo || '');
+      if (ultima) estado = 'última execução ' + (ultima.resultado || 'sem resultado') + ' em ' + U.fmtDateTime(ultima.inicio) + ' · ' + (ultima.resumo || '');
       else if (a.status === 'sem dados') estado = 'cron verificado e ativo, mas nenhuma execução deixou registro ainda (próxima: ' + (a.horario || a.frequencia || 'não registrada') + ')';
       else estado = 'status: ' + (a.status || 'não registrado');
       linhas.push('• ' + a.nome + ' (' + (a.horario || a.frequencia || '') + '): ' + estado + '.');
     });
-    linhas.push('O check diário das 09:00 de hoje foi bloqueado: limite diário de envios do YouTube atingido e verificação de identidade pendente — nada do YouTube foi postado hoje.');
+    linhas.push('O check diário das 09:00 de hoje foi bloqueado: limite diário de envios do YouTube atingido e verificação de identidade pendente · nada do YouTube foi postado hoje.');
     return linhas.join('\n');
   }
 
@@ -124,7 +124,7 @@
     });
     var travados = episodios().filter(function (e) { return e.travado; });
     travados.forEach(function (e) {
-      linhas.push('• Ep' + e.numero + ' — ' + e.titulo + ': travado — ' + (e.travado_motivo || '') + '.');
+      linhas.push('• Ep' + e.numero + ' · ' + e.titulo + ': travado · ' + (e.travado_motivo || '') + '.');
     });
     if (linhas.length === 1) linhas.push('Nenhum bloqueador registrado.');
     linhas.push('A causa comum é a verificação de identidade do YouTube, pendente desde 06/12 ~09:49 (revisão em até 24h).');
@@ -137,7 +137,7 @@
       .sort(function (a, b) { return a.data_prevista < b.data_prevista ? -1 : 1; });
     if (!pendentes.length) return 'Não há próximo episódio com data prevista no cronograma.';
     var e = pendentes[0];
-    return 'Próximo episódio: ep' + e.numero + ' — ' + e.titulo + ' (' + (e.autor || '') + '), previsto para ' +
+    return 'Próximo episódio: ep' + e.numero + ' · ' + e.titulo + ' (' + (e.autor || '') + '), previsto para ' +
       U.fmtDate(e.data_prevista) + ', na etapa "' + (e.etapa_label || '') + '". Está pronto para upload, aguardando a aprovação da verificação de identidade do YouTube.';
   }
 
@@ -162,7 +162,7 @@
       if (atual.vendas_brl != null) partes.push(U.fmtBRL(atual.vendas_brl) + ' em vendas');
       if (atual.views != null) partes.push(U.fmtInt(atual.views) + ' views');
       if (atual.reels != null) partes.push(U.fmtInt(atual.reels) + ' Reels');
-      linhas.push('• ' + m.titulo + ': ' + (partes.join(' · ') || 'sem dado atual') + ' — alvo: ' + (m.alvo || '—') +
+      linhas.push('• ' + m.titulo + ': ' + (partes.join(' · ') || 'sem dado atual') + ' · alvo: ' + (m.alvo || '—') +
         (m.prazo ? ' · prazo ' + U.fmtDate(m.prazo) : ' · sem prazo definido') + '.');
     });
     return linhas.join('\n');
@@ -175,7 +175,7 @@
     if (!v) return 'Não há registro da verificação de identidade no painel.';
     return 'Verificação de identidade do YouTube: PENDENTE. Enviada 06/12 ~09:49 (vídeo do rosto); o Google revisa em até 24h (janela fecha ~09:49 de 07/12). ' +
       'Enquanto não for aprovada, ficam bloqueados: uploads no YouTube (ep2 + Shorts), fixar comentários, links clicáveis na descrição e a criação de novos canais. ' +
-      'A checagem automática roda a cada 2h — quando aprovar, o ep2 sobe na hora.';
+      'A checagem automática roda a cada 2h · quando aprovar, o ep2 sobe na hora.';
   }
 
   function respComissoes() {
@@ -186,7 +186,7 @@
       .slice(0, 5);
     var linhas = ['Maiores comissões da Shopee (30 links ativos, 0 vendas até 06/12/2026):'];
     links.forEach(function (l) {
-      linhas.push('• Ep' + l.ep + ' — ' + l.livro + ': ' + U.fmtPct(l.pct) + ' (' + U.fmtBRL(l.valor) + ' por venda).');
+      linhas.push('• Ep' + l.ep + ' · ' + l.livro + ': ' + U.fmtPct(l.pct) + ' (' + U.fmtBRL(l.valor) + ' por venda).');
     });
     linhas.push('A maior em R$ por venda também é A Sutil Arte de Ligar o F*da-se: R$ 22,00 por venda.');
     return linhas.join('\n');
@@ -202,9 +202,9 @@
 
   function respRotinas() {
     var lista = rotinas().filter(function (r) { return r.tipo === 'diaria' || r.tipo === 'intervalo'; });
-    var linhas = ['Rotinas ativas (horário de Brasília — America/Bahia):'];
+    var linhas = ['Rotinas ativas (horário de Brasília · America/Bahia):'];
     lista.forEach(function (r) {
-      linhas.push('• ' + (r.horario || r.frequencia || '') + ' — ' + r.nome + ': ' + (r.funcao || '') + '.');
+      linhas.push('• ' + (r.horario || r.frequencia || '') + ' · ' + r.nome + ': ' + (r.funcao || '') + '.');
     });
     return linhas.join('\n');
   }
@@ -212,7 +212,7 @@
   function respCanais() {
     var linhas = ['Temos 4 canais:'];
     canais().forEach(function (c) {
-      linhas.push('• ' + c.nome + ' — ' + (c.status_label || c.status) +
+      linhas.push('• ' + c.nome + ' · ' + (c.status_label || c.status) +
         (c.handle ? ' (' + c.handle + ')' : '') + '. Próximo passo: ' + (c.proximo_passo || 'não registrado') + '.');
     });
     return linhas.join('\n');
@@ -221,7 +221,7 @@
   function respAjuda() {
     return 'Olá! Eu respondo com os dados deste painel (atualizados em 06/12/2026). Posso responder sobre:\n' +
       '• inscritos, views e horas do canal\n• monetização e metas\n• episódios atrasados ou travados\n• vendas e comissões da Shopee\n• o que os agentes estão fazendo\n• verificação de identidade e bloqueios\n• prospecção e rotinas\n\n' +
-      'Para conversar de verdade e executar ações, fale com o Caxy (Muse) — ele tem acesso a este workspace e atualiza estes dados.';
+      'Para conversar de verdade e executar ações, fale com o Caxy (Muse) · ele tem acesso a este workspace e atualiza estes dados.';
   }
 
   function responder(pergunta) {
@@ -245,14 +245,14 @@
     if (contem(q, ['quantos canais', 'quais canais', 'canais'])) return respCanais();
     if (contem(q, ['ola', 'oi', 'bom dia', 'boa tarde', 'boa noite', 'ajuda', 'o que voce sabe', 'o que voce faz', 'quem e voce'])) return respAjuda();
 
-    return null; /* sem intenção conhecida — resposta honesta no render */
+    return null; /* sem intenção conhecida · resposta honesta no render */
   }
 
   /* ==================================================================
      Chat com IA (estilo Muse): conversas na lateral, streaming, anexos.
      Com backend + chave da IA (Muse, MODEL_API_KEY): o Caxy responde de verdade (api/chat.js),
      lê os dados reais e só faz ações seguras (nunca aprova vídeo).
-     Sem isso: modo painel — respostas a partir dos dados carregados (acima).
+     Sem isso: modo painel · respostas a partir dos dados carregados (acima).
      ================================================================== */
   var estado = { ia: null, conversas: [], atual: null, mensagens: [], enviando: false, anexos: [], lateral: false };
 
@@ -338,7 +338,7 @@
             '<textarea rows="1" data-texto placeholder="Pergunte ao Caxy…" aria-label="Mensagem para o Caxy"></textarea>' +
             '<button class="cx-enviar" type="submit" data-enviar aria-label="Enviar">↑</button>' +
           '</div>' +
-          '<p class="cx-nota" data-nota>O Caxy usa os dados reais do painel e nunca aprova vídeos — quem aprova é você.</p>' +
+          '<p class="cx-nota" data-nota>O Caxy usa os dados reais do painel e nunca aprova vídeos · quem aprova é você.</p>' +
         '</form>' +
       '</section></div>';
 
@@ -355,7 +355,7 @@
       else if (estado.ia === false && Abacaxi.temBackend()) status.innerHTML = '<i class="cx-off"></i> Modo painel · IA ainda não ligada';
       else status.innerHTML = '<i class="cx-off"></i> Modo painel (offline)';
       $('[data-nota]').textContent = estado.ia
-        ? 'O Caxy usa os dados reais do painel e nunca aprova vídeos — quem aprova é você.'
+        ? 'O Caxy usa os dados reais do painel e nunca aprova vídeos · quem aprova é você.'
         : 'Modo painel: respostas montadas com os dados carregados. Para a IA responder de verdade, falta a chave da IA do Muse (MODEL_API_KEY) na Vercel.';
     }
 
@@ -375,7 +375,7 @@
       caixa.innerHTML = '<div class="cx-hero">' +
         '<video class="cx-hero-v" src="assets/video/caxy-parado.mp4" poster="assets/img/caxy/caxy-parado.webp" autoplay muted loop playsinline aria-hidden="true"></video>' +
         '<h2>' + (nome ? 'Oi, ' + esc(nome.split(' ')[0]) + '!' : 'Oi!') + ' O que vamos ver hoje?</h2>' +
-        '<p>' + (estado.ia ? 'Pergunte sobre canais, produção, dinheiro ou agentes. Posso comentar em cartões, mover vídeos até a revisão e registrar lançamentos — sempre com dados reais.' : 'Respondo com os dados do painel. Experimente:') + '</p>' +
+        '<p>' + (estado.ia ? 'Pergunte sobre canais, produção, dinheiro ou agentes. Posso comentar em cartões, mover vídeos até a revisão e registrar lançamentos · sempre com dados reais.' : 'Respondo com os dados do painel. Experimente:') + '</p>' +
         '<div class="cx-sugs">' + sug.map(function (s) { return '<button type="button" class="cx-sug" data-sug="' + esc(s[1]) + '"><span>' + s[0] + '</span>' + esc(s[1]) + '</button>'; }).join('') + '</div></div>';
     }
 

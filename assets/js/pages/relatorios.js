@@ -1,4 +1,4 @@
-/* relatorios.js — #/relatorios · Relatório executivo gerado a partir dos dados reais. Imprimir/PDF, JSON e CSV. */
+/* relatorios.js · #/relatorios · Relatório executivo gerado a partir dos dados reais. Imprimir/PDF, JSON e CSV. */
 (function () {
   'use strict';
   var A = window.Abacaxi; if (!A) return;
@@ -32,9 +32,9 @@
     mount.innerHTML =
       '<div class="page-bar"><h1 class="page-title">Relatórios</h1><div class="bar-filters"><button class="btn btn-secondary btn-sm" id="r-csv" type="button">Baixar CSV</button><button class="btn btn-secondary btn-sm" id="r-json" type="button">Baixar JSON</button><button class="btn btn-primary btn-sm" id="r-pdf" type="button">Imprimir / PDF</button></div></div>' +
       '<div class="card report"><div class="report-head"><div><div class="eyebrow-s">Relatório executivo</div><h2>Operação de canais dark</h2></div><div class="caption">Snapshot de ' + U.fmtDate(d.snapshot) + '<br>Gerado em ' + U.fmtDateTime(d.gerado_em) + '</div></div>' +
-      '<h3 class="rs">Audiência</h3><dl class="dl">' + li('Inscritos YouTube', U.fmtInt(yt.inscritos)) + li('Visualizações', U.fmtInt(yt.views_total)) + li('Horas de exibição', U.fmtHoras(yt.horas_exibicao)) + li('Seguidores Instagram', U.fmtInt((d.instagram || {}).seguidores)) + li('Comentários, engajamento e retenção', '<span class="secondary">não disponível — conecte o YouTube Analytics</span>') + '</dl>' +
+      '<h3 class="rs">Audiência</h3><dl class="dl">' + li('Inscritos YouTube', U.fmtInt(yt.inscritos)) + li('Visualizações', U.fmtInt(yt.views_total)) + li('Horas de exibição', U.fmtHoras(yt.horas_exibicao)) + li('Seguidores Instagram', U.fmtInt((d.instagram || {}).seguidores)) + li('Comentários, engajamento e retenção', '<span class="secondary">não disponível · conecte o YouTube Analytics</span>') + '</dl>' +
       '<h3 class="rs">Receita</h3><dl class="dl">' + li('Monetização dos canais', '<span class="secondary">bloqueada (canal não monetizado)</span>') + li('Afiliados (Shopee)', U.fmtBRL((d.afiliados || {}).vendas_brl)) + '</dl>' +
-      '<h3 class="rs">Produção — ' + d.total_videos + ' vídeos</h3><dl class="dl">' + Object.keys(d.videos_por_etapa).map(function (k) { return li(k, d.videos_por_etapa[k]); }).join('') + '</dl>' +
+      '<h3 class="rs">Produção · ' + d.total_videos + ' vídeos</h3><dl class="dl">' + Object.keys(d.videos_por_etapa).map(function (k) { return li(k, d.videos_por_etapa[k]); }).join('') + '</dl>' +
       '<h3 class="rs">Canais</h3><dl class="dl">' + d.canais.map(function (c) { return li(esc(c.nome), esc(c.status) + (c.bloqueadores.length ? '<br><span class="secondary">' + esc(c.bloqueadores[0]) + '</span>' : '')); }).join('') + '</dl>' +
       '<h3 class="rs">Agentes</h3><dl class="dl">' + d.agentes.map(function (a) { return li(esc(a.nome), esc(a.status) + ' · ' + a.execucoes_registradas + ' execução(ões)'); }).join('') + '</dl>' +
       '<p class="source-line">Fonte: ' + esc(d.fonte || '—') + '. Dados sincronizados periodicamente, não em tempo real.</p></div>';

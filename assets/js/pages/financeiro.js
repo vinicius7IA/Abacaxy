@@ -1,4 +1,4 @@
-/* financeiro.js — #/financeiro · Módulo Financeiro (fluxo de caixa real).
+/* financeiro.js · #/financeiro · Módulo Financeiro (fluxo de caixa real).
    Fonte: tabela financeiro_lancamentos (Supabase) via /api/acao; sem backend, salva no navegador (marcado "local").
    Nada é estimado: sem lançamento, o valor aparece vazio. Recorrências (mensal/anual) se repetem a partir da data do lançamento. */
 (function () {

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var $ = function (s, el) { return (el || document).querySelector(s); };
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }).replace(/\s+—\s+/g, ' · '); };
   var KEY = 'abacaxy_cliente';
   var TOKEN = ''; try { TOKEN = localStorage.getItem(KEY) || ''; } catch (e) {}
   var EST = null, PASSO = null, SUJO = false, LINK = null, TEMAS = null, CHAT = [], ocupado = false, timer = null;
@@ -193,7 +193,7 @@
       return '<div class="tela-passo">' + cab(4, 'Conecte o Instagram', 'Os Shorts aprovados também viram Reels no seu perfil. A conta precisa ser profissional (criador ou empresa).') +
         '<section class="cartao">' + (g && g.status === 'conectado' ? contaCard(g.conta.foto, '@' + g.conta.username, [g.conta.seguidores == null ? null : fmt(g.conta.seguidores) + ' seguidores', g.conta.posts == null ? null : fmt(g.conta.posts) + ' posts'].filter(Boolean).join(' · ')) + '<div class="linha-btns"><button class="btn fantasma" data-desconectar="instagram" type="button">Desconectar</button></div>'
           : (EST.disponivel.instagram ? '<button class="btn" type="button" data-oauth="instagram_iniciar">Conectar com o Instagram</button>' : '<div class="aviso">Não disponível: o Abacaxy ainda não ativou a conexão com o Instagram.</div>') +
-            '<div class="linha-btns">' + (p.pular_instagram ? '<span class="etiqueta">você escolheu seguir sem Instagram</span><button class="btn fantasma" type="button" data-despular="instagram">Desfazer</button>' : '<button class="btn sec" type="button" data-pular="instagram">Não uso Instagram — seguir sem</button>') + '</div>') + '</section></div>';
+            '<div class="linha-btns">' + (p.pular_instagram ? '<span class="etiqueta">você escolheu seguir sem Instagram</span><button class="btn fantasma" type="button" data-despular="instagram">Desfazer</button>' : '<button class="btn sec" type="button" data-pular="instagram">Não uso Instagram · seguir sem</button>') + '</div>') + '</section></div>';
     },
     shopee: function () {
       var s = conexao('shopee'), p = EST.empresa.perfil || {};
@@ -201,7 +201,7 @@
         '<section class="cartao">' + (s && s.status === 'conectado' ? '<p><span class="etiqueta ok">conectada</span></p><p class="sub">Palavra dos produtos: ' + esc(p.shopee_palavra || 'o tema de cada vídeo') + '</p><button class="btn fantasma" data-desconectar="shopee" type="button">Desconectar</button>'
           : '<p class="sub">Pegue o App ID e a Senha (Secret) no portal de afiliados da Shopee, na área de Open API. O Abacaxy testa antes de salvar e guarda tudo cifrado.</p>' +
             '<form class="form" id="f-shopee"><label>App ID<input name="app_id" inputmode="numeric" required autocomplete="off"></label><label>Senha (Secret)<input name="secret" type="password" required autocomplete="off"></label><label>Que tipo de produto combina com o seu canal? <small>(ex.: livros, bíblia, brinquedos)</small><input name="palavra" maxlength="60"></label><button class="btn" type="submit">Conectar a Shopee</button><p class="msg"></p></form>' +
-            '<div class="linha-btns">' + (p.pular_shopee ? '<span class="etiqueta">você escolheu seguir sem Shopee</span><button class="btn fantasma" type="button" data-despular="shopee">Desfazer</button>' : '<button class="btn sec" type="button" data-pular="shopee">Não sou afiliado — seguir sem</button>') + '</div>') + '</section></div>';
+            '<div class="linha-btns">' + (p.pular_shopee ? '<span class="etiqueta">você escolheu seguir sem Shopee</span><button class="btn fantasma" type="button" data-despular="shopee">Desfazer</button>' : '<button class="btn sec" type="button" data-pular="shopee">Não sou afiliado · seguir sem</button>') + '</div>') + '</section></div>';
     },
     nicho: function () {
       var p = EST.empresa.perfil || {}, o = EST.opcoes;
@@ -256,7 +256,7 @@
     var linhas = (v.etapas || []).map(function (e) {
       var det = [];
       if (e.progresso && e.status !== 'pronto') det.push('<div class="det">' + esc(e.progresso) + '</div>');
-      if (e.erro) det.push('<div class="det erro">' + esc(e.erro) + (e.status === 'travado' ? ' <button class="btn fantasma" type="button" data-tentar="' + v.id + '">Tentar de novo</button>' : e.status !== 'pronto' ? ' — tentando de novo.' : '') + '</div>');
+      if (e.erro) det.push('<div class="det erro">' + esc(e.erro) + (e.status === 'travado' ? ' <button class="btn fantasma" type="button" data-tentar="' + v.id + '">Tentar de novo</button>' : e.status !== 'pronto' ? ' · tentando de novo.' : '') + '</div>');
       if (e.nota) det.push('<div class="det">' + esc(e.nota) + '</div>');
       if (e.status === 'aguardando_agente') det.push('<div class="det">As instruções já estão com o agente do seu Muse.' + (conexao('muse_agente') ? '' : ' O agente ainda não entrou: volte ao passo 2.') + '</div>');
       var sd = s[e.id] || {};
@@ -269,7 +269,7 @@
     }).join('');
     var saidas = '';
     if (s.pesquisa) saidas += '<details class="saida"><summary>Pesquisa</summary><pre>' + esc(s.pesquisa) + '</pre></details>';
-    if (s.pauta) saidas += '<details class="saida"><summary>Pauta</summary><pre>' + esc('Títulos: ' + (s.pauta.titulos || []).join(' | ') + '\n\nGancho: ' + (s.pauta.gancho || '') + '\n\n' + (s.pauta.partes || []).map(function (p, i) { return (i + 1) + '. ' + p.titulo + '\n' + (p.pontos || []).map(function (x) { return '   - ' + x; }).join('\n'); }).join('\n') + '\n\nThumbnail: "' + ((s.pauta.thumbnail || {}).texto || '') + '" — ' + ((s.pauta.thumbnail || {}).visual || '')) + '</pre></details>';
+    if (s.pauta) saidas += '<details class="saida"><summary>Pauta</summary><pre>' + esc('Títulos: ' + (s.pauta.titulos || []).join(' | ') + '\n\nGancho: ' + (s.pauta.gancho || '') + '\n\n' + (s.pauta.partes || []).map(function (p, i) { return (i + 1) + '. ' + p.titulo + '\n' + (p.pontos || []).map(function (x) { return '   - ' + x; }).join('\n'); }).join('\n') + '\n\nThumbnail: "' + ((s.pauta.thumbnail || {}).texto || '') + '" · ' + ((s.pauta.thumbnail || {}).visual || '')) + '</pre></details>';
     if (s.roteiro) saidas += '<details class="saida"><summary>Roteiro' + (s.roteiro.palavras ? ' · ' + fmt(s.roteiro.palavras) + ' palavras' + (s.roteiro.minutos_estimados ? ' (~' + String(s.roteiro.minutos_estimados).replace('.', ',') + ' min)' : '') : '') + (s.roteiro.texto ? '' : ' · ' + (s.roteiro.partes || []).length + '/' + s.roteiro.total + ' partes') + '</summary><pre>' + esc(s.roteiro.texto || (s.roteiro.partes || []).join('\n\n')) + '</pre></details>';
     if (s.seo) saidas += '<details class="saida"><summary>SEO</summary><pre>' + esc('Título: ' + s.seo.titulo + '\n\n' + s.seo.descricao + '\n\nTags: ' + (s.seo.tags || []).join(', ') + ((s.seo.produtos_shopee || []).length ? '\n\nProdutos Shopee: ' + s.seo.produtos_shopee.map(function (p) { return p.nome; }).join('; ') : '')) + '</pre></details>';
     if ((s.thumbnail || {}).url) saidas += '<img src="' + esc(s.thumbnail.url) + '" alt="Thumbnail" style="max-width:360px;border-radius:10px" referrerpolicy="no-referrer">';
@@ -295,7 +295,7 @@
       if (achou) {
         var st = achou.et.status;
         cls = st === 'fazendo' ? 'trabalhando' : st === 'travado' ? 'travado' : 'esperando';
-        faz = (st === 'fazendo' ? 'Fazendo ' : st === 'travado' ? 'Travado em ' : (STATUS[st] || st) + ': ') + achou.et.nome.toLowerCase() + ' — ' + titulo(achou.v) + (st === 'travado' && achou.et.erro ? ' (' + achou.et.erro + ')' : '');
+        faz = (st === 'fazendo' ? 'Fazendo ' : st === 'travado' ? 'Travado em ' : (STATUS[st] || st) + ': ') + achou.et.nome.toLowerCase() + ' · ' + titulo(achou.v) + (st === 'travado' && achou.et.erro ? ' (' + achou.et.erro + ')' : '');
       }
       return '<div class="mesa ' + cls + '"><div class="boneco">' + p.ini + '</div><div class="cargo">' + p.cargo + '</div><div class="faz">' + esc(faz) + '</div></div>';
     }).join('');

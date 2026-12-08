@@ -1,11 +1,11 @@
-/* biblioteca.js — #/biblioteca · Vídeos, fotos do Caxy, Brand e pastas. */
+/* biblioteca.js · #/biblioteca · Vídeos, fotos do Caxy, Brand e pastas. */
 (function () {
   'use strict';
   var A = window.Abacaxi; if (!A) return;
   var esc = A.utils.escapeHtml;
   var aba = 'videos';
   var CORES = [['#A3E635', 'Verde principal'], ['#0B0F14', 'Preto principal'], ['#161B22', 'Cinza escuro'], ['#FFFFFF', 'Branco'], ['#7C3AED', 'Roxo secundário'], ['#FFD23F', 'Amarelo']];
-  var FOTOS = [['caxy/caxy.webp', 'Caxy — avatar principal'], ['caxy/caxy-cabeca.webp', 'Caxy — rosto (avatar pequeno)'], ['caxy/caxy-parado.webp', 'Caxy — parado'], ['caxy/caxy-acordando.webp', 'Caxy — acordando'], ['caxy/caxy-trabalhando.webp', 'Caxy — trabalhando'], ['caxy/caxy-criando.webp', 'Caxy — criando'], ['caxy/caxy-conquista.webp', 'Caxy — conquista'], ['caxy/caxy-claro.webp', 'Caxy — modo claro'], ['caxy/caxy-app.png', 'Caxy — ícone do app']];
+  var FOTOS = [['caxy/caxy.webp', 'Caxy · avatar principal'], ['caxy/caxy-cabeca.webp', 'Caxy · rosto (avatar pequeno)'], ['caxy/caxy-parado.webp', 'Caxy · parado'], ['caxy/caxy-acordando.webp', 'Caxy · acordando'], ['caxy/caxy-trabalhando.webp', 'Caxy · trabalhando'], ['caxy/caxy-criando.webp', 'Caxy · criando'], ['caxy/caxy-conquista.webp', 'Caxy · conquista'], ['caxy/caxy-claro.webp', 'Caxy · modo claro'], ['caxy/caxy-app.png', 'Caxy · ícone do app']];
   var ANIMS = [['parado', 'Parado'], ['acordando', 'Acordando'], ['trabalhando', 'Trabalhando'], ['criando', 'Criando'], ['conquista', 'Conquista'], ['principal-claro', 'Principal (modo claro)']];
 
   function videos() {
@@ -21,13 +21,13 @@
       return '<div class="media"><div class="media-th fit"' + (/claro|app/.test(f[0]) ? ' style="background:#fff"' : '') + '><img src="assets/img/' + f[0] + '" alt="' + esc(f[1]) + '" loading="lazy"></div><b>' + esc(f[1]) + '</b><a class="btn btn-secondary btn-sm" href="assets/img/' + f[0] + '" download>Baixar</a></div>';
     }).join('') + '</div><h3 class="section-title mt-4" style="margin-top:28px">Animações do Caxy</h3><div class="media-grid">' + ANIMS.map(function (a) {
       return '<div class="media"><div class="media-th"><video src="assets/video/caxy-' + a[0] + '.mp4" muted loop playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()" ontouchstart="this.paused?this.play():this.pause()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video></div><b>' + esc(a[1]) + '</b><a class="btn btn-secondary btn-sm" href="assets/video/caxy-' + a[0] + '.mp4" download>Baixar MP4</a></div>';
-    }).join('') + '</div><p class="caption mt-4">Fotos e animações oficiais do Caxy (pasta do Drive “Caxy — para Cláudio”). Passe o mouse ou toque para animar.</p>';
+    }).join('') + '</div><p class="caption mt-4">Fotos e animações oficiais do Caxy (pasta do Drive “Caxy · para Cláudio”). Passe o mouse ou toque para animar.</p>';
   }
   function brand() {
     return '<div class="grid grid-2"><div class="card"><h3 class="card-title">Logo e mascote</h3><div class="brand-row"><div class="brand-tile dark"><span class="bl">Abacaxy</span></div><div class="brand-tile dark"><img src="assets/img/caxy/caxy.webp" alt="Caxy"></div></div><p class="caption mt-2">Mascote: Caxy (com Y). Use sempre as fotos oficiais. Não alterar cores, distorcer ou aplicar efeitos exagerados.</p></div>' +
       '<div class="card"><h3 class="card-title">Cores oficiais</h3><div class="swatches">' + CORES.map(function (c) { return '<button type="button" class="sw" data-cor="' + c[0] + '"><i style="background:' + c[0] + '"></i><b>' + c[0] + '</b><small>' + c[1] + '</small></button>'; }).join('') + '</div></div>' +
       '<div class="card"><h3 class="card-title">Tipografia</h3><p style="font-size:28px;font-weight:800;letter-spacing:-.04em">Satoshi Bold</p><p class="caption">Logo · tracking −2%. Títulos: General Sans Semibold. Corpo: Inter Regular (usada no painel).</p></div>' +
-      '<div class="card"><h3 class="card-title">Manuais</h3><div class="attn-list"><a class="attn" href="brand-book.html" target="_blank" rel="noopener"><div class="ico" style="background:var(--brand)"></div><div><b>Brand Book dos canais (YouTube)</b><span>Identidade de cada canal dark</span></div></a><a class="attn" href="docs/brand-book.md" target="_blank" rel="noopener"><div class="ico" style="background:var(--brand)"></div><div><b>Brand Book — versão texto</b><span>docs/brand-book.md</span></div></a></div></div></div>';
+      '<div class="card"><h3 class="card-title">Manuais</h3><div class="attn-list"><a class="attn" href="brand-book.html" target="_blank" rel="noopener"><div class="ico" style="background:var(--brand)"></div><div><b>Brand Book dos canais (YouTube)</b><span>Identidade de cada canal dark</span></div></a><a class="attn" href="docs/brand-book.md" target="_blank" rel="noopener"><div class="ico" style="background:var(--brand)"></div><div><b>Brand Book · versão texto</b><span>docs/brand-book.md</span></div></a></div></div></div>';
   }
   function pastas() {
     var drive = ''; try { drive = localStorage.getItem('abacaxy_drive') || ''; } catch (e) {}

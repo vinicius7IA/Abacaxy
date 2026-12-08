@@ -1,4 +1,4 @@
-/* receita.js — #/receita · Receita DOS CANAIS (monetização) + resumo geral.
+/* receita.js · #/receita · Receita DOS CANAIS (monetização) + resumo geral.
    A receita do canal só "desbloqueia" quando o canal é monetizado; antes disso mostra o que falta.
    Requisitos vêm de metas.json (configuráveis). Sem dado → "não disponível". */
 (function () {
@@ -13,7 +13,7 @@
     var mon = metas.filter(function (m) { return m.id === 'monetizacao-dobra'; })[0] || { alvo_inscritos: 1000, alvo_horas: 4000 };
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var pi = Math.min(100, (yt.inscritos || 0) / mon.alvo_inscritos * 100), ph = Math.min(100, (yt.horas_exibicao || 0) / mon.alvo_horas * 100);
-    var monetizado = false; /* só é true quando o YouTube confirmar o YPP — nunca por um indicador isolado */
+    var monetizado = false; /* só é true quando o YouTube confirmar o YPP · nunca por um indicador isolado */
     var receitaCanal = null; /* sem integração com YouTube Analytics → não disponível */
     var afiliado = sh.vendas_brl;
 
@@ -28,7 +28,7 @@
       '<div class="card kpi-card"><div class="kpi-label">Receita total</div><div class="kpi-value num">' + U.fmtBRL((receitaCanal || 0) + (afiliado || 0)) + '</div><div class="kpi-sub">canais (monetização) + afiliados</div></div>' +
       '<div class="card kpi-card"><div class="kpi-label">Monetização dos canais</div><div class="kpi-value kpi-texto" style="display:flex;align-items:center;gap:10px"><span class="lock">' + lock + '</span> Bloqueada</div><div class="kpi-sub">Desbloqueia quando o YouTube aprovar a monetização</div></div>' +
       '<div class="card kpi-card"><div class="kpi-label">Afiliados</div><div class="kpi-value num">' + U.fmtBRL(afiliado) + '</div><div class="kpi-sub">' + U.fmtInt(sh.links_ativos) + ' links Shopee ativos</div></div></div>' +
-      '<div class="layout-2"><div class="card"><div class="card-head"><div><h3 class="card-title">Dobra da Página — caminho para monetizar</h3><p class="caption">Requisitos configuráveis em metas.json · snapshot ' + (s ? U.fmtDate(s.data) : '—') + '</p></div><span class="badge badge-warning">Em preparação</span></div>' +
+      '<div class="layout-2"><div class="card"><div class="card-head"><div><h3 class="card-title">Dobra da Página · caminho para monetizar</h3><p class="caption">Requisitos configuráveis em metas.json · snapshot ' + (s ? U.fmtDate(s.data) : '—') + '</p></div><span class="badge badge-warning">Em preparação</span></div>' +
       req('Inscritos', yt.inscritos || 0, mon.alvo_inscritos, pi, U.fmtInt) +
       req('Horas públicas de exibição', yt.horas_exibicao || 0, mon.alvo_horas, ph, U.fmtHoras) +
       '<div class="req-state"><span class="lock">' + lock + '</span><div><b>Receita do canal bloqueada</b><span>Mesmo cumprindo os números, o canal só é monetizado após a análise do YouTube. Este painel nunca marca “monetizado” por um indicador isolado.</span></div></div></div>' +

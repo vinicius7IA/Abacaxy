@@ -1,4 +1,4 @@
-/* producao.js — #/producao · Quadro de produção no estilo Trello, só que automático.
+/* producao.js · #/producao · Quadro de produção no estilo Trello, só que automático.
    Listas = etapas. Cartões = vídeos. Agentes movem os cartões sozinhos (MCP) entre 1 e 8;
    Revisão humana (8) → você aprova (9) → o agente agenda/publica (10/11).
    Regras valem NO BANCO (abacaxi_video_etapa): agente não aprova; nada publica sem aprovação humana.
@@ -35,7 +35,7 @@
   var LOCAL_KEY = 'abacaxy_fluxo_local';
   var filtros = { busca: '', canal: '', formato: '', membro: '', atrasados: false };
   var recolhidas = {};
-  var QUADRO = null; /* quadro aberto: { mount, recarregar } — o tempo real só troca os cartões, sem perder a rolagem */
+  var QUADRO = null; /* quadro aberto: { mount, recarregar } · o tempo real só troca os cartões, sem perder a rolagem */
   var compacto = localStorage.getItem('abacaxy_quadro_compacto') === '1';
   try { recolhidas = JSON.parse(localStorage.getItem('abacaxy_listas_recolhidas') || '{}'); } catch (e) { recolhidas = {}; }
 
@@ -105,7 +105,7 @@
     var nota = '';
     if (rev && rev.status === 'ajuste' && ep.etapa < 8) nota = '<p class="tb-nota warn">↩ Ajuste: ' + esc(rev.nota) + '</p>';
     if (ep.travado) nota = '<p class="tb-nota bad">⚠ ' + esc(ep.travado_motivo || 'Travado') + '</p>';
-    if (lista.id === 'revisao') nota += ep.video_revisao_url ? '<p class="tb-nota ok">▶ Vídeo pronto para assistir — toque no cartão</p>' : '<p class="tb-nota warn">O agente ainda não enviou o vídeo</p>';
+    if (lista.id === 'revisao') nota += ep.video_revisao_url ? '<p class="tb-nota ok">▶ Vídeo pronto para assistir · toque no cartão</p>' : '<p class="tb-nota warn">O agente ainda não enviou o vídeo</p>';
     var acoes = lista.id === 'revisao' ? '<div class="tb-acoes"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>' : '';
     return '<article class="tb-card' + (ep.travado ? ' travado' : '') + '" draggable="true" data-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(ep.titulo) + '">' +
       (capa && !compacto ? '<div class="tb-capa' + (fmt === 'short' ? ' vert' : '') + '"><img src="' + esc(capa) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>' : '') +
@@ -488,7 +488,7 @@
     ['mouseup', 'mouseleave'].forEach(function (ev) { board.addEventListener(ev, function () { if (pan) { pan = null; board.classList.remove('panning'); } }); });
     void logoCanal;
   }
-  /* tempo real: quando um agente move um cartão, só os cartões mudam — a tela não volta para o começo */
+  /* tempo real: quando um agente move um cartão, só os cartões mudam · a tela não volta para o começo */
   function atualizar(params, mount) {
     if (QUADRO && QUADRO.mount === mount && mount.querySelector('#tb-board')) return QUADRO.recarregar();
     render(params, mount);

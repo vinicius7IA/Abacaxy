@@ -1,4 +1,4 @@
-/* muse.js — #/muse · Conectar o Abacaxy ao Muse via MCP.
+/* muse.js · #/muse · Conectar o Abacaxy ao Muse via MCP.
    Nunca exibe segredos: o token (INGEST_TOKEN) fica só nas env vars da Vercel e no Muse. */
 (function () {
   'use strict';
@@ -40,7 +40,7 @@
       '<div class="grid grid-2"><div class="card"><div class="card-head"><h3 class="card-title">Muse está conectado?</h3></div><div id="muse-status"><div class="skeleton skeleton-text"></div></div></div>' +
       '<div class="card"><div class="card-head"><h3 class="card-title">Endpoint MCP</h3></div><div class="copy-row"><code id="muse-url">' + esc(url) + '</code><button class="btn btn-secondary btn-sm" data-copy="#muse-url" type="button">Copiar</button></div><p class="caption mt-2">HTTP (JSON-RPC) · autenticação Bearer com o token de integração.</p></div></div>' +
       '<div class="section mt-4"><div class="tabs" role="tablist">' + Object.keys(P).map(function (k) { return '<button role="tab" type="button" data-plat="' + k + '" aria-selected="' + (k === plat) + '">' + esc(P[k].nome) + '</button>'; }).join('') + '</div>' +
-      '<div class="card mt-4"><div class="card-head"><div><h3 class="card-title">' + esc(cur.nome) + '</h3><p class="caption">' + esc(cur.nota) + ' Compatível via MCP/HTTP — confirme o passo a passo na documentação da plataforma.</p></div><button class="btn btn-secondary btn-sm" data-copy="#muse-cfg" type="button">Copiar</button></div>' +
+      '<div class="card mt-4"><div class="card-head"><div><h3 class="card-title">' + esc(cur.nome) + '</h3><p class="caption">' + esc(cur.nota) + ' Compatível via MCP/HTTP · confirme o passo a passo na documentação da plataforma.</p></div><button class="btn btn-secondary btn-sm" data-copy="#muse-cfg" type="button">Copiar</button></div>' +
       '<ol class="steps">' + cur.passos.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol><pre id="muse-cfg" class="code">' + esc(cur.code) + '</pre><p class="caption mt-2">Troque <code>&lt;INGEST_TOKEN&gt;</code> pelo token real (definido nas variáveis da Vercel).</p></div></div>' +
       '<div class="section"><h2 class="section-title">Ferramentas</h2><div class="table-wrap"><table><thead><tr><th>Ferramenta</th><th>Tipo</th><th>O que faz</th></tr></thead><tbody>' +
       TOOLS.map(function (t) { return '<tr><td><code>' + t[0] + '</code></td><td><span class="badge ' + (t[1] === 'Lê' ? 'badge-info' : 'badge-success') + '">' + t[1] + '</span></td><td>' + esc(t[2]) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="caption mt-2">Cada execução registra a plataforma de origem (muse, claude-code, chatgpt, grok…). Só eventos reais; snapshots são imutáveis.</p></div>';
@@ -53,14 +53,14 @@
 
     var box = mount.querySelector('#muse-status');
     var st = ROOT.Abacaxi.museStatus ? ROOT.Abacaxi.museStatus() : null, con = ROOT.Abacaxi.conexoes || {};
-    var museRow = st ? '<div class="muse-conn ' + st.estado + '"><span class="' + (st.estado === 'ativo' || st.estado === 'conectado' ? 'dot-live' : 'dot-off') + '"></span><b>' + esc(st.estado === 'ativo' || st.estado === 'conectado' ? 'Sim — ' + st.texto : st.estado === 'parado' ? 'Parado — ' + st.texto : 'Ainda não') + '</b></div>' +
+    var museRow = st ? '<div class="muse-conn ' + st.estado + '"><span class="' + (st.estado === 'ativo' || st.estado === 'conectado' ? 'dot-live' : 'dot-off') + '"></span><b>' + esc(st.estado === 'ativo' || st.estado === 'conectado' ? 'Sim · ' + st.texto : st.estado === 'parado' ? 'Parado · ' + st.texto : 'Ainda não') + '</b></div>' +
       ((con.agentes || []).length ? '<p class="caption mt-2">Agentes que chamaram o MCP nos últimos 7 dias: ' + con.agentes.map(function (a) { return esc(a.agente); }).join(', ') + '</p>' : '') : '';
     fetch('/api/health').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (h) {
       var row = function (ok, t) { return '<div class="status-row"><span class="' + (ok ? 'dot-live' : 'dot-off') + '"></span>' + esc(t) + '</div>'; };
       box.innerHTML = museRow + row(h.banco === 'ok', 'Banco Supabase: ' + (h.banco === 'ok' ? 'respondendo' : h.banco.replace('_', ' '))) + row(h.config.auth, 'Login do painel: ' + (h.config.auth ? 'configurado' : 'pendente')) + row(h.config.ingest, 'Token de integração: ' + (h.config.ingest ? 'configurado' : 'pendente')) +
         '<p class="caption mt-2">Checado às ' + new Date(h.hora).toLocaleTimeString('pt-BR') + '.</p>';
     }).catch(function () {
-      box.innerHTML = '<div class="status-row"><span class="dot-off"></span>Backend não alcançado — painel em modo estático.</div><p class="caption mt-2">Publique na Vercel com as variáveis de ambiente para ativar o MCP.</p>';
+      box.innerHTML = '<div class="status-row"><span class="dot-off"></span>Backend não alcançado · painel em modo estático.</div><p class="caption mt-2">Publique na Vercel com as variáveis de ambiente para ativar o MCP.</p>';
     });
   }
   ROOT.Abacaxi.registerPage({ id: 'muse', rota: '/muse', titulo: 'Conectar agentes', data: ['agentes'], render: render });

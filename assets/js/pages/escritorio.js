@@ -1,6 +1,6 @@
-/* escritorio.js — #/escritorio · O coração da empresa Abacaxy (a primeira tela do app): o Presidente toca tudo daqui.
+/* escritorio.js · #/escritorio · O coração da empresa Abacaxy (a primeira tela do app): o Presidente toca tudo daqui.
    Aba Escritório: o prédio em pixel art visto de cima (Habblaud, MIT), com uma sala por área e por canal, copa,
-   lounge, elevador — alimentado pelos dados REAIS do painel (os agentes do Abacaxy e as execuções deles).
+   lounge, elevador · alimentado pelos dados REAIS do painel (os agentes do Abacaxy e as execuções deles).
      • Trabalhando = execução real aberta (registrada pelo agente via MCP, até 6 h) → sentado na mesa digitando.
      • Quem não está trabalhando circula pelo prédio (copa, ping-pong, lounge). Ninguém fica parado.
      • Quando uma execução nova termina, sai confete na sala de quem terminou.
@@ -141,7 +141,7 @@
   }
 
   /* ================================================================ O ESCRITÓRIO (prédio pixel, visto de cima)
-     O desenho é o Habblaud (MIT, © 2026 Márcio Junior — /habblaud/LICENSE.txt), embutido aqui. Esta página
+     O desenho é o Habblaud (MIT, © 2026 Márcio Junior · /habblaud/LICENSE.txt), embutido aqui. Esta página
      é a dona dos dados: monta o modelo (salas, mesas, pessoas, status reais) e manda para o prédio; o prédio
      devolve cliques (perfil, sala) e arrastos (mudar de sala). */
   var SALAS = [
@@ -476,7 +476,7 @@
     function ir(g) {
       d.querySelectorAll('[data-guia]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-guia') === g)); });
       if (g === 'perfil') {
-        corpo.innerHTML = '<dl class="dl"><dt>Agora</dt><dd>' + esc(agoraFazendo(p)) + '</dd><dt>Cargo</dt><dd>' + cg.emoji + ' ' + esc(cg.titulo) + ' · ' + esc(areaN) + '</dd><dt>Chefe</dt><dd>' + (chefeC ? esc(chefeP ? chefeP.nome + ' — ' + chefeC.titulo : chefeC.titulo + ' (vago)') : '—') + '</dd><dt>Função</dt><dd>' + esc(cg.funcao) + '</dd><dt>Entrega</dt><dd>' + esc(cg.entrega) + '</dd><dt>Agente</dt><dd>' + esc(p.ag.nome || p.ag.id) + ' · ' + esc(p.ag.plataforma || 'Muse') + '</dd></dl>' +
+        corpo.innerHTML = '<dl class="dl"><dt>Agora</dt><dd>' + esc(agoraFazendo(p)) + '</dd><dt>Cargo</dt><dd>' + cg.emoji + ' ' + esc(cg.titulo) + ' · ' + esc(areaN) + '</dd><dt>Chefe</dt><dd>' + (chefeC ? esc(chefeP ? chefeP.nome + ' · ' + chefeC.titulo : chefeC.titulo + ' (vago)') : '—') + '</dd><dt>Função</dt><dd>' + esc(cg.funcao) + '</dd><dt>Entrega</dt><dd>' + esc(cg.entrega) + '</dd><dt>Agente</dt><dd>' + esc(p.ag.nome || p.ag.id) + ' · ' + esc(p.ag.plataforma || 'Muse') + '</dd></dl>' +
           '<h4 class="mt-3">Tarefas (' + ab.length + ' abertas)</h4>' + listaTarefas(ts.slice(0, 8)) +
           '<h4 class="mt-3">Execuções reais (' + exs.length + ')</h4>' +
           (exs.length ? '<ul class="pf-ex">' + exs.slice(0, 8).map(function (e) { return '<li><span class="pf-r r-' + esc(e.resultado) + '">' + esc(ROT_RES[e.resultado] || e.resultado) + '</span><b>' + esc(e.tarefa || '') + '</b><small>' + quando(e.inicio) + (e.fim ? ' → ' + quando(e.fim) : '') + '</small>' + (e.resumo ? '<p>' + esc(String(e.resumo).slice(0, 260)) + '</p>' : '') + (e.erro ? '<p class="pf-erro">' + esc(String(e.erro).slice(0, 200)) + '</p>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="caption">Nenhuma execução registrada ainda.</p>');
@@ -616,7 +616,7 @@
       '<div class="sl-acoes"><button type="button" class="btn btn-secondary btn-sm" data-perfil="' + i + '" data-g="conversa"' + (p.presidente ? ' hidden' : '') + '>Conversar</button><button type="button" class="btn btn-ghost btn-sm" data-perfil="' + i + '"' + (p.presidente ? ' data-g="perfil"' : ' data-g="tarefa"') + '>' + (p.presidente ? 'Perfil' : 'Dar tarefa') + '</button>' + (p.presidente ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-perfil="' + i + '" data-g="perfil">Perfil</button>') + '</div></li>';
   }
 
-  /* ================================================================ SALA DE REUNIÃO (#/reuniao) — estilo videochamada
+  /* ================================================================ SALA DE REUNIÃO (#/reuniao) · estilo videochamada
      Só aparece quem ENTROU de verdade (tabela reuniao_eventos): o Presidente entra pelo app; os agentes entram pelo
      MCP (abacaxy_reuniao) e o Caxy do app entra junto com o Presidente quando a IA está ligada. As falas chegam ao
      vivo e são lidas em voz alta; mão levantada, microfone e quem está falando aparecem nos quadros. */
@@ -632,7 +632,7 @@
   function nomeSala(sala, emp) {
     var areas = (emp && emp.areas) || {};
     if (!sala) return null;
-    if (sala.indexOf('daily-') === 0) return 'Daily — ' + (areas[sala.slice(6)] || sala.slice(6));
+    if (sala.indexOf('daily-') === 0) return 'Daily · ' + (areas[sala.slice(6)] || sala.slice(6));
     return { direcao: 'Reunião de direção', weekly: 'Weekly', monthly: 'Monthly' }[sala] || sala;
   }
   function ritoDaSala(sala, emp) {
@@ -745,14 +745,14 @@
           return '<li><span class="meet-mini">' + avatarGrande(pp) + '</span><div><b>' + esc(pp.eu ? 'Você' : pp.nome) + (pr.mao ? ' ✋' : '') + '</b><small>' + esc(pp.cargo) + (pr.via === 'muse' ? ' · pelo Muse' : pr.via === 'app' && pr.quem !== 'presidente' ? ' · IA do app' : '') + '</small></div>' +
             (pr.mao ? '<button type="button" class="btn btn-primary btn-sm" data-mc="palavra" data-q="' + esc(pr.quem) + '">Dar a palavra</button>' : pp.p && !pp.eu ? '<button type="button" class="btn btn-ghost btn-sm" data-mc="perfil" data-q="' + esc(pr.quem) + '">Perfil</button>' : '') + '</li>';
         }).join('') + '</ul>' +
-        '<p class="ml-sub">Chamar para a reunião</p><form class="ml-chamar"><select class="input">' + fora.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome + ' — ' + p.cg.titulo) + '</option>'; }).join('') + '</select><button class="btn btn-secondary btn-sm" type="submit">Chamar</button></form>' +
+        '<p class="ml-sub">Chamar para a reunião</p><form class="ml-chamar"><select class="input">' + fora.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome + ' · ' + p.cg.titulo) + '</option>'; }).join('') + '</select><button class="btn btn-secondary btn-sm" type="submit">Chamar</button></form>' +
         '<p class="caption">O convite vai para a caixa de entrada do agente. Ele aparece aqui quando entrar de verdade (pelo Muse).</p>';
     }
     if (t === 'decisoes') {
       var ds = (REU.est && REU.est.decisoes) || [], opts = '<option value="">Sem responsável</option>';
       if (REU.ctx) REU.ctx.m.salas.forEach(function (x) {
         var vistos = {}, h = x.mesas.filter(function (ms) { return ms.cg.plataforma !== 'humano' && ms.cg.id !== 'sem-cargo'; }).map(function (ms) {
-          if (ms.p) return '<option value="' + esc(ms.cg.id + '|' + ms.p.id) + '">' + esc(ms.p.nome + ' — ' + ms.cg.titulo) + '</option>';
+          if (ms.p) return '<option value="' + esc(ms.cg.id + '|' + ms.p.id) + '">' + esc(ms.p.nome + ' · ' + ms.cg.titulo) + '</option>';
           if (vistos[ms.cg.id]) return ''; vistos[ms.cg.id] = 1; return '<option value="' + esc(ms.cg.id + '|') + '">' + esc(ms.cg.titulo + ' (vaga)') + '</option>';
         }).join('');
         if (h) opts += '<optgroup label="' + esc(x.titulo) + '">' + h + '</optgroup>';
@@ -973,7 +973,7 @@
       if (a === 'sair') { if (REU.assistindo) { REU.entrou = false; sairTela(); return atualizarSala(); } return mount.querySelector('#meet-sair').showModal(); }
       if (a === 'audio') { REU.audio = !REU.audio; localStorage.setItem('abacaxy_reu_voz', REU.audio ? '1' : '0'); t.textContent = REU.audio ? '🔊' : '🔇'; t.classList.toggle('off', !REU.audio); if (!REU.audio) try { speechSynthesis.cancel(); } catch (e) {} return; }
       if (a === 'mic') {
-        if (!SRClasse()) { avisar('Este navegador não liga o microfone aqui. Escreva no chat (💬) — ou use o ditado do teclado.'); if (REU.painel !== 'chat') abrirPainel('chat'); return; }
+        if (!SRClasse()) { avisar('Este navegador não liga o microfone aqui. Escreva no chat (💬) · ou use o ditado do teclado.'); if (REU.painel !== 'chat') abrirPainel('chat'); return; }
         REU.mic = !REU.mic; botaoMic(); pintarPalco(); if (REU.mic) escutar(); else pausarEscuta(); return;
       }
       if (a === 'palavra') { var q = t.getAttribute('data-q'); A.api('/api/acao', { acao: 'reuniao', op: 'abaixar_mao', quem: q, reuniao: idReuniao() }).then(function () { avisar(pessoaReu(q).nome + ' está com a palavra.'); atualizarSala(); }).catch(function (e) { avisar(e.message); }); return; }

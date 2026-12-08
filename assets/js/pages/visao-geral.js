@@ -1,5 +1,5 @@
 /* ==========================================================================
-   visao-geral.js — Dashboard principal do Abacaxy. Rota: #/visao-geral
+   visao-geral.js · Dashboard principal do Abacaxy. Rota: #/visao-geral
    Dados: metricas, metas, canais, episodios (Supabase via /api/data ou JSON).
    REGRA DE OURO: nenhum número inventado. Só 1 snapshot real existe (06/12/2026):
    gráficos mostram o ponto real + a meta; ausência de dado vira estado vazio.
@@ -68,7 +68,7 @@
       (c.bloqueadores || []).forEach(function (b) { itens.push({ t: c.nome, d: b, danger: false }); });
     });
     ((D().episodios && D().episodios.episodios) || []).forEach(function (e) {
-      if (e.travado) itens.push({ t: 'Ep' + e.numero + ' — ' + e.titulo, d: e.travado_motivo || 'Travado', danger: true });
+      if (e.travado) itens.push({ t: 'Ep' + e.numero + ' · ' + e.titulo, d: e.travado_motivo || 'Travado', danger: true });
     });
     if (!itens.length) return '<div class="empty-state"><h3>Nada travado</h3><p>Sem pendências registradas.</p></div>';
     return '<div class="attn-list">' + itens.slice(0, 4).map(function (i) {
@@ -95,7 +95,7 @@
     }).filter(Boolean).slice(0, 6);
 
     var nomesM = (comMetricas || []).map(function (c) { return c.nome; }).join(', ');
-    var h = '<div class="toolbar"><div><h2 class="section-title">Desempenho' + (nomesM ? ' — ' + esc(nomesM) : '') + '</h2><p class="caption">Só canais que já estão no ar têm números. Checagem diária — não é tempo real.</p></div><div id="vg-filtro"></div></div>';
+    var h = '<div class="toolbar"><div><h2 class="section-title">Desempenho' + (nomesM ? ' · ' + esc(nomesM) : '') + '</h2><p class="caption">Só canais que já estão no ar têm números. Checagem diária · não é tempo real.</p></div><div id="vg-filtro"></div></div>';
     if (periodo.tipo === 'custom') {
       h += '<div class="card mb-4"><div class="toolbar" style="margin:0"><div class="field"><label for="vg-inicio">De</label><input id="vg-inicio" class="input" type="date" value="' + esc(custom.inicio) + '"></div>' +
         '<div class="field"><label for="vg-fim">Até</label><input id="vg-fim" class="input" type="date" value="' + esc(custom.fim) + '"></div>' +
@@ -107,7 +107,7 @@
     h += '<div class="grid grid-2 mb-4" style="margin-bottom:14px">' +
       chartCard('Inscritos no YouTube', 'Crescimento até a meta de monetização (1.000)',
         pts.length ? C.serieTemporal({ pontos: pts.map(function (s) { return { data: s.data, valor: s.youtube.inscritos, fonte: s.fonte }; }), meta: 1000, metaLabel: 'Monetização · 1.000', cor: '#A3E635', formato: U.fmtInt, serieLabel: 'Inscritos', ariaLabel: 'Inscritos no YouTube' }) : vazio,
-        (pts.length === 1 ? 'Só há 1 medição (' + U.fmtDate(pts[0].data) + ') — a linha aparece a partir da 2ª checagem. ' : '') + (fonte ? 'Fonte: ' + fonte : '')) +
+        (pts.length === 1 ? 'Só há 1 medição (' + U.fmtDate(pts[0].data) + ') · a linha aparece a partir da 2ª checagem. ' : '') + (fonte ? 'Fonte: ' + fonte : '')) +
       chartCard('Visualizações', 'Total acumulado',
         pts.length ? C.serieTemporal({ pontos: pts.map(function (s) { return { data: s.data, valor: s.youtube.views_total, fonte: s.fonte }; }), meta: mViews ? mViews.alvo_views : null, metaLabel: 'Meta', cor: '#FFD23F', formato: U.fmtInt, serieLabel: 'Views', ariaLabel: 'Visualizações' }) : vazio,
         semOrigem != null && ult.youtube.views_total != null ? U.fmtInt(semOrigem) + ' das ' + U.fmtInt(ult.youtube.views_total) + ' views não têm origem identificada (YouTube Studio).' : '') + '</div>';
@@ -166,7 +166,7 @@
   }
   var TITULO_BLOQ = { verificacao: 'Verificação de identidade do YouTube pendente', limite: 'Limite diário de envios do YouTube atingido' };
   function detalheBloq(b) {
-    var d = String(b).replace(/^[^(—]*/, '').replace(/^\(([^)]*)\)\s*—?\s*/, '$1 — ').replace(/^—\s*/, '').trim();
+    var d = String(b).replace(/^[^(—]*/, '').replace(/^\(([^)]*)\)\s*—?\s*/, '$1 · ').replace(/^—\s*/, '').trim();
     return d ? d.charAt(0).toUpperCase() + d.slice(1) : '';
   }
   function pendencias(canais) {
@@ -197,11 +197,11 @@
       revisao.forEach(function (e) { porCanal[e.canal_id] = (porCanal[e.canal_id] || 0) + 1; });
       var nomes = canais.filter(function (c) { return porCanal[c.id]; }).map(function (c) { return c.nome + ' (' + porCanal[c.id] + ')'; });
       itens.push({ tipo: 'voce', titulo: revisao.length + (revisao.length > 1 ? ' vídeos esperam sua aprovação' : ' vídeo espera sua aprovação'),
-        texto: nomes.join(' · ') + '. Só você aprova — nenhum agente publica sem isso.', link: '#/producao', acao: 'Revisar agora' });
+        texto: nomes.join(' · ') + '. Só você aprova · nenhum agente publica sem isso.', link: '#/producao', acao: 'Revisar agora' });
     }
     eps.filter(function (e) { return e.travado; }).forEach(function (e) {
       var c = canais.filter(function (x) { return x.id === e.canal_id; })[0];
-      itens.push({ tipo: 'travado', titulo: 'Travado: ' + (e.numero != null ? 'Ep' + e.numero + ' — ' : '') + e.titulo, texto: (c ? c.nome + ' · ' : '') + (e.travado_motivo || 'motivo não registrado'), link: '#/producao', acao: 'Ver cartão' });
+      itens.push({ tipo: 'travado', titulo: 'Travado: ' + (e.numero != null ? 'Ep' + e.numero + ' · ' : '') + e.titulo, texto: (c ? c.nome + ' · ' : '') + (e.travado_motivo || 'motivo não registrado'), link: '#/producao', acao: 'Ver cartão' });
     });
     var p = pendencias(canais);
     p.grupos.forEach(function (g) {
@@ -228,7 +228,7 @@
       : m
       ? '<div class="vg-nums"><div><b class="num">' + (m.inscritos == null ? '—' : U.fmtInt(m.inscritos)) + '</b><span>inscritos</span></div><div><b class="num">' + (m.views_total == null ? '—' : U.fmtInt(m.views_total)) + '</b><span>views</span></div><div><b class="num">' + U.fmtInt(pr.publicados) + '</b><span>publicados</span></div></div>' +
         (m.inscritos != null && c.monetizado !== true ? '<div class="vg-monet"><div class="vg-monet-top"><span>Rumo à monetização</span><span class="num">' + U.fmtInt(m.inscritos) + ' / 1.000 inscritos</span></div><div class="progress"><i style="width:' + Math.max(0.8, Math.min(100, m.inscritos / 10)).toFixed(1) + '%"></i></div></div>' : '')
-      : '<div class="vg-nao-existe">Ainda não existe no YouTube — sem inscritos nem views para mostrar.</div>';
+      : '<div class="vg-nao-existe">Ainda não existe no YouTube · sem inscritos nem views para mostrar.</div>';
     var prod = pr.total
       ? '<div class="vg-prod">' +
           '<span title="Em produção (etapas 1–7)"><b class="num">' + pr.producao + '</b> produzindo</span>' +
@@ -251,7 +251,7 @@
   }
 
   function tabelaComparativa(canais) {
-    return '<div class="card vg-tabela-card"><div class="card-head"><div><h3 class="card-title">Comparativo dos canais</h3><p class="caption">Uma linha por canal — "—" quando o dado não existe.</p></div></div>' +
+    return '<div class="card vg-tabela-card"><div class="card-head"><div><h3 class="card-title">Comparativo dos canais</h3><p class="caption">Uma linha por canal · "—" quando o dado não existe.</p></div></div>' +
       '<div class="table-wrap"><table class="table vg-tabela"><thead><tr><th>Canal</th><th>Fase</th><th class="r">Inscritos</th><th class="r">Views</th><th class="r">Produzindo</th><th class="r">P/ revisar</th><th class="r">Prontos</th><th class="r">No ar</th><th class="r">Bloqueios</th></tr></thead><tbody>' +
       canais.map(function (c) {
         var pr = prodDoCanal(c.id), m = c.metricas || {};
@@ -271,7 +271,7 @@
       .sort(function (a, b) { return a.data_prevista < b.data_prevista ? -1 : a.data_prevista > b.data_prevista ? 1 : (a.numero || 0) - (b.numero || 0); }).slice(0, 6);
     var corpo = lista.length ? '<ul class="vg-lista">' + lista.map(function (e) {
       var c = nome[e.canal_id] || {};
-      return '<li>' + (c.nome ? logoCanal(c, 'vg-mini-logo') : '') + '<div><b>' + esc((e.numero != null ? 'Ep' + e.numero + ' — ' : '') + e.titulo) + '</b><span>' + esc((c.nome || e.canal_id) + ' · ' + (e.etapa_label || 'etapa ' + e.etapa)) + '</span></div><time>' + esc(U.fmtDate(e.data_prevista)) + '</time></li>';
+      return '<li>' + (c.nome ? logoCanal(c, 'vg-mini-logo') : '') + '<div><b>' + esc((e.numero != null ? 'Ep' + e.numero + ' · ' : '') + e.titulo) + '</b><span>' + esc((c.nome || e.canal_id) + ' · ' + (e.etapa_label || 'etapa ' + e.etapa)) + '</span></div><time>' + esc(U.fmtDate(e.data_prevista)) + '</time></li>';
     }).join('') + '</ul>' : '<div class="empty-state"><h3>Sem datas previstas</h3><p>Os vídeos com data prevista aparecem aqui.</p></div>';
     return '<div class="card"><div class="card-head"><div><h3 class="card-title">Próximas publicações</h3><p class="caption">Pela data prevista de cada vídeo</p></div><a class="card-action" href="#/producao">Produção →</a></div>' + corpo + '</div>';
   }

@@ -1,9 +1,9 @@
 /* ==========================================================================
-   app.js — Fundação do Abacaxi (Caxy)
+   app.js · Fundação do Abacaxi (Caxy)
    Bootstrap: portão de senha, roteador por hash, carregamento dos JSONs,
    renderização da sidebar, utilitários (formatação, marcos, filtros).
    NÃO contém dados: todo número, link e nome de episódio vive em data/*.json.
-   Páginas (módulos) se registram em window.Abacaxi.registerPage() — ver
+   Páginas (módulos) se registram em window.Abacaxi.registerPage() · ver
    build/CONTRACT.md. Rotas sem módulo registrado usam o render provisório
    da fundação (Visão geral) ou o placeholder "módulo em construção".
    Sem CDN, sem libs externas. Fonte única: Inter (carregada no index.html).
@@ -18,7 +18,8 @@
   function escapeHtml(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+      .replace(/\s+—\s+/g, ' · ');  /* sem travessão longo na tela: vira ponto médio */
   }
 
   function fmtInt(value) {
@@ -156,7 +157,7 @@
     if (pontos.length === 0) {
       nota = 'Sem snapshots neste período. A série histórica começa em 06/12/2026.';
     } else if (pontos.length === 1) {
-      nota = 'Série histórica começa em ' + fmtDate(pontos[0].data) + ' — 1 ponto. A linha da meta é referência, não dado.';
+      nota = 'Série histórica começa em ' + fmtDate(pontos[0].data) + ' · 1 ponto. A linha da meta é referência, não dado.';
     }
     return { pontos: pontos, nota: nota };
   }
@@ -378,7 +379,7 @@
       '</div></div>';
   }
 
-  /* Render provisório da fundação para a Visão geral — o módulo Visão geral
+  /* Render provisório da fundação para a Visão geral · o módulo Visão geral
      (parte 2) o substitui ao se registrar via registerPage(). */
   function renderVisaoGeralProvisoria(mount) {
     var snap = (cache.metricas && cache.metricas.snapshots && cache.metricas.snapshots[cache.metricas.snapshots.length - 1]) || null;
@@ -404,11 +405,11 @@
             return '<div class="card card-blocker-warning"><div class="card-head"><h3 class="card-title">' + escapeHtml(b.canal) + '</h3><span class="badge badge-warning">Pendente</span></div><p>' + escapeHtml(b.texto) + '</p></div>';
           }).join('') +
           (travado
-            ? '<div class="card card-blocker-danger"><div class="card-head"><h3 class="card-title">Ep' + travado.numero + ' — ' + escapeHtml(travado.titulo) + '</h3><span class="badge badge-danger">Travado</span></div><p>' + escapeHtml(travado.travado_motivo || '') + '</p></div>'
+            ? '<div class="card card-blocker-danger"><div class="card-head"><h3 class="card-title">Ep' + travado.numero + ' · ' + escapeHtml(travado.titulo) + '</h3><span class="badge badge-danger">Travado</span></div><p>' + escapeHtml(travado.travado_motivo || '') + '</p></div>'
             : '') +
           '</div></div>'
         : '') +
-      '<p class="caption">Render provisório da fundação — o módulo Visão geral substitui esta tela ao se registrar. Dados: data/metricas.json, data/canais.json, data/episodios.json.</p>';
+      '<p class="caption">Render provisório da fundação · o módulo Visão geral substitui esta tela ao se registrar. Dados: data/metricas.json, data/canais.json, data/episodios.json.</p>';
   }
 
   function render() {
@@ -592,7 +593,7 @@
       botoes[p.id] = b;
       wrap.appendChild(b);
     });
-    /* Inputs de data para "Personalizado" — o módulo dono os exibe quando o tipo for custom. */
+    /* Inputs de data para "Personalizado" · o módulo dono os exibe quando o tipo for custom. */
     wrap.getPeriodo = function () { return { tipo: atual }; };
     return wrap;
   }
@@ -646,6 +647,19 @@
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || ('HTTP ' + r.status)); return j; }); });
   }
 
+  /* Login: enquanto confere, o cartão vira a animação do Caxy (sem texto vermelho). */
+  function carregandoLogin(on) {
+    var card = DOC.querySelector('.login-card'); if (!card) return;
+    var ov = card.querySelector('.login-carregando');
+    if (!ov) {
+      ov = DOC.createElement('div'); ov.className = 'login-carregando'; ov.setAttribute('role', 'status');
+      ov.innerHTML = '<video class="lg-cx" autoplay muted loop playsinline poster="/assets/video/caxy/caxy-trabalhando.webp"><source src="/assets/video/caxy/caxy-trabalhando.mp4" type="video/mp4"></video>' +
+        '<p>Abrindo o seu escritório<span class="pontos"><i></i><i></i><i></i></span></p><div class="barra-load"><i></i></div>';
+      card.appendChild(ov);
+    }
+    card.classList.toggle('carregando', !!on);
+    var v = ov.querySelector('video'); if (v) { try { on ? v.play() : v.pause(); } catch (e) {} }
+  }
   function initGate() {
     if (!DOC) return;
     var form = DOC.getElementById('login-form');
@@ -655,7 +669,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (backend) {
-        if (erro) erro.textContent = 'Entrando…';
+        if (erro) erro.textContent = '';
+        carregandoLogin(true);
         var em = DOC.getElementById('login-email');
         var email = em ? em.value.trim() : '';
         fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(email ? { email: email, senha: input.value } : { senha: input.value }) })
@@ -668,6 +683,7 @@
           .catch(function (err) {
             var j = err.j || {};
             if (err.silencio) return;
+            carregandoLogin(false);
             if (erro) erro.textContent = err.message === 'use_email' ? 'Agora o acesso é por e-mail: preencha o e-mail e a senha.'
               : (err.message === 'login_invalido' || err.message === 'senha_invalida') ? 'E-mail ou senha incorretos.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
               : err.message === 'senha_invalida' ? 'Senha incorreta.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
@@ -720,8 +736,8 @@
   }
 
   /* ------------------------------------------------------------------ tempo real
-     A cada 12 s (aba visível) pergunta ao servidor só a versão dos dados. Se mudou — por exemplo, o Caxy
-     registrou algo pelo MCP — recarrega os dados e redesenha a tela atual. Não interrompe quem está
+     A cada 12 s (aba visível) pergunta ao servidor só a versão dos dados. Se mudou · por exemplo, o Caxy
+     registrou algo pelo MCP · recarrega os dados e redesenha a tela atual. Não interrompe quem está
      digitando ou com uma janela aberta: espera o próximo ciclo. */
   var versaoAtual = null, sincronizando = false;
   /* Página com atualização própria (o Escritório não recarrega o prédio): só troca os dados na tela. */
@@ -735,7 +751,7 @@
     render();
   }
   /* Números do YouTube ao vivo: ao abrir o app (no máximo a cada 15 min) o servidor lê o YouTube e grava no banco. */
-  /* versão nova publicada: o app se atualiza sozinho (sem esperar o celular recarregar) — mas nunca no meio de uma reunião */
+  /* versão nova publicada: o app se atualiza sozinho (sem esperar o celular recarregar) · mas nunca no meio de uma reunião */
   var VERSAO_APP = null;
   function checarVersao() {
     fetch('/api/health?v=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {

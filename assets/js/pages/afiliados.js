@@ -1,8 +1,8 @@
 /* ==========================================================================
-   pages/afiliados.js — Central de Afiliados e Receitas (Fase 4, parte 2)
+   pages/afiliados.js · Central de Afiliados e Receitas (Fase 4, parte 2)
    Fonte de verdade: data/afiliados.json (plataformas, vendas, pendências)
    + data/episodios.json (os 30 links Shopee, no campo `afiliado` de cada
-   episódio — NÃO duplicados aqui) + data/metricas.json (snapshot da série
+   episódio · NÃO duplicados aqui) + data/metricas.json (snapshot da série
    de receita) + data/metas.json (meta Shopee R$ 100 mil).
    Regras: nenhum número sem fonte + data; 0 = medido e zero; campo sem
    dado = "—" / "não disponível", nunca um número plausível.
@@ -60,7 +60,7 @@
   /* Gráfico de barras SVG inline (design-system §5): só pontos reais.
      `itens` = [{ rotulo, valor, semDados }]; `meta` = valor da linha de
      referência (tracejada cinza) ou null. Valores 0 desenham barra de
-     altura 0 + rótulo — o gráfico nunca é omitido por estar zerado. */
+     altura 0 + rótulo · o gráfico nunca é omitido por estar zerado. */
   function graficoBarras(itens, meta, rotuloMeta) {
     var W = 560, H = 220, base = 180, topo = 24;
     var max = meta || 0;
@@ -125,11 +125,11 @@
     html += '<div class="page-head"><h1 class="page-title">Afiliados e Receitas</h1>' +
       '<p>Links de afiliado, vendas e comissões. Shopee é a única plataforma com links ativos; Mercado Livre e Amazon não estão conectados. Nenhum número aqui é projeção.</p></div>';
 
-    /* Pendência da Shopee — bloqueador real */
+    /* Pendência da Shopee · bloqueador real */
     if (shopee.pendencias && shopee.pendencias.length) {
       html += '<div class="notice notice-warning mb-4"><strong>Pendência do Vinícius:</strong> ' +
         esc(shopee.pendencias.join(' ')) +
-        '. As vendas começam quando os vídeos publicarem — e as comissões só são pagas depois que os dados de pagamento/fiscais forem completados.</div>';
+        '. As vendas começam quando os vídeos publicarem · e as comissões só são pagas depois que os dados de pagamento/fiscais forem completados.</div>';
     }
 
     /* KPIs */
@@ -153,16 +153,16 @@
       '<div class="grid mt-4">' +
       '<div class="card"><div class="card-head"><h3 class="card-title">Por % de comissão</h3></div>' +
       '<div class="kv-list">' + topPct.map(function (l) {
-        return '<div class="kv-row"><span class="kv-key">Ep' + l.ep + ' — ' + esc(l.livro) + '</span>' +
+        return '<div class="kv-row"><span class="kv-key">Ep' + l.ep + ' · ' + esc(l.livro) + '</span>' +
           '<span class="kv-value">' + U.fmtPct(l.comissao_pct) + ' · ' + U.fmtBRL(l.comissao_por_venda_brl) + '/venda</span></div>';
       }).join('') + '</div>' +
-      '<p class="caption mt-3">Maior comissão do catálogo: <strong>A Sutil Arte de Ligar o F*da-se — 50% (' + U.fmtBRL(22) + '/venda)</strong>, loja ' + esc((topPct[0] && topPct[0].loja) || '') + '.</p></div>' +
+      '<p class="caption mt-3">Maior comissão do catálogo: <strong>A Sutil Arte de Ligar o F*da-se · 50% (' + U.fmtBRL(22) + '/venda)</strong>, loja ' + esc((topPct[0] && topPct[0].loja) || '') + '.</p></div>' +
       '<div class="card"><div class="card-head"><h3 class="card-title">Por R$ por venda</h3></div>' +
       '<div class="kv-list">' + topValor.map(function (l) {
-        return '<div class="kv-row"><span class="kv-key">Ep' + l.ep + ' — ' + esc(l.livro) + '</span>' +
+        return '<div class="kv-row"><span class="kv-key">Ep' + l.ep + ' · ' + esc(l.livro) + '</span>' +
           '<span class="kv-value">' + U.fmtBRL(l.comissao_por_venda_brl) + ' · ' + U.fmtPct(l.comissao_pct) + '</span></div>';
       }).join('') + '</div>' +
-      '<p class="caption mt-3">Se 1 exemplar de cada livro com comissão registrada fosse vendido, a soma das comissões seria <strong>' + U.fmtBRL(somaComissao1x) + '</strong> (hipótese — não é receita real).</p></div>' +
+      '<p class="caption mt-3">Se 1 exemplar de cada livro com comissão registrada fosse vendido, a soma das comissões seria <strong>' + U.fmtBRL(somaComissao1x) + '</strong> (hipótese · não é receita real).</p></div>' +
       '</div></div>';
 
     /* Gráficos */
@@ -174,7 +174,7 @@
         { rotulo: 'Mercado Livre', valor: null, semDados: true },
         { rotulo: 'Amazon', valor: null, semDados: true }
       ], null) + '</div>' +
-      '<p class="caption mt-3">Shopee: <strong>R$ 0 medido</strong> até ' + U.fmtDate(atualizado) + '. Mercado Livre e Amazon: sem dados — não conectados (ver cards abaixo).</p>' +
+      '<p class="caption mt-3">Shopee: <strong>R$ 0 medido</strong> até ' + U.fmtDate(atualizado) + '. Mercado Livre e Amazon: sem dados · não conectados (ver cards abaixo).</p>' +
       '<p class="source-line">Fonte: ' + esc(shopee.fonte || fonte) + ' · ' + U.fmtDate(atualizado) + '</p></div>' +
       '<div class="card chart-card"><div class="card-head"><h3 class="card-title">Receita por período</h3><span class="card-action" data-periodo-slot></span></div>' +
       '<div class="chart-wrap" data-grafico-receita></div>' +
@@ -196,7 +196,7 @@
       '<div class="card"><div class="card-head"><h3 class="card-title">Quais canais, vídeos e campanhas geram mais vendas</h3><span class="badge badge-neutral">Sem vendas</span></div>' +
       '<div class="empty-state"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>' +
       '<h3>Sem vendas registradas ainda</h3>' +
-      '<p>Nenhuma venda até ' + U.fmtDate(atualizado) + ' — sem ranking por canal, vídeo ou campanha. O ranking aparece aqui quando a primeira venda for registrada em data/afiliados.json.</p></div></div>' +
+      '<p>Nenhuma venda até ' + U.fmtDate(atualizado) + ' · sem ranking por canal, vídeo ou campanha. O ranking aparece aqui quando a primeira venda for registrada em data/afiliados.json.</p></div></div>' +
       '</div></div>';
 
     /* Plataformas não conectadas */
@@ -204,15 +204,15 @@
       '<div class="grid mt-4">' +
       [ml, amz].map(function (p) {
         return '<div class="card"><div class="card-head"><h3 class="card-title">' + esc(p.nome || '—') + '</h3><span class="badge badge-neutral-dim">Não conectado</span></div>' +
-          '<p>' + esc(p.motivo || 'Sem dados — nenhum link, venda ou métrica no workspace.') + '</p>' +
-          '<p><strong>O que falta para conectar:</strong> criar a conta de afiliado na plataforma e registrar os links (e as vendas) neste painel. Nenhum passo foi dado até ' + U.fmtDate(p.atualizado_em || atualizado) + ' — não há conta, link ou métrica registrada.</p>' +
+          '<p>' + esc(p.motivo || 'Sem dados · nenhum link, venda ou métrica no workspace.') + '</p>' +
+          '<p><strong>O que falta para conectar:</strong> criar a conta de afiliado na plataforma e registrar os links (e as vendas) neste painel. Nenhum passo foi dado até ' + U.fmtDate(p.atualizado_em || atualizado) + ' · não há conta, link ou métrica registrada.</p>' +
           '<p class="source-line">Fonte: ' + esc(p.fonte || fonte) + ' · ' + U.fmtDate(p.atualizado_em || atualizado) + '</p></div>';
       }).join('') +
       '</div></div>';
 
     /* Tabela dos 30 links */
-    html += '<div class="section"><h2 class="section-title">Os 30 links ativos — Shopee</h2>' +
-      '<p class="caption mt-2">Links do Dobra da Página (eps 1–30). Preço e comissão são os do anúncio escolhido na Shopee — sempre o de maior comissão disponível no dia da busca.</p>' +
+    html += '<div class="section"><h2 class="section-title">Os 30 links ativos · Shopee</h2>' +
+      '<p class="caption mt-2">Links do Dobra da Página (eps 1–30). Preço e comissão são os do anúncio escolhido na Shopee · sempre o de maior comissão disponível no dia da busca.</p>' +
       '<div class="mt-4" style="display:flex;gap:8px;flex-wrap:wrap;">' +
       '<div class="field" style="flex:1;min-width:200px;"><label for="filtro-link">Buscar por livro</label>' +
       '<input class="input" type="search" id="filtro-link" placeholder="Ex.: Hábitos Atômicos" aria-label="Buscar por livro"></div>' +
@@ -227,7 +227,7 @@
       '<tbody data-tabela-links></tbody></table></div>' +
       '<p class="caption mt-3" data-contagem-links></p>' +
       (semComissao.length
-        ? '<p class="caption">Ep' + semComissao.map(function (l) { return l.ep; }).join(', ') + ': link ativo, mas preço/comissão não registrados em data/episodios.json — exibidos como "—".</p>'
+        ? '<p class="caption">Ep' + semComissao.map(function (l) { return l.ep; }).join(', ') + ': link ativo, mas preço/comissão não registrados em data/episodios.json · exibidos como "—".</p>'
         : '') +
       '<p class="source-line">Fonte: data/episodios.json (campo afiliado de cada episódio) · ' + U.fmtDate(atualizado) + '</p></div>';
 

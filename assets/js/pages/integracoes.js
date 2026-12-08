@@ -1,4 +1,4 @@
-/* integracoes.js — #/integracoes · O que está conectado AGORA (ao vivo), sem texto antigo.
+/* integracoes.js · #/integracoes · O que está conectado AGORA (ao vivo), sem texto antigo.
    Muse (MCP): última chamada real · Banco: /api/health · YouTube: última sincronização · Studio/Instagram: último snapshot.
    Problemas do app reportados pelo Muse (abacaxy_reportar_problema) aparecem aqui. */
 (function () {

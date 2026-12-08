@@ -1,7 +1,7 @@
 /* ==========================================================================
-   canais.js — Lista de canais + página individual por canal (Abacaxy)
+   canais.js · Lista de canais + página individual por canal (Abacaxy)
    Rotas: #/canais e #/canais/:slug. Tudo vem dos dados (canais, episodios,
-   metricas, metas, atividades, financeiro) — nada escrito à mão por canal.
+   metricas, metas, atividades, financeiro) · nada escrito à mão por canal.
    Número que não existe aparece como "não disponível", nunca zero inventado.
    ========================================================================== */
 (function () {
@@ -51,16 +51,16 @@
   function monetizacaoBadge(c) {
     if (c.monetizado === true) return '<span class="badge badge-success">Monetizado</span>';
     if (c.status === 'no_ar' || c.status === 'canal_criado') return '<span class="badge badge-warning">Não monetizado</span>';
-    return '<span class="badge badge-neutral-dim">Sem monetização — canal não criado</span>';
+    return '<span class="badge badge-neutral-dim">Sem monetização · canal não criado</span>';
   }
 
   /* Resumo do momento do canal, montado só com dados (status, bloqueios, vídeos). */
   function situacaoBadge(c) {
     var eps = episodiosDoCanal(c.id);
     var pub = eps.filter(function (e) { return e.etapa === 11; }).length;
-    if ((c.bloqueadores || []).length) return '<span class="badge badge-warning">Com pendência — veja “O que trava”</span>';
+    if ((c.bloqueadores || []).length) return '<span class="badge badge-warning">Com pendência · veja “O que trava”</span>';
     if (c.status === 'no_ar') return '<span class="badge badge-success">Ativo · ' + pub + ' vídeo' + (pub === 1 ? '' : 's') + ' no ar</span>';
-    if (c.status === 'canal_criado') return '<span class="badge badge-info">Canal criado — falta publicar o 1º vídeo</span>';
+    if (c.status === 'canal_criado') return '<span class="badge badge-info">Canal criado · falta publicar o 1º vídeo</span>';
     return '';
   }
 
@@ -128,7 +128,7 @@
 
   /* ------------------------------------------------------------------ upload de logo/banner */
   function prepararArquivo(file, tipo) {
-    /* Lê, mede e — se passar de ~3 MB — reduz para caber no limite de envio (JPEG 0,9, mantendo a proporção). */
+    /* Lê, mede e · se passar de ~3 MB · reduz para caber no limite de envio (JPEG 0,9, mantendo a proporção). */
     return new Promise(function (ok, erro) {
       if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return erro(new Error('Use PNG, JPG, WEBP ou GIF.'));
       var leitor = new FileReader();
@@ -184,7 +184,7 @@
         msg.textContent = 'Lendo…';
         prepararArquivo(file, campo).then(function (r) {
           pend[campo] = r; z.querySelector('.drop-prev').innerHTML = '<img src="' + r.dataUrl + '" alt="">';
-          msg.textContent = r.w + '×' + r.h + ' · ' + Math.round(r.bytes / 1024) + ' KB' + (r.aviso ? ' — ' + r.aviso : '');
+          msg.textContent = r.w + '×' + r.h + ' · ' + Math.round(r.bytes / 1024) + ' KB' + (r.aviso ? ' · ' + r.aviso : '');
           dlg.querySelector('#img-salvar').disabled = false;
         }).catch(function (er) { msg.textContent = er.message; });
       };
@@ -236,7 +236,7 @@
   function secaoMonetizacao(c) {
     if (c.monetizado === true) return '<p><strong>Canal monetizado.</strong></p>';
     if (c.status !== 'no_ar' && c.status !== 'canal_criado') {
-      return emptyState('Sem requisitos de monetização', 'O canal ainda não existe no YouTube — não há inscritos nem horas a medir.');
+      return emptyState('Sem requisitos de monetização', 'O canal ainda não existe no YouTube · não há inscritos nem horas a medir.');
     }
     var m = c.metricas || {};
     var ins = m.inscritos, hrs = m.horas_exibicao;
@@ -295,7 +295,7 @@
   function secaoVideosPublicados(c) {
     var pubs = videosPublicados(c);
     var linhas = pubs.map(function (e) {
-      return { titulo: (e.numero != null && e.formato !== 'short' ? 'Ep' + e.numero + ' — ' : '') + e.titulo, tipo: e.formato === 'short' ? 'Short' : 'Vídeo', data: e.data_publicacao, dur: e.duracao_segundos, views: viewsDe(e), url: e.url_publica };
+      return { titulo: (e.numero != null && e.formato !== 'short' ? 'Ep' + e.numero + ' · ' : '') + e.titulo, tipo: e.formato === 'short' ? 'Short' : 'Vídeo', data: e.data_publicacao, dur: e.duracao_segundos, views: viewsDe(e), url: e.url_publica };
     });
     if (c.trailer && c.trailer.url) {
       linhas.push({ titulo: 'Trailer do canal' + (c.trailer.versao ? ' (' + c.trailer.versao + ')' : ''), tipo: 'Trailer', data: c.trailer.data_publicacao, durTxt: c.trailer.duracao, views: c.trailer.views != null ? c.trailer.views : null, url: c.trailer.url });
@@ -379,7 +379,7 @@
     }
     var nd = '<span class="caption">não disponível</span>';
     var html = '<div class="kv-list">' +
-      kvRow('Inscritos no YouTube', m.inscritos == null ? nd + (m.nota_inscritos ? ' — ' + esc(m.nota_inscritos) : '') : '<span class="num">' + U.fmtInt(m.inscritos) + '</span>') +
+      kvRow('Inscritos no YouTube', m.inscritos == null ? nd + (m.nota_inscritos ? ' · ' + esc(m.nota_inscritos) : '') : '<span class="num">' + U.fmtInt(m.inscritos) + '</span>') +
       kvRow('Views (vídeos públicos)', m.views_total == null ? nd : '<span class="num">' + U.fmtInt(m.views_total) + '</span>') +
       kvRow('Vídeos públicos', m.videos_publicos == null ? nd : '<span class="num">' + U.fmtInt(m.videos_publicos) + '</span>') +
       kvRow('Horas de exibição', m.horas_exibicao == null ? nd + ' (só no YouTube Studio)' : U.fmtHoras(m.horas_exibicao)) +
@@ -433,7 +433,7 @@
     if (destaque.length) {
       h += '<ul class="vg-lista cs-lista">' + destaque.map(function (e) {
         var tag = e.travado ? '<span class="cs-tag t-travado">Travado</span>' : e.etapa === 8 ? '<span class="cs-tag t-revisar">Esperando você</span>' : '<span class="cs-tag">Pronto</span>';
-        return '<li><div><b>' + esc((e.numero != null ? 'Ep' + e.numero + ' — ' : '') + e.titulo) + '</b><span>' + esc(e.travado ? (e.travado_motivo || 'travado') : (e.etapa_label || '')) + (e.data_prevista ? ' · previsto ' + esc(U.fmtDate(e.data_prevista)) : '') + '</span></div>' + tag + '</li>';
+        return '<li><div><b>' + esc((e.numero != null ? 'Ep' + e.numero + ' · ' : '') + e.titulo) + '</b><span>' + esc(e.travado ? (e.travado_motivo || 'travado') : (e.etapa_label || '')) + (e.data_prevista ? ' · previsto ' + esc(U.fmtDate(e.data_prevista)) : '') + '</span></div>' + tag + '</li>';
       }).join('') + '</ul>';
     }
     h += '<div class="cs-acoes"><a class="btn btn-primary btn-sm" href="#/producao">Abrir produção</a>' + (c.url ? '<a class="btn btn-secondary btn-sm" href="' + esc(c.url) + '" target="_blank" rel="noopener">Ver no YouTube ↗</a>' : '') + '<a class="btn btn-ghost btn-sm" href="#/chat">Perguntar ao Caxy</a></div>';
@@ -452,7 +452,7 @@
     var html = '<p><a href="#/canais">← Canais</a></p>' + '<div class="canal-hero">' + bannerHtml(c, nome) + '</div>' + '<div class="page-head">' +
       '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' + avatarHtml(nome, 72, c) +
       '<div><h1 class="page-title">' + esc(nome) + '</h1>' +
-      '<p>' + esc(c.handle || 'sem handle — canal não criado') + ' · ' + esc(c.plataforma || 'YouTube') +
+      '<p>' + esc(c.handle || 'sem handle · canal não criado') + ' · ' + esc(c.plataforma || 'YouTube') +
       (c.url ? ' · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.url) + '</a>' : '') + '</p></div></div>' +
       '<p class="mt-3">' + esc(c.descricao_curta || '') + '</p>' +
       '<div class="mt-3">' + statusBadge(c) + ' ' + monetizacaoBadge(c) + ' ' + situacaoBadge(c) + ' <button type="button" class="btn btn-ghost btn-sm" data-imagens="' + esc(c.id) + '">Logo e banner</button></div></div><dialog class="dlg" id="canal-dlg"></dialog>';
