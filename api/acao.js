@@ -3,7 +3,7 @@
 // Reunião: {acao:'reuniao', op:'entrar'|'ver'|'falar'|'levantar_mao'|'abaixar_mao'|'sair'|'ping'|'decidir'|'encerrar', reuniao:'reuniao-AAAA-MM-DD', texto?, cargo_id?, agente_id?, prazo?}
 // Financeiro: {acao:'fin_lancar', lancamento:{...}} · {acao:'fin_remover', id}
 // O ator_tipo 'humano' é definido AQUI, no servidor (nunca pelo navegador). Regras de negócio ficam no banco.
-const { sessaoDono, rpc, send, dentroDoLimite, origem } = require('./_lib');
+const { sessaoDono, rpc, send, dentroDoLimite, origem, env, hashSenha, emailValido } = require('./_lib');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
   const sessao = await sessaoDono(req);
@@ -14,6 +14,22 @@ module.exports = async (req, res) => {
   try {
     if (b.acao === 'fin_lancar') return send(res, 200, await rpc('abacaxi_fin_lancar', { p_payload: { ...(b.lancamento || {}), ator, ator_tipo: 'humano' } }));
     if (b.acao === 'fin_remover') return send(res, 200, await rpc('abacaxi_fin_remover', { p_id: b.id, p_ator: ator }));
+    // Modo administrador: só o dono. Vê todos os clientes, libera e-mails de compradores e redefine senha.
+    if (/^admin_/.test(b.acao || '')) {
+      if (!sessao.uid || sessao.papel !== 'dono') return send(res, 403, { erro: 'so_o_dono' });
+      if (b.acao === 'admin_visao') return send(res, 200, await rpc('abacaxi_admin_visao', {}));
+      if (b.acao === 'admin_liberar') {
+        const emails = String(b.emails || '').split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(emailValido).slice(0, 500);
+        if (!emails.length) return send(res, 400, { erro: 'Nenhum e-mail válido.' });
+        return send(res, 200, await rpc('abacaxi_admin_compradores', { p_payload: { op: 'liberar', emails, nome: String(b.nome || '').slice(0, 120), origem: 'manual' } }));
+      }
+      if (b.acao === 'admin_remover') return send(res, 200, await rpc('abacaxi_admin_compradores', { p_payload: { op: 'remover', email: String(b.email || '') } }));
+      if (b.acao === 'admin_redefinir') {
+        if (!env('CLIENTE_SENHA_INICIAL')) return send(res, 503, { erro: 'Senha inicial não configurada na Vercel.' });
+        return send(res, 200, await rpc('abacaxi_admin_compradores', { p_payload: { op: 'redefinir', usuario_id: String(b.usuario_id || ''), senha_hash: hashSenha(env('CLIENTE_SENHA_INICIAL')) } }));
+      }
+      return send(res, 400, { erro: 'acao_desconhecida' });
+    }
     if (b.acao === 'criar') {
       const v = b.video || {};
       if (!v.canal_id || !String(v.titulo || '').trim()) return send(res, 400, { erro: 'canal_e_titulo_obrigatorios' });
