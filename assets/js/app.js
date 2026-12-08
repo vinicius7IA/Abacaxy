@@ -260,7 +260,8 @@
       ? canais.map(function (c) { return { slug: c.slug, nome: c.nome }; })
       : CANAIS_FALLBACK;
 
-    var html = NAV.map(function (item) {
+    var lista = modoAdmin() ? [{ secao: 'Administração' }, { id: 'admin', rota: '/admin', label: 'Clientes e acessos', icon: 'cadeado' }].concat(NAV) : NAV;
+    var html = lista.map(function (item) {
       if (item.secao) return '<div class="nav-section">' + escapeHtml(item.secao) + '</div>';
       var ativo = path === item.rota || (item.id !== 'visao-geral' && path.indexOf(item.rota + '/') === 0) || (item.id === 'canais' && path.indexOf('/canais') === 0);
       var badgeHtml = '';
@@ -270,7 +271,7 @@
       if (item.badge === 'rotinas' && badges.rotinas > 0) {
         badgeHtml = '<span class="nav-badge"><span class="dot"></span>pendente</span>';
       }
-      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca.webp" alt="">' : (item.museLogo ? '<img class="nav-muse" src="/assets/img/marcas/muse.webp" alt="">' : (ICONS[item.icon] || ''));
+      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca-anim.webp" alt="" width="26" height="26">' : (item.museLogo ? '<img class="nav-muse" src="/assets/img/marcas/muse.webp" alt="">' : (ICONS[item.icon] || ''));
       var out = '<a class="nav-item' + (item.baxi ? ' nav-chat' : '') + (ativo ? ' active' : '') + '" href="#' + item.rota + '"' +
         (ativo ? ' aria-current="page"' : '') + '>' +
         icone + '<span>' + escapeHtml(item.label) + '</span>' + '' + badgeHtml + '</a>';
@@ -322,7 +323,8 @@
     '/biblioteca': ['producao-extra', 'episodios', 'canais'],
     '/brand': [],
     '/relatorios': ['metricas', 'metas', 'canais', 'episodios', 'agentes', 'afiliados', 'rotinas'],
-    '/conta': ['canais', 'integracoes', 'meta']
+    '/conta': ['canais', 'integracoes', 'meta'],
+    '/admin': []
   };
 
   function matchRoute(pattern, path) {
@@ -518,7 +520,7 @@
     var min = Math.max(0, Math.round((Date.now() - new Date(ultima).getTime()) / 60000));
     var quando = min < 1 ? 'agora' : min < 60 ? 'há ' + min + ' min' : min < 1440 ? 'há ' + Math.round(min / 60) + ' h' : 'há ' + Math.round(min / 1440) + ' d';
     var estado = min <= 15 ? 'ativo' : min <= 1440 ? 'conectado' : 'parado';
-    var txt = estado === 'ativo' ? 'Muse trabalhando · ' + quando : estado === 'conectado' ? 'Muse conectado · último sinal ' + quando : 'Muse sem sinal ' + quando;
+    var txt = estado === 'ativo' ? 'Muse ativo · ' + quando : estado === 'conectado' ? 'Muse · ' + quando : 'Muse sem sinal · ' + quando;
     return { estado: estado, texto: txt, ultima: ultima, fonte: fonte, minutos: min };
   }
   function atualizarRodape() {
@@ -708,6 +710,33 @@
     DOC.body.classList.add('saindo');
     setTimeout(function () { ROOT.location.hash = ''; ROOT.location.reload(); }, 450);
   }
+  function dadosDaSessao() {
+    try {
+      var bin = atob(token().split('.')[0].replace(/-/g, '+').replace(/_/g, '/'));
+      var txt = bin;
+      try { txt = new TextDecoder('utf-8').decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); })); } catch (e2) {}
+      return JSON.parse(txt) || {};
+    } catch (e) { return {}; }
+  }
+  function ehDono() { var d = dadosDaSessao(); return !!d.uid && d.papel === 'dono'; }
+  function modoAdmin() { try { return ehDono() && ROOT.localStorage.getItem('abacaxy_modo') === 'admin'; } catch (e) { return false; } }
+  function aplicarModo(navegar) {
+    var b = DOC.getElementById('modo-admin'); if (!b) return;
+    b.hidden = !ehDono();
+    var on = modoAdmin();
+    b.setAttribute('aria-checked', on ? 'true' : 'false'); b.classList.toggle('on', on);
+    DOC.body.classList.toggle('modo-admin-on', on);
+    renderSidebar();
+    if (navegar) ROOT.location.hash = on ? '#/admin' : '#/';
+  }
+  /* Foto de perfil (guardada no servidor) e nome completo */
+  function carregarPerfil() {
+    api('/api/conta', { acao: 'eu' }).then(function (eu) {
+      var f = DOC.getElementById('u-foto'); if (f && eu.foto) f.src = eu.foto;
+      var un = DOC.getElementById('u-nome'); if (un && eu.nome) un.textContent = eu.nome.split(' ')[0];
+      ROOT.Abacaxi.eu = eu;
+    }).catch(function () {});
+  }
   function nomeDaSessao() {
     try {
       var bin = atob(token().split('.')[0].replace(/-/g, '+').replace(/_/g, '/'));
@@ -721,12 +750,15 @@
     iniciado = true;
     var bs = DOC.getElementById('sair-btn'); if (bs) bs.addEventListener('click', sair);
     var un = DOC.getElementById('u-nome'); var nm = nomeDaSessao(); if (un && nm) un.textContent = nm.split(' ')[0];
+    var bm = DOC.getElementById('modo-admin');
+    if (bm) bm.addEventListener('click', function () { try { ROOT.localStorage.setItem('abacaxy_modo', modoAdmin() ? 'usuario' : 'admin'); } catch (e) {} aplicarModo(true); });
+    carregarPerfil();
     DOC.body.classList.add('entrando'); setTimeout(function () { DOC.body.classList.remove('entrando'); }, 900);
     injetarMascote();
     initMenuMobile();
     initTooltip();
     atualizarRodape();
-    renderSidebar();
+    aplicarModo(false);
     render();
     ROOT.addEventListener('hashchange', render);
     iniciarTempoReal();
@@ -802,7 +834,7 @@
     loadJSON: loadJSON,
     loadAll: loadAll,
     retryData: retryData,
-    api: api,
+    api: api, ehDono: ehDono, modoAdmin: modoAdmin, aplicarModo: aplicarModo, carregarPerfil: carregarPerfil,
     temBackend: function () { return !!backend; },
     museStatus: museStatus,
     token: token,

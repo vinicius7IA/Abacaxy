@@ -19,7 +19,7 @@
         '<label class="caption" for="ac-senha2">Repita a senha</label><input class="input" id="ac-senha2" type="password" autocomplete="new-password" minlength="10" required>' +
         '<button class="btn btn-primary mt-3" type="submit">Criar meu acesso</button><p class="caption mt-2" id="ac-msg" role="status"></p></form></div>';
     }
-    return '<div class="card acesso-card"><div class="card-head"><h3 class="card-title">Seu acesso</h3><button class="btn btn-ghost btn-sm" type="button" id="ac-sair">Sair</button></div>' +
+    return '<div class="acesso-card"><div class="card-head"><span></span><button class="btn btn-ghost btn-sm" type="button" id="ac-sair">Sair da conta</button></div>' +
       '<div class="status-row"><span class="dot-live"></span>Entrando por e-mail e senha · ' + (eu.papel === 'dono' ? 'dono' : 'equipe') + '</div>' +
       '<details class="mt-3"><summary>Trocar a senha</summary><form id="ts-form" class="acesso-form">' +
       '<label class="caption" for="ts-atual">Senha atual</label><input class="input" id="ts-atual" type="password" autocomplete="current-password" required>' +
@@ -34,29 +34,79 @@
       '</div>';
   }
 
+  /* Seções em cascata: cada uma abre e fecha (a primeira já vem aberta). */
+  function secao(id, titulo, sub, corpo, aberta) {
+    return '<details class="cfg-sec" id="sec-' + id + '"' + (aberta ? ' open' : '') + '><summary><div><b>' + titulo + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="cfg-seta" aria-hidden="true"></span></summary><div class="cfg-corpo">' + corpo + '</div></details>';
+  }
+
   function render(params, mount) {
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var ints = (A.data.integracoes && A.data.integracoes.integracoes) || [];
     var eu = null;
     function pintar() {
-      mount.innerHTML = '<div class="page-bar"><h1 class="page-title">Conta e configurações</h1></div>' +
-        '<div class="grid grid-2">' + cartaoAcesso(eu) +
-        '<div class="card"><div class="card-head"><h3 class="card-title">Preferências</h3></div>' +
-        '<label class="caption" for="c-tz">Fuso horário</label><select class="select" id="c-tz"><option>America/Bahia (UTC−3)</option><option>America/Sao_Paulo (UTC−3)</option></select>' +
-        '<label class="caption mt-3" for="c-drive" style="display:block">Pasta do Google Drive (fotos e vídeos do Caxy)</label><input class="input" id="c-drive" placeholder="https://drive.google.com/drive/folders/…" value="' + esc(get('abacaxy_drive', '')) + '"><button class="btn btn-primary btn-sm mt-2" id="c-save" type="button">Salvar</button> <span class="caption" id="c-ok"></span></div>' +
-        '<div class="card"><div class="card-head"><h3 class="card-title">Segurança</h3></div>' +
-        '<div class="status-row"><span class="dot-live"></span>Login conferido no servidor, com limite de tentativas</div>' +
+      var dono = A.ehDono && A.ehDono();
+      var adm = A.modoAdmin && A.modoAdmin();
+      var foto = (eu && eu.foto) || 'assets/img/caxy/caxy-cabeca.webp';
+      var perfil = '<div class="cfg-perfil"><img id="pf-img" src="' + esc(foto) + '" alt="Sua foto" width="84" height="84">' +
+        '<div><b>' + esc((eu && eu.nome) || ((A.eu && A.eu.nome) || 'Seu perfil')) + '</b><small>' + esc((eu && eu.email) || '') + '</small>' +
+        '<div class="cfg-botoes"><label class="btn btn-primary btn-sm" for="pf-arq">Trocar foto</label><input type="file" id="pf-arq" accept="image/*" hidden>' +
+        ((eu && eu.foto) ? '<button class="btn btn-ghost btn-sm" type="button" id="pf-tirar">Tirar foto</button>' : '') + '</div><p class="caption" id="pf-msg" role="status"></p></div></div>';
+      var modo = dono ? secao('modo', 'Modo administrador', adm ? 'Ligado: você vê todos os clientes' : 'Desligado: você vê só a sua operação',
+        '<p class="secondary">No modo administrador aparece a área <b>Clientes e acessos</b>: todos os clientes, quem comprou, quem já entrou, o que cada um conectou e a redefinição de senha.</p>' +
+        '<button class="btn ' + (adm ? 'btn-ghost' : 'btn-primary') + ' mt-2" type="button" id="cfg-modo">' + (adm ? 'Voltar para o modo usuário' : 'Ir para o painel de administrador') + '</button>', true) : '';
+      var contas = ints.slice(0, 8).map(function (i) { return '<div class="status-row"><span class="' + (i.status === 'conectada' ? 'dot-live' : 'dot-off') + '"></span><b>' + esc(i.nome) + '</b><span class="secondary" style="margin-left:auto">' + esc(i.conta || 'sem conta') + '</span></div>'; }).join('') +
+        '<a class="btn btn-ghost btn-sm mt-2" href="#/integracoes">Abrir Integrações</a>';
+      var pref = '<label class="caption" for="c-tz">Fuso horário</label><select class="select" id="c-tz"><option>America/Bahia (UTC−3)</option><option>America/Sao_Paulo (UTC−3)</option></select>' +
+        '<label class="caption mt-3" for="c-drive" style="display:block">Pasta do Google Drive (fotos e vídeos do Caxy)</label><input class="input" id="c-drive" placeholder="https://drive.google.com/drive/folders/…" value="' + esc(get('abacaxy_drive', '')) + '"><button class="btn btn-primary btn-sm mt-2" id="c-save" type="button">Salvar</button> <span class="caption" id="c-ok"></span>';
+      var seg = '<div class="status-row"><span class="dot-live"></span>Login conferido no servidor, com limite de tentativas</div>' +
         '<div class="status-row"><span class="' + (eu && eu.por_email ? 'dot-live' : 'dot-off') + '"></span>' + (eu && eu.por_email ? 'Acesso individual por e-mail' : 'Ainda na senha única · crie o acesso por e-mail') + '</div>' +
-        '<div class="status-row"><span class="dot-live"></span>Chaves e tokens só no servidor (Vercel)</div>' +
-        '<p class="caption mt-2">' + canais.length + ' canais neste workspace.</p></div>' +
-        '<div class="card"><div class="card-head"><h3 class="card-title">Contas conectadas</h3><a class="card-action" href="#/integracoes">Integrações →</a></div>' +
-        ints.slice(0, 6).map(function (i) { return '<div class="status-row"><span class="' + (i.status === 'conectada' ? 'dot-live' : 'dot-off') + '"></span><b>' + esc(i.nome) + '</b><span class="secondary" style="margin-left:auto">' + esc(i.conta || 'sem conta') + '</span></div>'; }).join('') + '</div>' +
-        '<div class="card"><div class="card-head"><h3 class="card-title">Links</h3></div><p><a href="/vendas.html" target="_blank" rel="noopener">Página de vendas</a></p><p><a href="/comecar.html" target="_blank" rel="noopener">Área do cliente (criar conta de cliente)</a></p></div>' +
+        '<div class="status-row"><span class="dot-live"></span>Chaves e tokens só no servidor (Vercel)</div><p class="caption mt-2">' + canais.length + ' canais neste painel.</p>';
+      var links = '<p><a href="/vendas.html" target="_blank" rel="noopener">Página de vendas</a></p><p><a href="/entrar" target="_blank" rel="noopener">Área do cliente (entrada dos compradores)</a></p><p><a href="/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade" target="_blank" rel="noopener">Privacidade e LGPD</a></p>';
+      mount.innerHTML = '<div class="page-bar"><h1 class="page-title">Conta e configurações</h1></div>' +
+        '<div class="cfg-lista">' +
+          secao('perfil', 'Perfil', 'Sua foto e seu nome', perfil, true) +
+          modo +
+          secao('acesso', 'Acesso e senha', eu && eu.por_email ? 'Entrando por e-mail e senha' : '', cartaoAcesso(eu), false) +
+          secao('contas', 'Contas conectadas', ints.length + ' integrações', contas, false) +
+          secao('pref', 'Preferências', 'Fuso horário e pasta do Drive', pref, false) +
+          secao('seg', 'Segurança', '', seg, false) +
+          secao('links', 'Links e documentos', '', links, false) +
         '</div>';
       ligar();
     }
+    /* reduz a foto no navegador (quadrada, 160 px, JPEG) antes de enviar */
+    function reduzir(arq) {
+      return new Promise(function (ok, falha) {
+        var fr = new FileReader();
+        fr.onload = function () {
+          var im = new Image();
+          im.onload = function () {
+            var L = 160, c = document.createElement('canvas'); c.width = L; c.height = L;
+            var lado = Math.min(im.width, im.height), sx = (im.width - lado) / 2, sy = (im.height - lado) / 2;
+            c.getContext('2d').drawImage(im, sx, sy, lado, lado, 0, 0, L, L);
+            ok(c.toDataURL('image/jpeg', 0.82));
+          };
+          im.onerror = function () { falha(new Error('Não consegui ler essa imagem.')); };
+          im.src = fr.result;
+        };
+        fr.onerror = function () { falha(new Error('Não consegui ler o arquivo.')); };
+        fr.readAsDataURL(arq);
+      });
+    }
+    function salvarFoto(dataUrl) {
+      msg('#pf-msg', 'Salvando…', true);
+      return A.api('/api/conta', { acao: 'foto', foto: dataUrl }).then(function () {
+        if (eu) eu.foto = dataUrl; var u = document.getElementById('u-foto'); if (u) u.src = dataUrl || 'assets/img/caxy/caxy-cabeca.webp';
+        pintar(); msg('#pf-msg', dataUrl ? 'Foto salva.' : 'Foto removida.', true);
+      }).catch(function (err) { msg('#pf-msg', err.message); });
+    }
     function msg(id, t, ok) { var el = mount.querySelector(id); if (el) { el.textContent = t; el.style.color = ok ? 'var(--brand, #A3E635)' : '#fca5a5'; } }
     function ligar() {
+      var arq = mount.querySelector('#pf-arq');
+      if (arq) arq.addEventListener('change', function () { var f = arq.files && arq.files[0]; if (!f) return; reduzir(f).then(salvarFoto).catch(function (err) { msg('#pf-msg', err.message); }); });
+      var tira = mount.querySelector('#pf-tirar'); if (tira) tira.addEventListener('click', function () { salvarFoto(''); });
+      var bm = mount.querySelector('#cfg-modo');
+      if (bm) bm.addEventListener('click', function () { try { localStorage.setItem('abacaxy_modo', A.modoAdmin() ? 'usuario' : 'admin'); } catch (e) {} A.aplicarModo(true); });
       mount.querySelector('#c-save').addEventListener('click', function () { set('abacaxy_drive', mount.querySelector('#c-drive').value.trim()); mount.querySelector('#c-ok').textContent = 'Salvo neste navegador.'; });
       var bs = mount.querySelector('#ac-sair'); if (bs) bs.addEventListener('click', function () { A.sair(); });
       var f = mount.querySelector('#ac-form');

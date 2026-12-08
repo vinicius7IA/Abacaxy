@@ -3,6 +3,7 @@
 // {acao:'criar_acesso', nome, email, senha} -> cria o acesso por e-mail. A 1ª vez (ninguém tem acesso ainda) vira o dono
 //   e a senha única antiga deixa de valer na hora; depois, só o dono cria acessos para a equipe.
 // {acao:'trocar_senha', atual, nova}
+// {acao:'foto', foto:'data:image/jpeg;base64,...'} -> foto de perfil (até ~45 KB; vazio apaga)
 const { sign, send, rpc, sessaoDono, hashSenha, conferirSenha, senhaFraca, emailValido, limparLegado, dentroDoLimite, origem } = require('./_lib');
 
 module.exports = async (req, res) => {
@@ -14,7 +15,8 @@ module.exports = async (req, res) => {
   try {
     if (b.acao === 'eu') {
       const n = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'contar' } });
-      return send(res, 200, { nome: s.nome || '', papel: s.papel || (s.uid ? 'equipe' : 'dono'), por_email: !!s.uid, acessos: (n && n.total) || 0,
+      const perfil = s.uid ? await rpc('abacaxi_painel_usuario', { p_payload: { op: 'perfil', id: s.uid } }) : null;
+      return send(res, 200, { nome: (perfil && perfil.nome) || s.nome || '', email: perfil ? perfil.email : '', foto: (perfil && perfil.foto) || '', papel: s.papel || (s.uid ? 'equipe' : 'dono'), por_email: !!s.uid, acessos: (n && n.total) || 0,
         equipe: s.papel === 'dono' ? (await rpc('abacaxi_painel_usuario', { p_payload: { op: 'listar' } })).map(({ id, ...r }) => r) : undefined });
     }
     if (b.acao === 'criar_acesso') {
@@ -30,6 +32,13 @@ module.exports = async (req, res) => {
       const exp = Date.now() + 7 * 24 * 3600 * 1000;
       // quem criou o próprio acesso (1ª vez) já recebe a sessão nova; a sessão da senha antiga deixa de valer
       return send(res, 200, { ok: true, papel: u.papel, token: primeiro ? sign({ exp, uid: u.id, nome: u.nome, papel: u.papel }) : undefined });
+    }
+    if (b.acao === 'foto') {
+      if (!s.uid) return send(res, 400, { erro: 'Crie primeiro o seu acesso por e-mail.' });
+      const foto = String(b.foto || '');
+      if (foto && (foto.length > 60000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(foto))) return send(res, 400, { erro: 'Foto inválida ou grande demais.' });
+      await rpc('abacaxi_painel_usuario', { p_payload: { op: 'foto', id: s.uid, foto } });
+      return send(res, 200, { ok: true });
     }
     if (b.acao === 'trocar_senha') {
       if (!s.uid) return send(res, 400, { erro: 'Crie primeiro o seu acesso por e-mail.' });
