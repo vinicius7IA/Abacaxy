@@ -465,3 +465,25 @@ body[data-rota="chat"] .cx-msgs{padding-top:28px}
   .cx-hero-v{width:84px;height:84px}
   .cx-hero h2{font-size:20px}
 }
+
+/* Linha de produção: 11 etapas reais até o YouTube, compacta, sem rolagem lateral */
+.lp-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.lp-st{--c:#A3E635;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:10px 6px 9px;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.08));background:rgba(255,255,255,.02);opacity:.5;min-width:0}
+.lp-st.f-r{--c:#FACC15}.lp-st.f-s{--c:#7DD3FC}
+.lp-st.tem{opacity:1;border-color:color-mix(in srgb,var(--c) 35%,transparent);background:color-mix(in srgb,var(--c) 6%,transparent)}
+.lp-st.viva{opacity:1;border-color:var(--c);animation:ag-viva 2.4s ease-in-out infinite}
+.lp-ic{position:relative;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.lp-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lp-ic i{position:absolute;top:-5px;right:-7px;min-width:15px;height:15px;padding:0 3px;border-radius:99px;background:#0b0d0a;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);color:var(--c);font-size:9px;font-weight:700;line-height:13px;font-style:normal;text-align:center}
+.lp-st b{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lp-st small{font-size:11px;color:var(--text-3,#8b95a3);white-space:nowrap}
+.lp-st.viva small{color:var(--c);font-weight:600}
+.lp-leg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-left:10px;font-size:11px;font-weight:500;color:var(--text-3,#8b95a3);vertical-align:middle}
+.lp-leg i{width:8px;height:8px;border-radius:3px;display:inline-block;margin-right:-5px}
+.lp-leg i.f-p{background:#A3E635}.lp-leg i.f-r{background:#FACC15}.lp-leg i.f-s{background:#7DD3FC}
+@media (max-width:520px){.lp-steps{grid-template-columns:repeat(4,1fr);gap:6px}.lp-st{padding:8px 3px}.lp-st b{font-size:11px}.lp-st small{font-size:10px}.lp-leg{display:flex;margin:6px 0 0}}
+.ag-entregas li.lp-ent{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;font-size:13px;padding:4px 0}
+.lp-ent b{flex:none;font-size:12.5px}
+.lp-ent .lp-tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-2,#aab3c0)}
+.lp-ent small{flex:none;color:var(--text-3,#8b95a3);font-size:11.5px}
+.lp-ent a,.lp-ent button{flex:none;font-size:12px}

@@ -6,12 +6,29 @@
 (function () {
   'use strict';
   var A = window.Abacaxi;
+  /* etapas reais de um vídeo até sair no YouTube (mesma numeração do quadro de Produção) */
+  var IC = {
+    pauta: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>',
+    roteiro: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    capa: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+    thumbnail: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>',
+    descricao: '<path d="M4 6h16M4 10h16M4 14h10M4 18h6"/>',
+    audio: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    montagem: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    revisao: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    aprovado: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+    agendado: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v3l2 1"/>',
+    publicado: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'
+  };
   var ETAPAS = [
-    { n: 1, k: 'pauta', nome: 'Pauta', ic: '💡' }, { n: 2, k: 'roteiro', nome: 'Roteiro', ic: '✍️' },
-    { n: 3, k: 'capa', nome: 'Capa', ic: '🎨' }, { n: 4, k: 'thumbnail', nome: 'Thumb', ic: '🖼️' },
-    { n: 5, k: 'descricao', nome: 'Descrição', ic: '📝' }, { n: 6, k: 'audio', nome: 'Áudio', ic: '🎙️' },
-    { n: 7, k: 'montagem', nome: 'Montagem', ic: '🎬' }
+    { n: 1, k: 'pauta', nome: 'Pauta', f: 'p' }, { n: 2, k: 'roteiro', nome: 'Roteiro', f: 'p' },
+    { n: 3, k: 'capa', nome: 'Capa', f: 'p' }, { n: 4, k: 'thumbnail', nome: 'Thumbnail', f: 'p' },
+    { n: 5, k: 'descricao', nome: 'Descrição', f: 'p' }, { n: 6, k: 'audio', nome: 'Áudio', f: 'p' },
+    { n: 7, k: 'montagem', nome: 'Montagem', f: 'p' }, { n: 8, k: 'revisao', nome: 'Sua revisão', f: 'r' },
+    { n: 9, k: 'aprovado', nome: 'Aprovado', f: 's' }, { n: 10, k: 'agendado', nome: 'Agendado', f: 's' },
+    { n: 11, k: 'publicado', nome: 'No YouTube', f: 's' }
   ];
+  function icone(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || '') + '</svg>'; }
   var NOME_ETAPA = {}; ETAPAS.forEach(function (e) { NOME_ETAPA[e.k] = e.nome; });
   function esc(v) { return A.utils.escapeHtml(v); }
   function eps() { return (A.data.episodios && A.data.episodios.episodios) || []; }
@@ -54,11 +71,11 @@
     var linha = ETAPAS.map(function (et) {
       var aqui = lista.filter(function (e) { return e.etapa === et.n; });
       var fazendo = aqui.filter(function (e) { var it = (e.producao || {})[et.k]; return it && it.status === 'fazendo' && (Date.now() - new Date(it.em).getTime()) < 6 * 3600e3; });
-      return '<li class="ag-st' + (aqui.length ? ' tem' : '') + (fazendo.length ? ' viva' : '') + '"><span class="ag-st-ic">' + et.ic + '</span><b>' + et.nome + '</b>' +
-        '<span class="ag-st-n">' + (aqui.length ? aqui.length + (aqui.length === 1 ? ' vídeo' : ' vídeos') : '—') + '</span>' +
-        (fazendo.length ? '<span class="ag-st-f">fazendo agora</span>' : '') +
-        (aqui.length ? '<span class="ag-st-l">' + aqui.slice(0, 2).map(function (e) { return esc(e.titulo); }).join(' · ') + (aqui.length > 2 ? ' +' + (aqui.length - 2) : '') + '</span>' : '') + '</li>';
-    }).join('<li class="ag-seta" aria-hidden="true"></li>');
+      var dica = aqui.length ? aqui.slice(0, 3).map(function (e) { return e.titulo; }).join(' · ') + (aqui.length > 3 ? ' +' + (aqui.length - 3) : '') : 'Nenhum vídeo nesta etapa';
+      return '<li class="lp-st f-' + et.f + (aqui.length ? ' tem' : '') + (fazendo.length ? ' viva' : '') + '" title="' + esc(dica) + '">' +
+        '<span class="lp-ic">' + icone(et.k) + '<i>' + et.n + '</i></span><b>' + et.nome + '</b>' +
+        '<small>' + (fazendo.length ? 'fazendo agora' : aqui.length ? aqui.length + (aqui.length === 1 ? ' vídeo' : ' vídeos') : '—') + '</small></li>';
+    }).join('');
 
     return '<section class="agora" aria-label="Agora">' +
       '<div class="ag-top"><h2>Agora</h2><span class="ag-muse ' + muse.estado + '"><i></i>' + esc(muse.texto || '') + '</span></div>' +
@@ -71,11 +88,11 @@
             : '<p class="ag-vazio">Nenhum vídeo aprovado ou agendado.</p>') +
           (apr.length && ag.length ? '<p class="ag-nota">' + apr.length + ' aprovado' + (apr.length > 1 ? 's' : '') + ' esperando agendar' + (apr.filter(function (e) { return !e.video_revisao_url; }).length ? ' (' + apr.filter(function (e) { return !e.video_revisao_url; }).length + ' sem link de revisão)' : '') + ' · <a href="#/producao">ver</a></p>' : '') + '</div>' +
       '</div>' +
-      '<div class="ag-box ag-linha"><h3>Linha de produção</h3><ol class="ag-steps">' + linha + '</ol>' +
+      '<div class="ag-box ag-linha"><h3>Linha de produção <small class="lp-leg"><i class="f-p"></i>Agentes produzem<i class="f-r"></i>Você revisa<i class="f-s"></i>Publicação</small></h3><ol class="lp-steps">' + linha + '</ol>' +
         '<div class="ag-entregas"><h4>Últimas entregas</h4>' +
         (entregas.length ? '<ul>' + entregas.slice(0, 6).map(function (x) {
           var link = x.it.url ? ' <a href="' + esc(x.it.url) + '" target="_blank" rel="noopener">abrir</a>' : x.it.texto ? ' <button type="button" class="ag-txt" data-ag-txt="' + esc(x.ep.id) + '|' + esc(x.k) + '">ler</button>' : '';
-          return '<li><span class="ag-dot ' + (x.it.status === 'pronto' ? 'ok' : 'vivo') + '"></span><b>' + esc(NOME_ETAPA[x.k] || x.k) + (x.it.status === 'pronto' ? ' pronta' : ' começou') + '</b> · ' + esc(x.ep.titulo) + ' <small>' + esc(nomeAg(x.it.por)) + ' · ' + ha(x.it.em) + '</small>' + link + '</li>';
+          return '<li class="lp-ent"><span class="ag-dot ' + (x.it.status === 'pronto' ? 'ok' : 'vivo') + '"></span><b>' + esc(NOME_ETAPA[x.k] || x.k) + (x.it.status === 'pronto' ? ' pronta' : ' começou') + '</b><span class="lp-tt">' + esc(x.ep.titulo) + '</span><small>' + ha(x.it.em) + '</small>' + link + '</li>';
         }).join('') + '</ul>' : '<p class="ag-vazio">O Muse ainda não registrou entregas de etapa no app. Assim que ele usar <code>abacaxy_registrar_etapa</code>, cada roteiro, capa, áudio e montagem aparece aqui na hora.</p>') +
         '</div></div>' +
       '</section>';
