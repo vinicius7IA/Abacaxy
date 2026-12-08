@@ -352,6 +352,10 @@ footer a{color:var(--t2)}
   .final .compra{max-width:470px}
 }
   footer .legais a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.cx-vid{display:block;mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);background:transparent}
+.v-equipe .cx-esc{width:210px;height:210px;margin:0 auto}
+.oferta video.caxy{aspect-ratio:1;height:auto;width:min(440px,38vw);filter:none}
+.final .cx-fim{width:min(240px,58vw);height:auto;aspect-ratio:1;margin:0 auto 4px}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -461,7 +465,7 @@ footer a{color:var(--t2)}
 
       <article class="vidro mod rv">
         <div class="vis v-equipe">
-          <img src="/assets/img/caxy/caxy-recorte.webp" alt="Caxy" width="312" height="733" loading="lazy">
+          <video class="cx-vid cx-esc" autoplay muted loop playsinline preload="metadata" poster="/assets/video/caxy/caxy-trabalhando.webp" aria-label="Caxy trabalhando no computador"><source src="/assets/video/caxy/caxy-trabalhando.mp4" type="video/mp4"></video>
           <span class="balao b1"><i></i>Roteiro pronto</span>
           <span class="balao b2"><i></i>Fazendo o áudio<span class="dig" aria-hidden="true"><b></b><b></b><b></b></span></span>
           <span class="balao b3"><i></i>Thumbnail na fila</span>
@@ -595,7 +599,7 @@ footer a{color:var(--t2)}
           <span><img src="/assets/img/marcas/hipercard.png" alt="Hipercard" width="220" height="96" loading="lazy"></span>
         </div>
               </div>
-      <img class="caxy rv" src="/assets/img/caxy/caxy-criando-recorte.webp" alt="Caxy segurando a plataforma" width="335" height="742" loading="lazy">
+      <video class="cx-vid caxy rv" autoplay muted loop playsinline preload="metadata" poster="/assets/video/caxy/caxy-criando.webp" aria-label="Caxy criando a plataforma"><source src="/assets/video/caxy/caxy-criando.mp4" type="video/mp4"></video>
     </div>
   </div>
 </section>
@@ -620,7 +624,7 @@ footer a{color:var(--t2)}
 
 <section class="final">
   <div class="w">
-    <img class="rv" src="/assets/img/caxy/caxy-recorte.webp" alt="Caxy" width="312" height="733" loading="lazy" style="width:min(150px,38vw)">
+    <video class="cx-vid rv cx-fim" autoplay muted loop playsinline preload="metadata" poster="/assets/video/caxy/caxy-conquista.webp" aria-label="Caxy comemorando"><source src="/assets/video/caxy/caxy-conquista.mp4" type="video/mp4"></video>
     <span class="etq rv">Últimos dias</span>
     <h2 class="rv">O automático liga dia 15, <span class="grad">às 9h.</span></h2>
     <div class="contagem rv" id="contagem" aria-label="Tempo até o lançamento"><div><b data-c="d">–</b><small>dias</small></div><div><b data-c="h">–</b><small>horas</small></div><div><b data-c="m">–</b><small>min</small></div><div><b data-c="s">–</b><small>seg</small></div></div>
