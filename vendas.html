@@ -126,8 +126,8 @@ section{padding:56px 0 72px;position:relative}
 
 .v-equipe img{height:168px;width:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.6))}
 .balao{position:absolute;font-size:11.5px;font-weight:700;padding:7px 11px;border-radius:12px;background:rgba(0,0,0,.55);border:1px solid var(--borda2);white-space:nowrap}
-.balao.b1{left:calc(50% - 150px);top:34px}
-.balao.b2{right:calc(50% - 150px);top:78px}
+.balao.b1{left:max(8px,calc(50% - 165px));top:30px}
+.balao.b2{right:max(8px,calc(50% - 165px));top:96px}
 .balao i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--verde);margin-right:6px;vertical-align:1px}
 
 .v-prompt{width:100%;padding:0 22px}
@@ -224,7 +224,70 @@ footer a{color:var(--t2)}
 
 .js .rv{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
 .js .rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+
+/* ===== animações ===== */
+.capa-fundo{display:none}
+@keyframes abx-desce{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes abx-sobe{from{opacity:0;transform:translateY(24px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes abx-zoom{from{opacity:0;transform:scale(1.09)}to{opacity:1;transform:none}}
+@keyframes abx-brilho{0%,70%{background-position:-160% 0}100%{background-position:260% 0}}
+@keyframes abx-grad{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes abx-pulso{0%,100%{box-shadow:0 0 0 4px rgba(163,230,53,.12),0 0 18px 4px rgba(163,230,53,.55)}50%{box-shadow:0 0 0 8px rgba(163,230,53,.06),0 0 30px 8px rgba(163,230,53,.75)}}
+@keyframes abx-flutua{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes abx-pisca{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes abx-pop{0%{opacity:0;transform:translateY(10px) scale(.85)}70%{transform:translateY(-2px) scale(1.03)}100%{opacity:1;transform:none}}
+@keyframes abx-dig{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-3px);opacity:1}}
+@keyframes abx-liga{from{transform:translateX(-74px);filter:grayscale(1) brightness(.6)}to{transform:none;filter:none}}
+@keyframes abx-entra-dir{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+
+.js .barra{animation:abx-desce .7s cubic-bezier(.2,.8,.2,1) both}
+.js .capa-img,.js .capa-fundo{animation:abx-zoom 1.8s cubic-bezier(.2,.8,.2,1) both}
+.js .capa-txt>*{animation:abx-sobe .9s cubic-bezier(.2,.8,.2,1) both}
+.js .capa-txt>.selo{animation-delay:.25s}
+.js .capa-txt>h1{animation-delay:.4s}
+.js .capa-txt>.sub{animation-delay:.58s}
+.js .capa-txt>.compra{animation-delay:.74s}
+.js .abas{animation:abx-sobe .9s cubic-bezier(.2,.8,.2,1) .95s both}
+.js .capa h1 .grad{background-size:220% 100%;background-image:linear-gradient(90deg,#65a30d 0%,#a3e635 24%,#facc15 50%,#a3e635 75%,#65a30d 100%);animation:abx-grad 2.4s ease-out .6s both}
+.btn{position:relative;overflow:hidden;isolation:isolate}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%) no-repeat;background-size:60% 100%;animation:abx-brilho 4.5s ease-in-out 2s infinite}
+.entalhe i{animation:abx-pulso 2.6s ease-in-out infinite}
+
+/* módulos: aparecem em sequência */
+.modulos .mod:nth-child(3n+2){transition-delay:.12s}
+.modulos .mod:nth-child(3n){transition-delay:.24s}
+.dia .passo:nth-child(2){transition-delay:.1s}.dia .passo:nth-child(3){transition-delay:.2s}.dia .passo:nth-child(4){transition-delay:.3s}.dia .passo:nth-child(5){transition-delay:.4s}
+.v-conexoes .app:not(.muse){animation:abx-flutua 4s ease-in-out infinite}
+.v-conexoes .a2{animation-delay:-1s!important}.v-conexoes .a3{animation-delay:-2s!important}.v-conexoes .a4{animation-delay:-3s!important}
+.js .mod .chip{opacity:0}
+.js .mod.in .chip{animation:abx-pop .5s cubic-bezier(.2,.8,.2,1) both}
+.js .mod.in .chip:nth-child(2){animation-delay:.08s}.js .mod.in .chip:nth-child(3){animation-delay:.16s}.js .mod.in .chip:nth-child(4){animation-delay:.24s}.js .mod.in .chip:nth-child(5){animation-delay:.32s}.js .mod.in .chip:nth-child(6){animation-delay:.4s}
+.js .mod .lin{opacity:0}
+.js .mod.in .lin{animation:abx-entra-dir .6s cubic-bezier(.2,.8,.2,1) both}
+.js .mod.in .lin:nth-child(2){animation-delay:.15s}.js .mod.in .lin:nth-child(3){animation-delay:.3s}
+.st.faz::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px;animation:abx-pisca 1.1s ease-in-out infinite}
+.js .mod.in .chave::before{animation:abx-liga .8s cubic-bezier(.3,1.4,.5,1) .4s both}
+.js .mod .cartinha{opacity:0}
+.js .mod.in .cartinha{animation:abx-entra-dir .6s cubic-bezier(.2,.8,.2,1) .1s both}
+.js .mod.in .cartinha+.cartinha{animation-delay:.3s}
+
+/* escritório */
+.v-equipe img{animation:abx-flutua 3.6s ease-in-out infinite}
+.mod .vis.v-equipe{padding-bottom:58px}
+.balao.b3{left:0;right:0;margin:0 auto;width:max-content;bottom:12px;color:var(--t2)}
+.balao.b3 i{background:var(--t3)}
+.balao.b2 i{background:#7dd3fc;animation:abx-pisca 1.1s ease-in-out infinite}
+.dig{display:inline-flex;gap:3px;margin-left:6px;vertical-align:2px}
+.dig b{width:4px;height:4px;border-radius:50%;background:#7dd3fc;animation:abx-dig 1.2s ease-in-out infinite}
+.dig b:nth-child(2){animation-delay:.15s}.dig b:nth-child(3){animation-delay:.3s}
+.js .mod .balao{opacity:0}
+.js .mod.in .balao{animation:abx-pop .6s cubic-bezier(.2,.8,.2,1) .35s both,abx-flutua 4.2s ease-in-out 1s infinite}
+.js .mod.in .balao.b2{animation-delay:.7s,1.4s}
+.js .mod.in .balao.b3{animation-delay:1.05s,1.8s}
+
+/* Caxy da oferta */
+.oferta .caxy.in{animation:abx-flutua 4s ease-in-out .8s infinite}
+@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}*,*::before,*::after{animation:none!important}.js .mod .chip,.js .mod .lin,.js .mod .cartinha,.js .mod .balao{opacity:1}}
 
 @media (min-width:700px){
   .w{padding:0 32px}
@@ -232,12 +295,15 @@ footer a{color:var(--t2)}
   .dia{grid-template-columns:1fr 1fr}
 }
 @media (min-width:900px){
-  .capa{border-radius:0 0 32px 32px;min-height:min(760px,56vw);display:flex;flex-direction:column;justify-content:center;background:#000 url(/assets/img/vendas/capa-1600.webp) center right/cover no-repeat}
+  .capa{border-radius:0 0 32px 32px;min-height:min(810px,56.25vw);display:flex;flex-direction:column;justify-content:center;background:#000}
+  .capa-fundo{display:block;position:absolute;inset:0;background:url(/assets/img/vendas/capa-1600.webp) right bottom/cover no-repeat;z-index:0}
+  .capa::before{z-index:1}
+  .capa-txt{z-index:2}
   .capa::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.25) 38%,rgba(0,0,0,0) 55%)}
   .capa-img{display:none}
   .capa-txt{margin:0;padding:70px 0 110px 6%;max-width:640px}
   .compra{max-width:470px}
-  .abas{display:flex;position:absolute;left:50%;bottom:26px;transform:translateX(-50%);gap:4px;padding:6px;border-radius:999px;background:rgba(10,12,9,.72);border:1px solid var(--borda2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:2}
+  .abas{display:flex;position:absolute;left:6%;bottom:30px;gap:4px;padding:6px;border-radius:999px;background:rgba(10,12,9,.72);border:1px solid var(--borda2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:2}
   .abas a{padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;color:var(--t2);position:relative}
   .abas a:hover{color:var(--t)}
   .abas a.on{color:var(--t)}
@@ -250,7 +316,7 @@ footer a{color:var(--t2)}
   .dia .passo{grid-column:span 2}
   .dia .passo:nth-child(4){grid-column:2/span 2}
   .oferta{grid-template-columns:1fr 1.05fr .8fr;gap:30px}
-  .oferta .caxy{display:block;width:100%;max-width:300px;margin-left:auto;filter:drop-shadow(0 30px 50px rgba(0,0,0,.7))}
+  .oferta .caxy{display:block;width:auto;height:min(460px,40vw);max-width:100%;margin:0 auto;filter:drop-shadow(0 30px 50px rgba(0,0,0,.7))}
   .faq-g{grid-template-columns:.9fr 1.1fr;gap:60px;align-items:start}
   .final .compra{max-width:470px}
 }
@@ -262,6 +328,7 @@ footer a{color:var(--t2)}
 <div class="barra">Aproveite a oferta de <b>lançamento</b> · Dia 15/12, às 9h</div>
 
 <header class="capa" id="topo">
+  <div class="capa-fundo" aria-hidden="true"></div>
   <div class="capa-img" role="img" aria-label="Caxy, o mascote do Abacaxy, com os ícones do YouTube, Shopee, TikTok e Instagram"></div>
   <div class="capa-txt">
     <span class="selo">🔥 Lançamento</span>
@@ -361,7 +428,8 @@ footer a{color:var(--t2)}
         <div class="vis v-equipe">
           <img src="/assets/img/caxy/caxy-recorte.webp" alt="Caxy" width="312" height="733" loading="lazy">
           <span class="balao b1"><i></i>Roteiro pronto</span>
-          <span class="balao b2"><i></i>Fazendo o áudio</span>
+          <span class="balao b2"><i></i>Fazendo o áudio<span class="dig" aria-hidden="true"><b></b><b></b><b></b></span></span>
+          <span class="balao b3"><i></i>Thumbnail na fila</span>
         </div>
         <span class="num">MÓDULO 06</span>
         <h3>O escritório <span class="cinza">mostra a equipe trabalhando</span></h3>
@@ -491,7 +559,7 @@ footer a{color:var(--t2)}
         </div>
         <p class="preco" style="margin-top:12px">Pagamento seguro pela Hubla.</p>
       </div>
-      <img class="caxy rv" src="/assets/img/caxy/caxy-conquista-recorte.webp" alt="Caxy comemorando" width="568" height="800" loading="lazy">
+      <img class="caxy rv" src="/assets/img/caxy/caxy-criando-recorte.webp" alt="Caxy segurando a plataforma" width="335" height="742" loading="lazy">
     </div>
   </div>
 </section>
