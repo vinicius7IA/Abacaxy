@@ -43,10 +43,10 @@ h3{font-size:18px;line-height:1.3;letter-spacing:-.02em}
 .barra b{color:var(--verde);font-weight:700}
 
 /* capa */
-.capa{position:relative;max-width:1440px;margin:0 auto;overflow:hidden;background:#000}
-.capa-img{width:100%;aspect-ratio:900/831;background:url(/assets/img/vendas/capa-celular.webp) center/cover no-repeat}
-.capa-img::after{content:"";position:absolute;left:0;right:0;top:0;aspect-ratio:900/831;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(5,6,5,.75) 82%,var(--bg) 100%)}
-.capa-txt{position:relative;margin-top:-18vw;padding:0 20px 34px}
+.capa{position:relative;margin:0 auto;overflow:hidden;background:#000}
+.capa-img{width:100%;aspect-ratio:900/844;background:url(/assets/img/vendas/capa-celular.webp) center/cover no-repeat}
+.capa-img::after{content:"";position:absolute;left:0;right:0;top:0;aspect-ratio:900/844;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(5,6,5,.75) 82%,var(--bg) 100%)}
+.capa-txt{position:relative;margin-top:-4vw;padding:0 20px 34px}
 .selo{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(163,230,53,.12);border:1px solid rgba(163,230,53,.38);color:#e6f8c4;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .capa h1{margin-top:16px}
 .capa .sub{margin-top:14px;max-width:520px;color:#c9cdc5}
@@ -67,7 +67,7 @@ h3{font-size:18px;line-height:1.3;letter-spacing:-.02em}
 /* entalhe com ponto */
 .entalhe{position:relative;height:34px;margin:0 auto;max-width:1440px}
 .entalhe svg{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(760px,100%);height:34px}
-.entalhe i{position:absolute;left:50%;top:9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--verde);box-shadow:0 0 0 4px rgba(163,230,53,.12),0 0 18px 4px rgba(163,230,53,.55)}
+.entalhe i{position:absolute;left:50%;top:1px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--verde);box-shadow:0 0 0 4px rgba(163,230,53,.12),0 0 18px 4px rgba(163,230,53,.55)}
 
 section{padding:56px 0 72px;position:relative}
 .cab{text-align:center;max-width:760px;margin:0 auto}
@@ -222,7 +222,7 @@ footer a{color:var(--t2)}
 .aviso{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;transition:.25s;background:#1a1d18;border:1px solid var(--borda2);color:#fff;padding:14px 18px;border-radius:16px;font-weight:600;font-size:14px;z-index:99;max-width:calc(100vw - 28px);text-align:center;pointer-events:none}
 .aviso.on{opacity:1;transform:translate(-50%,0)}
 
-.js .rv{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity 1.1s cubic-bezier(.2,.8,.2,1),transform 1.1s cubic-bezier(.2,.8,.2,1)}
 .js .rv.in{opacity:1;transform:none}
 
 /* ===== animações ===== */
@@ -240,18 +240,49 @@ footer a{color:var(--t2)}
 @keyframes abx-liga{from{transform:translateX(-74px);filter:grayscale(1) brightness(.6)}to{transform:none;filter:none}}
 @keyframes abx-entra-dir{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
 
-.js .barra{animation:abx-desce .7s cubic-bezier(.2,.8,.2,1) both}
-.js .capa-img,.js .capa-fundo{animation:abx-zoom 1.8s cubic-bezier(.2,.8,.2,1) both}
-.js .capa-txt>*{animation:abx-sobe .9s cubic-bezier(.2,.8,.2,1) both}
-.js .capa-txt>.selo{animation-delay:.25s}
-.js .capa-txt>h1{animation-delay:.4s}
-.js .capa-txt>.sub{animation-delay:.58s}
-.js .capa-txt>.compra{animation-delay:.74s}
-.js .abas{animation:abx-sobe .9s cubic-bezier(.2,.8,.2,1) .95s both}
-.js .capa h1 .grad{background-size:220% 100%;background-image:linear-gradient(90deg,#65a30d 0%,#a3e635 24%,#facc15 50%,#a3e635 75%,#65a30d 100%);animation:abx-grad 2.4s ease-out .6s both}
+.js .barra{animation:abx-desce 1s cubic-bezier(.2,.8,.2,1) both}
+.js .capa{animation:abx-curva 2.2s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 0}
+.js .capa-img,.js .capa-fundo{animation:abx-zoom 3.2s cubic-bezier(.2,.8,.2,1) both}
+.js .capa-txt>*{animation:abx-sobe 1.4s cubic-bezier(.2,.8,.2,1) both}
+.js .capa-txt>.selo{animation-delay:.5s}
+.js .capa-txt>h1{animation-delay:.8s}
+.js .capa-txt>.sub{animation-delay:1.1s}
+.js .capa-txt>.compra{animation-delay:1.4s}
+.js .abas{animation:abx-sobe 1.4s cubic-bezier(.2,.8,.2,1) 1.7s both}
+.js .capa h1 .grad{background-size:220% 100%;background-image:linear-gradient(90deg,#65a30d 0%,#a3e635 24%,#facc15 50%,#a3e635 75%,#65a30d 100%);animation:abx-grad 3.5s ease-out 1s both,abx-luz 6s ease-in-out 4.5s infinite}
 .btn{position:relative;overflow:hidden;isolation:isolate}
-.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%) no-repeat;background-size:60% 100%;animation:abx-brilho 4.5s ease-in-out 2s infinite}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%) no-repeat;background-size:60% 100%;animation:abx-brilho 3.6s ease-in-out 2.6s infinite}
+.btn{animation:abx-glow 3s ease-in-out infinite}
 .entalhe i{animation:abx-pulso 2.6s ease-in-out infinite}
+
+
+@keyframes abx-curva{from{opacity:0;transform:perspective(1400px) rotateX(9deg) scale(.94);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes abx-luz{0%,100%{filter:none}50%{filter:drop-shadow(0 0 18px rgba(163,230,53,.55))}}
+@keyframes abx-glow{0%,100%{box-shadow:0 10px 30px -8px rgba(163,230,53,.55)}50%{box-shadow:0 10px 46px -4px rgba(163,230,53,.85),0 0 0 1px rgba(250,204,21,.25)}}
+@keyframes abx-estrela{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
+@keyframes abx-faixa{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.brilhos{position:absolute;inset:0;z-index:1;pointer-events:none}
+.brilhos i{position:absolute;width:5px;height:5px;border-radius:50%;background:#f7ffd6;box-shadow:0 0 10px 3px rgba(190,242,100,.75),0 0 22px 6px rgba(250,204,21,.35);animation:abx-estrela 3s ease-in-out infinite}
+.brilhos i:nth-child(3n){width:3px;height:3px;animation-duration:2.4s}
+.brilhos i:nth-child(4n){animation-duration:3.8s}
+.capa-txt,.abas{z-index:2}
+.capa .sub b{color:var(--t);font-weight:700}
+.faixa{overflow:hidden;border-block:1px solid rgba(163,230,53,.2);background:linear-gradient(90deg,rgba(101,163,13,.12),rgba(250,204,21,.08));padding:16px 0;margin:10px 0 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.faixa-trilho{display:flex;align-items:center;gap:22px;width:max-content;animation:abx-faixa 38s linear infinite;font-weight:800;font-size:clamp(15px,2vw,20px);letter-spacing:-.01em;text-transform:uppercase;white-space:nowrap}
+.faixa-trilho span:nth-child(4n+1){background:var(--degrade);-webkit-background-clip:text;background-clip:text;color:transparent}
+.faixa-trilho i{font-style:normal;color:var(--verde);text-shadow:0 0 12px rgba(163,230,53,.8)}
+.contagem{display:flex;justify-content:center;gap:10px;margin:22px auto 0}
+.contagem div{min-width:74px;padding:12px 8px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border:1px solid var(--borda2)}
+.contagem b{display:block;font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.contagem small{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em}
+.final .etq{margin-bottom:14px}
+.curva{display:none}
+@media (min-width:900px){
+  .curva{display:block;position:fixed;inset:0;z-index:60;pointer-events:none}
+  .curva::before,.curva::after{content:"";position:absolute;top:0;bottom:0;width:6vw;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .curva::before{left:0;background:linear-gradient(90deg,rgba(0,0,0,.6),transparent);-webkit-mask-image:linear-gradient(90deg,#000 10%,transparent);mask-image:linear-gradient(90deg,#000 10%,transparent)}
+  .curva::after{right:0;background:linear-gradient(270deg,rgba(0,0,0,.6),transparent);-webkit-mask-image:linear-gradient(270deg,#000 10%,transparent);mask-image:linear-gradient(270deg,#000 10%,transparent)}
+}
 
 /* módulos: aparecem em sequência */
 .modulos .mod:nth-child(3n+2){transition-delay:.12s}
@@ -295,7 +326,7 @@ footer a{color:var(--t2)}
   .dia{grid-template-columns:1fr 1fr}
 }
 @media (min-width:900px){
-  .capa{border-radius:0 0 32px 32px;min-height:min(810px,56.25vw);display:flex;flex-direction:column;justify-content:center;background:#000}
+  .capa{border-radius:0;min-height:min(56.25vw,1100px);display:flex;flex-direction:column;justify-content:center;background:#000}
   .capa-fundo{display:block;position:absolute;inset:0;background:url(/assets/img/vendas/capa-1600.webp) right bottom/cover no-repeat;z-index:0}
   .capa::before{z-index:1}
   .capa-txt{z-index:2}
@@ -325,15 +356,17 @@ footer a{color:var(--t2)}
 </head>
 <body>
 
+<div class="curva" aria-hidden="true"></div>
 <div class="barra">Aproveite a oferta de <b>lançamento</b> · Dia 15/12, às 9h</div>
 
 <header class="capa" id="topo">
   <div class="capa-fundo" aria-hidden="true"></div>
+  <div class="brilhos" aria-hidden="true"><i style="left:8%;top:18%;animation-delay:-0.0s"></i><i style="left:14%;top:72%;animation-delay:-0.4s"></i><i style="left:22%;top:40%;animation-delay:-0.7s"></i><i style="left:31%;top:86%;animation-delay:-1.1s"></i><i style="left:38%;top:12%;animation-delay:-1.5s"></i><i style="left:46%;top:58%;animation-delay:-1.9s"></i><i style="left:55%;top:30%;animation-delay:-2.2s"></i><i style="left:61%;top:80%;animation-delay:-2.6s"></i><i style="left:69%;top:48%;animation-delay:-3.0s"></i><i style="left:76%;top:20%;animation-delay:-0.3s"></i><i style="left:84%;top:66%;animation-delay:-0.7s"></i><i style="left:91%;top:36%;animation-delay:-1.1s"></i><i style="left:52%;top:92%;animation-delay:-1.4s"></i><i style="left:27%;top:62%;animation-delay:-1.8s"></i></div>
   <div class="capa-img" role="img" aria-label="Caxy, o mascote do Abacaxy, com os ícones do YouTube, Shopee, TikTok e Instagram"></div>
   <div class="capa-txt">
-    <span class="selo">🔥 Lançamento</span>
-    <h1>Vou te ensinar a ter <span class="grad">vários canais</span> no YouTube com o Muse.</h1>
-    <p class="sub">Entre no grupo e participe do lançamento da plataforma Abacaxy, dia 15/12 às 9h. Eu te ensino a usar e conecto tudo junto com você.</p>
+    <span class="selo">🔥 Lançamento · 15/12 às 9h</span>
+    <h1>Seus canais no YouTube rodando <span class="grad">100% no automático.</span></h1>
+    <p class="sub">Pesquisa, roteiro, narração, edição e agendamento feitos pelo seu Muse. <b>Você só aprova.</b> Entre no grupo do lançamento da plataforma Abacaxy, dia 15/12 às 9h, e eu ligo o automático junto com você.</p>
     <div class="compra">
       <!-- TODO: link Hubla R$ 47 -->
       <a class="btn" href="#LINK-HUBLA-47" data-checkout>Clique aqui para se inscrever</a>
@@ -361,8 +394,9 @@ footer a{color:var(--t2)}
   <div class="brilho"></div>
   <div class="w">
     <div class="cab rv">
-      <h2>Veja abaixo o que <span class="cinza">a plataforma faz</span> <span class="cinza">por</span> você</h2>
-      <p class="sub">Cada parte da produção de um vídeo, organizada em módulos. Você conecta as suas contas e acompanha tudo numa tela só.</p>
+      <span class="etq">100% automático</span>
+      <h2>Do tema ao vídeo agendado, <span class="cinza">sem você mexer em nada</span></h2>
+      <p class="sub">Cada etapa da produção roda sozinha, em módulos. Você conecta as suas contas, acompanha tudo numa tela só e só aprova antes de ir ao ar.</p>
     </div>
 
     <div class="modulos">
@@ -446,8 +480,8 @@ footer a{color:var(--t2)}
   <div class="brilho dir"></div>
   <div class="w">
     <div class="cab rv">
-      <span class="etq">Você não escreve prompt</span>
-      <h2>O Abacaxy manda <span class="cinza">o pedido pronto</span> para o seu Muse</h2>
+      <span class="etq">Zero prompt</span>
+      <h2>Você não escreve <span class="cinza">nenhum prompt.</span> Nunca.</h2>
       <p class="sub">O tom do nicho, o tamanho do vídeo e os cuidados de cada assunto já estão dentro da plataforma. Você só escolhe as opções.</p>
     </div>
 
@@ -494,12 +528,14 @@ footer a{color:var(--t2)}
 
 <div class="entalhe" aria-hidden="true"><svg viewBox="0 0 760 34" preserveAspectRatio="none"><path d="M0 .5H320c14 0 18 4 26 12s12 12 24 12h20c12 0 16-4 24-12s12-12 26-12H760" fill="none" stroke="rgba(255,255,255,.14)"/></svg><i></i></div>
 
+<div class="faixa" aria-hidden="true"><div class="faixa-trilho"><span>100% no automático</span><i>✦</i><span>Pesquisa</span><i>✦</i><span>Roteiro</span><i>✦</i><span>Narração</span><i>✦</i><span>Edição</span><i>✦</i><span>Thumbnail</span><i>✦</i><span>Agendamento</span><i>✦</i><span>Você só aprova</span><i>✦</i><span>100% no automático</span><i>✦</i><span>Pesquisa</span><i>✦</i><span>Roteiro</span><i>✦</i><span>Narração</span><i>✦</i><span>Edição</span><i>✦</i><span>Thumbnail</span><i>✦</i><span>Agendamento</span><i>✦</i><span>Você só aprova</span><i>✦</i></div></div>
+
 <section id="lancamento">
   <div class="brilho"></div>
   <div class="w">
     <div class="cab rv">
       <span class="etq">Como funciona</span>
-      <h2>Você entra no grupo. <span class="cinza">No dia 15, a gente</span> lança junto.</h2>
+      <h2>Você entra no grupo. <span class="cinza">No dia 15, eu ligo o</span> automático com você.</h2>
     </div>
     <div class="dia">
       <div class="vidro passo rv">
@@ -534,7 +570,7 @@ footer a{color:var(--t2)}
     <div class="oferta">
       <div class="lado rv">
         <span class="etq">Inscrição</span>
-        <h2>Entre no grupo <span class="cinza">e participe do</span> lançamento</h2>
+        <h2>Garanta sua vaga <span class="cinza">no</span> lançamento</h2>
         <p class="sub">Uma inscrição, um valor. O resto acontece dentro do grupo, no dia 15/12 às 9h.</p>
       </div>
       <div class="vidro forte plano rv">
@@ -557,8 +593,7 @@ footer a{color:var(--t2)}
           <span class="mc"><img src="/assets/img/marcas/mastercard.png" alt="Mastercard" width="155" height="96" loading="lazy"></span>
           <span><img src="/assets/img/marcas/hipercard.png" alt="Hipercard" width="220" height="96" loading="lazy"></span>
         </div>
-        <p class="preco" style="margin-top:12px">Pagamento seguro pela Hubla.</p>
-      </div>
+              </div>
       <img class="caxy rv" src="/assets/img/caxy/caxy-criando-recorte.webp" alt="Caxy segurando a plataforma" width="335" height="742" loading="lazy">
     </div>
   </div>
@@ -566,15 +601,18 @@ footer a{color:var(--t2)}
 
 <section id="duvidas">
   <div class="w faq-g">
-    <div class="rv"><div class="titulo">FAQ</div><p>As dúvidas mais comuns sobre a inscrição e o lançamento.</p></div>
+    <div class="rv"><div class="titulo">FAQ</div><p>Tudo o que você precisa saber antes de entrar no grupo.</p></div>
     <div class="faq rv">
-      <details><summary>O que eu compro por R$ 47?</summary><p>A entrada no grupo privado do lançamento, no WhatsApp. É lá que a plataforma Abacaxy é lançada, dia 15/12 às 9h.</p></details>
+      <details open><summary>O que eu compro por R$ 47?</summary><p>A entrada no grupo privado do lançamento, no WhatsApp. É lá que a plataforma Abacaxy é lançada, dia 15/12 às 9h, e onde eu ligo o automático junto com você.</p></details>
       <details><summary>A plataforma está inclusa nos R$ 47?</summary><p>Não. Os R$ 47 são a entrada no grupo. O carrinho da plataforma abre dentro do grupo, no dia do lançamento.</p></details>
+      <details><summary>O que quer dizer "100% no automático"?</summary><p>Os agentes do seu Muse pesquisam o tema, escrevem o roteiro, narram, editam, fazem a thumbnail e agendam a postagem. A única coisa que fica com você é aprovar cada vídeo antes de ir ao ar.</p></details>
+      <details><summary>Preciso aparecer ou gravar a minha voz?</summary><p>Não. São canais sem rosto: a narração e a edição são feitas pelos agentes do seu Muse.</p></details>
+      <details><summary>Posso ter mais de um canal?</summary><p>Sim. A plataforma organiza vários canais ao mesmo tempo, cada um com o seu nicho, voz e formato.</p></details>
       <details><summary>Preciso ter o Muse?</summary><p>Sim. A plataforma trabalha com a sua própria conta do Muse. No dia do lançamento a gente conecta junto.</p></details>
-      <details><summary>Preciso saber escrever prompt?</summary><p>Não. Os prompts já vêm dentro da plataforma. Você escolhe nicho, público, voz e formato.</p></details>
+      <details><summary>Preciso saber escrever prompt?</summary><p>Não. Os prompts já vêm prontos dentro da plataforma. Você só escolhe nicho, público, voz e formato.</p></details>
       <details><summary>A plataforma posta sem eu ver?</summary><p>Não. Todo vídeo sobe primeiro como não listado e só é publicado depois que você aprova.</p></details>
       <details><summary>Vocês garantem inscritos, views ou monetização?</summary><p>Não. Ninguém pode garantir isso. Eu mostro como a minha operação funciona e te ensino a usar a plataforma.</p></details>
-      <details><summary>Como eu pago?</summary><p>Pix ou cartão (Visa, Mastercard e Hipercard), em até 12x, pela Hubla.</p></details>
+      <details><summary>Como eu pago?</summary><p>Pix ou cartão (Visa, Mastercard e Hipercard), à vista ou em até 12x.</p></details>
     </div>
   </div>
 </section>
@@ -582,7 +620,9 @@ footer a{color:var(--t2)}
 <section class="final">
   <div class="w">
     <img class="rv" src="/assets/img/caxy/caxy-recorte.webp" alt="Caxy" width="312" height="733" loading="lazy" style="width:min(150px,38vw)">
-    <h2 class="rv">Te vejo no dia 15, <span class="grad">às 9h.</span></h2>
+    <span class="etq rv">Últimos dias</span>
+    <h2 class="rv">O automático liga dia 15, <span class="grad">às 9h.</span></h2>
+    <div class="contagem rv" id="contagem" aria-label="Tempo até o lançamento"><div><b data-c="d">–</b><small>dias</small></div><div><b data-c="h">–</b><small>horas</small></div><div><b data-c="m">–</b><small>min</small></div><div><b data-c="s">–</b><small>seg</small></div></div>
     <div class="compra rv">
       <a class="btn" href="#LINK-HUBLA-47" data-checkout>Clique aqui para se inscrever</a>
       <p class="preco"><b>R$ 47</b> à vista ou em até 12x no cartão</p>
@@ -594,7 +634,6 @@ footer a{color:var(--t2)}
 <footer><div class="w">
   <span class="marca"><img src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy" width="1334" height="363"></span>
   <span>Muse, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. Shopee é uma marca da Sea Limited. TikTok é uma marca da ByteDance. Pix é uma marca do Banco Central do Brasil. Visa, Mastercard e Hipercard são marcas dos seus donos. O Abacaxy é uma ferramenta independente, que se conecta às suas contas com a sua autorização.</span>
-  <span><a href="/comecar.html">Área do cliente</a> · <a href="/">Entrar</a></span>
 </div></footer>
 
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
@@ -610,6 +649,18 @@ footer a{color:var(--t2)}
       aviso.classList.add('on'); clearTimeout(t); t = setTimeout(function () { aviso.classList.remove('on'); }, 3200);
     });
   });
+  var cont = document.getElementById('contagem');
+  if (cont) {
+    var alvo = Date.parse('2026-12-15T09:00:00-03:00');
+    var tick = function () {
+      var d = Math.max(0, alvo - Date.now()), z = function (n) { return n < 10 ? '0' + n : '' + n; };
+      var v = { d: Math.floor(d / 864e5), h: Math.floor(d / 36e5) % 24, m: Math.floor(d / 6e4) % 60, s: Math.floor(d / 1e3) % 60 };
+      Object.keys(v).forEach(function (k) { cont.querySelector('[data-c="' + k + '"]').textContent = k === 'd' ? v[k] : z(v[k]); });
+      if (d <= 0) { cont.setAttribute('aria-label', 'O lançamento começou'); return; }
+      setTimeout(tick, 1000);
+    };
+    tick();
+  }
   var els = document.querySelectorAll('.rv');
   if (!('IntersectionObserver' in window)) { els.forEach(function (el) { el.classList.add('in'); }); return; }
   var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }); }, { rootMargin: '0px 0px -6% 0px' });
