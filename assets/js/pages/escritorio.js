@@ -405,7 +405,6 @@
     MUNDO.params = params; MUNDO.mount = mount; MUNDO.ctx = ctx; MUNDO.pronto = false;
     mount.innerHTML =
       '<div class="page-bar"><div><h1 class="page-title">Escritório</h1></div></div>' + abas() +
-      '<div class="esc-agora">' + (A.linha ? A.linha.html() : '') + '</div>' +
       '<div class="esc-aovivo" aria-live="polite">' + htmlAoVivo() + '</div>' +
       '<div class="esc-hb"><iframe src="/habblaud/index.html?v=' + HB_VERSAO + '" title="Escritório da Abacaxy visto de cima: salas, pessoas e o que cada uma está fazendo" allow="vibrate"></iframe>' +
       '<div class="esc-hb-load">Abrindo o escritório…</div>' +

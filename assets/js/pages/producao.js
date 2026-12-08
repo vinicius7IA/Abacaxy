@@ -37,6 +37,28 @@
   var recolhidas = {};
   var QUADRO = null; /* quadro aberto: { mount, recarregar } · o tempo real só troca os cartões, sem perder a rolagem */
   var compacto = localStorage.getItem('abacaxy_quadro_compacto') === '1';
+  /* modo de visualização: quadro (cartões por etapa) ou linha de produção (o que está saindo agora) */
+  var MODO = localStorage.getItem('abacaxy_prod_modo') === 'linha' ? 'linha' : 'quadro';
+  function modoHTML() {
+    return '<div class="tb-modo" role="tablist" aria-label="Modo de visualização">' +
+      '<button type="button" role="tab" data-modo="quadro" aria-selected="' + (MODO === 'quadro') + '">Quadro</button>' +
+      '<button type="button" role="tab" data-modo="linha" aria-selected="' + (MODO === 'linha') + '">Linha de produção</button></div>';
+  }
+  function ligarModo(params, mount) {
+    mount.querySelectorAll('[data-modo]').forEach(function (b) {
+      b.onclick = function () { var m = b.getAttribute('data-modo'); if (m === MODO) return; MODO = m; localStorage.setItem('abacaxy_prod_modo', m); QUADRO = null; render(params, mount); };
+    });
+  }
+  function renderLinha(params, mount) {
+    mount.innerHTML =
+      '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() + '</div></div>' +
+      '<div class="tb-linha" id="tb-linha"></div><dialog id="ag-dlg" class="dlg ag-dlg"></dialog>';
+    ligarModo(params, mount);
+    var box = mount.querySelector('#tb-linha'), d = mount.querySelector('#ag-dlg');
+    function redesenhar() { if (!A.linha) { box.innerHTML = '<p class="tb-dim">Linha de produção não disponível.</p>'; return; } box.innerHTML = A.linha.html(); A.linha.ligar(box, d, redesenhar); }
+    redesenhar();
+    QUADRO = { mount: mount, recarregar: function () { if (d.open) return; redesenhar(); } };
+  }
   try { recolhidas = JSON.parse(localStorage.getItem('abacaxy_listas_recolhidas') || '{}'); } catch (e) { recolhidas = {}; }
 
   function esc(v) { return A.utils.escapeHtml(v); }
@@ -215,6 +237,7 @@
 
   /* ---------------------------------------------------------------- render */
   function render(params, mount) {
+    if (MODO === 'linha') return renderLinha(params, mount);
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var online = A.temBackend && A.temBackend();
     var local = online ? {} : lerLocal();
@@ -228,7 +251,7 @@
     var nRev = eps.filter(function (e) { return e.etapa === 8; }).length;
 
     mount.innerHTML =
-      '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' +
+      '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() +
       '<div class="tb-flow"><span style="--c:#8b5cf6">' + IC.robo + 'Agentes produzem</span>' + IC.seta + '<span style="--c:#f5b83d">Você revisa</span>' + IC.seta + '<span style="--c:#a3e635">Publicação automática</span></div></div>' +
       '<div class="tb-tools"><button type="button" class="tb-revbtn" data-irrev' + (nRev ? '' : ' hidden') + '>' + nRev + ' para revisar</button>' +
       '<input class="input" id="tb-busca" type="search" placeholder="Buscar cartões  ( / )" value="' + esc(filtros.busca) + '" aria-label="Buscar">' +
@@ -245,6 +268,7 @@
       '<div class="tb-board" id="tb-board"></div>' +
       '<dialog id="tb-dlg" class="dlg tb-dlg"></dialog><dialog id="tb-dlg2" class="dlg"></dialog><div class="toast" id="tb-toast" hidden></div>';
 
+    ligarModo(params, mount);
     var board = mount.querySelector('#tb-board'), dlg = mount.querySelector('#tb-dlg'), dlg2 = mount.querySelector('#tb-dlg2');
     function posLista(l) { return l.getBoundingClientRect().left - board.getBoundingClientRect().left + board.scrollLeft; }
     function achar(id) { for (var i = 0; i < eps.length; i++) if (eps[i].id === id) return eps[i]; return null; }
@@ -490,7 +514,7 @@
   }
   /* tempo real: quando um agente move um cartão, só os cartões mudam · a tela não volta para o começo */
   function atualizar(params, mount) {
-    if (QUADRO && QUADRO.mount === mount && mount.querySelector('#tb-board')) return QUADRO.recarregar();
+    if (QUADRO && QUADRO.mount === mount && mount.querySelector(MODO === 'linha' ? '#tb-linha' : '#tb-board')) return QUADRO.recarregar();
     render(params, mount);
   }
 

@@ -333,3 +333,10 @@ body.modo-admin-on .sidebar { box-shadow: inset -1px 0 0 rgba(163,230,53,.25); }
   .meet:not(.cheia) .meet-lobby{overflow:visible;padding:14px 12px}
   .meet:not(.cheia) .mt.lobby{aspect-ratio:16/11}
 }
+
+/* Produção · modo de visualização (Quadro / Linha de produção) */
+.tb-modo{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);width:max-content;max-width:100%}
+.tb-modo button{appearance:none;border:0;background:transparent;color:var(--text-2,#aab3c0);font:600 13px/1 inherit;font-family:inherit;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tb-modo button[aria-selected="true"]{background:#d4f53c;color:#111}
+.tb-modo button:not([aria-selected="true"]):hover{color:#fff;background:rgba(255,255,255,.06)}
+.tb-linha{margin-top:14px}
