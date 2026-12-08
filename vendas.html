@@ -3,414 +3,526 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Abacaxy — vários canais no YouTube com o Muse</title>
-<meta name="description" content="Conecte o seu Muse e o seu canal do YouTube. O Abacaxy já traz os prompts e os parâmetros de cada etapa, produz da pesquisa à postagem e só publica o que você aprovar.">
-<meta property="og:title" content="Abacaxy — vários canais no YouTube com o Muse">
-<meta property="og:description" content="Conecte o seu Muse e o seu canal. Os prompts já vêm embutidos. Você só aprova.">
-<meta property="og:image" content="/assets/og-image.png">
+<title>Abacaxy — Lançamento dia 15/12 às 9h</title>
+<meta name="description" content="Entre no grupo de lançamento do Abacaxy por R$ 47. Dia 15/12, às 9h, a plataforma é lançada dentro do grupo e eu te ensino a usar, junto com você.">
+<meta property="og:title" content="Abacaxy — Lançamento dia 15/12 às 9h">
+<meta property="og:description" content="Grupo de lançamento por R$ 47. A plataforma que trabalha com o seu Muse para os seus canais do YouTube.">
+<meta property="og:image" content="/assets/img/vendas/capa-1600.webp">
 <meta name="theme-color" content="#000000">
-<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="icon" type="image/png" href="/assets/img/favicon.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="/assets/img/vendas/capa-celular.webp" media="(max-width:899px)">
+<link rel="preload" as="image" href="/assets/img/vendas/capa-1600.webp" media="(min-width:900px)">
 <style>
 @font-face{font-family:Montserrat;font-style:normal;font-weight:400 900;font-display:swap;src:url(/assets/fonts/montserrat-latin.woff2) format('woff2')}
-:root{--bg:#000;--s1:#0c0d0f;--s2:#141518;--s3:#1c1e22;--l:rgba(255,255,255,.08);--l2:rgba(255,255,255,.14);--t:#f5f5f7;--t2:#a1a1a6;--t3:#6e6e73;--g:#a3e635;--r:22px}
+:root{
+  --bg:#050605;--vidro:rgba(255,255,255,.045);--vidro2:rgba(255,255,255,.07);--borda:rgba(255,255,255,.09);--borda2:rgba(255,255,255,.16);
+  --t:#f4f6f1;--t2:#a3a7a0;--t3:#6d716a;
+  --verde:#a3e635;--verde-esc:#4d7c0f;--amarelo:#facc15;
+  --degrade:linear-gradient(90deg,#65a30d 0%,#a3e635 48%,#facc15 100%);
+  --r:28px;
+}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--t);font-family:Montserrat,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
-img,svg{display:block;max-width:100%}
-img{height:auto}
-.w{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
-section{padding:88px 0}
-h1{font-size:clamp(38px,8.6vw,76px);line-height:1;font-weight:800;letter-spacing:-.045em}
-h2{font-size:clamp(30px,6.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.04em}
-h3{font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.02em}
-.sub{font-size:clamp(17px,2.2vw,20px);color:var(--t2);line-height:1.5;font-weight:500;max-width:620px}
-.kicker{display:block;font-size:14px;font-weight:700;color:var(--g);margin-bottom:16px;letter-spacing:-.01em}
-.mt{margin-top:18px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:999px;font:700 16px/1 Montserrat,sans-serif;letter-spacing:-.01em;border:0;cursor:pointer;transition:transform .15s,background .15s}
-.btn:active{transform:scale(.98)}
-.btn-p{background:var(--g);color:#000}.btn-p:hover{background:#b5f04d}
-.btn-s{background:var(--s3);color:var(--t)}.btn-s:hover{background:#26282d}
-.btn-sm{min-height:40px;padding:0 18px;font-size:14px}
-.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+img{display:block;max-width:100%;height:auto}
+.w{width:100%;max-width:1160px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-weight:700;letter-spacing:-.035em}
+h1{font-size:clamp(32px,7.4vw,56px);line-height:1.06}
+h2{font-size:clamp(28px,5.6vw,46px);line-height:1.1}
+h3{font-size:18px;line-height:1.3;letter-spacing:-.02em}
+.cinza{color:var(--t2)}
+.grad{background:var(--degrade);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--t2);font-size:clamp(15.5px,2vw,18px);font-weight:500;line-height:1.55}
 
-.nav{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.72);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--l)}
-.nav .w{display:flex;align-items:center;justify-content:space-between;height:60px}
-.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;letter-spacing:-.035em}
-.logo svg{width:20px;height:27px}
-.nav nav{display:flex;align-items:center;gap:22px;font-size:14px;font-weight:600;color:var(--t2)}
-.nav nav a:hover{color:var(--t)}
-.nav .so-pc{display:none}
+/* barra do topo */
+.barra{background:linear-gradient(90deg,#0a0f05,#1a2e05 50%,#0a0f05);border-bottom:1px solid rgba(163,230,53,.18);text-align:center;font-size:13px;font-weight:600;padding:10px 16px;color:#e9f5d3;letter-spacing:-.005em}
+.barra b{color:var(--verde);font-weight:700}
 
-.hero{padding:34px 0 0;text-align:center}
-.hero+section{padding-top:48px}
-.hero h1 em{font-style:normal;color:var(--g)}
-.hero .sub{margin:20px auto 0}
-.hero .ctas{justify-content:center}
-.hero .nota{margin-top:14px;font-size:13px;color:var(--t3);font-weight:500}
-.caxy-hero{width:min(380px,92vw);margin:6px auto 0;mix-blend-mode:lighten}
-.marcas{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:34px}
-.marca{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 7px;border-radius:999px;background:var(--s2);font-size:13px;font-weight:600;color:var(--t2)}
-.marca svg{width:26px;height:26px;flex:none}
-.marca em{font-style:normal;font-size:10.5px;font-weight:700;color:#facc15;background:rgba(250,204,21,.09);padding:3px 7px;border-radius:999px;margin-left:-2px}
-.item h3 em{font-style:normal;font-size:11px;font-weight:700;color:#facc15;background:rgba(250,204,21,.09);padding:3px 8px;border-radius:999px;margin-left:8px;vertical-align:3px;letter-spacing:0}
-.marcas small{width:100%;font-size:12px;color:var(--t3);font-weight:600;margin-bottom:2px}
+/* capa */
+.capa{position:relative;max-width:1440px;margin:0 auto;overflow:hidden;background:#000}
+.capa-img{width:100%;aspect-ratio:900/831;background:url(/assets/img/vendas/capa-celular.webp) center/cover no-repeat}
+.capa-img::after{content:"";position:absolute;left:0;right:0;top:0;aspect-ratio:900/831;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(5,6,5,.75) 82%,var(--bg) 100%)}
+.capa-txt{position:relative;margin-top:-18vw;padding:0 20px 34px}
+.selo{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(163,230,53,.12);border:1px solid rgba(163,230,53,.38);color:#e6f8c4;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.capa h1{margin-top:16px}
+.capa .sub{margin-top:14px;max-width:520px;color:#c9cdc5}
+.compra{margin-top:24px;padding:12px;border-radius:26px;background:rgba(12,14,11,.72);border:1px solid var(--borda2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);max-width:480px;box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:0 22px;border-radius:18px;font:700 16.5px/1.2 Montserrat,sans-serif;color:#0b1204;background:var(--degrade);letter-spacing:-.01em;box-shadow:0 10px 30px -8px rgba(163,230,53,.55),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s,filter .15s;text-align:center}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:scale(.985)}
+.preco{margin-top:11px;text-align:center;font-size:13px;color:var(--t2);font-weight:500}
+.preco b{color:var(--t);font-weight:800;font-size:15px}
+.bandeiras{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:11px;flex-wrap:wrap}
+.bandeiras span{display:grid;place-items:center;height:30px;padding:0 9px;border-radius:7px;background:#fff}
+.bandeiras img{height:17px;width:auto}
+.bandeiras .pix img{height:19px}
+.bandeiras .mc img{height:20px}
 
-.bloco{display:grid;gap:44px;align-items:center}
-.cartao{background:var(--s2);border:1px solid var(--l);border-radius:var(--r)}
+.abas{display:none}
 
-.fone{width:min(340px,100%);margin:0 auto;border-radius:46px;padding:10px;background:#1a1b1e;box-shadow:0 0 0 1px #2c2d31,0 40px 80px -30px rgba(163,230,53,.16)}
-.tela{border-radius:37px;background:#0b0f14;overflow:hidden;padding:14px 14px 20px}
-.tela .ilha{width:96px;height:28px;border-radius:20px;background:#000;margin:0 auto 16px}
-.tela .apptopo{display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;margin-bottom:16px;letter-spacing:-.03em}
-.tela .apptopo svg{width:14px;height:19px}
-.tela h4{font-size:18px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
-.tela .p{font-size:12px;color:#9aa6b5;margin-bottom:14px;line-height:1.45}
-.lin{display:flex;align-items:center;gap:11px;background:#161c26;border-radius:14px;padding:11px 12px;margin-bottom:8px}
-.lin svg{width:34px;height:34px;flex:none}
-.lin b{display:block;font-size:13px;font-weight:700}
-.lin span{display:block;font-size:11px;color:#9aa6b5}
-.st{margin-left:auto;font-style:normal;font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap}
-.ok{color:var(--g);background:rgba(163,230,53,.1)}
-.faz{color:#60a5fa;background:rgba(96,165,250,.1)}
-.esp{color:#facc15;background:rgba(250,204,21,.09)}
-.fila{color:#9aa6b5;background:rgba(255,255,255,.06)}
-.texto h2{margin-bottom:18px}
-.itens{display:grid;gap:20px;margin-top:30px}
-.item{display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:start}
-.item svg{width:40px;height:40px}
-.item p{color:var(--t2);font-size:15px;margin-top:3px}
+/* entalhe com ponto */
+.entalhe{position:relative;height:34px;margin:0 auto;max-width:1440px}
+.entalhe svg{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(760px,100%);height:34px}
+.entalhe i{position:absolute;left:50%;top:9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--verde);box-shadow:0 0 0 4px rgba(163,230,53,.12),0 0 18px 4px rgba(163,230,53,.55)}
 
-.etapas{display:grid;gap:8px;margin-top:36px}
-.etp{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--l);border-radius:16px;padding:14px 16px}
-.etp i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;border:1.5px solid var(--l2);color:var(--t2)}
-.etp.pr i{background:var(--g);border-color:var(--g);color:#000}
-.etp b{font-size:15px;font-weight:700}
-.etp small{display:block;font-size:12.5px;color:var(--t3);font-weight:500;margin-top:1px}
-.etp .st{font-size:11.5px;padding:5px 10px}
-.etp.voce{border-color:rgba(250,204,21,.35)}
-.legenda{margin-top:16px;font-size:14px;color:var(--t2);font-weight:500;max-width:720px}
+section{padding:56px 0 72px;position:relative}
+.cab{text-align:center;max-width:760px;margin:0 auto}
+.cab .sub{margin-top:14px}
+.etq{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:7px 14px;border-radius:999px;border:1px solid rgba(163,230,53,.45);color:#dff5b5;background:rgba(163,230,53,.07);margin-bottom:18px}
 
-.prompt{background:var(--s1);border:1px solid var(--l);border-radius:var(--r);overflow:hidden}
-.prompt .cab{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--l);font-size:13px;font-weight:700;color:var(--t2)}
-.prompt .cab svg{width:24px;height:24px}
-.prompt .cab .tag{margin-left:auto;font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(163,230,53,.1);color:var(--g)}
-.prompt pre{padding:18px;font:500 12.5px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#c9d1d9;white-space:pre-wrap;word-break:break-word}
-.prompt pre .c{color:var(--t3)}
-.prompt pre .v{color:var(--g)}
-.params{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 18px}
-.params span{font-size:12px;font-weight:700;padding:7px 11px;border-radius:999px;background:var(--s3);color:var(--t2)}
+/* fundo com brilho */
+.brilho{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.brilho::before{content:"";position:absolute;width:720px;height:520px;left:50%;top:22%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(163,230,53,.13),transparent);filter:blur(10px)}
+.brilho.dir::before{left:auto;right:-220px;transform:none;background:radial-gradient(closest-side,rgba(250,204,21,.11),transparent)}
 
-.player{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1f2937,#0b0f14);display:grid;place-items:center;margin-bottom:10px}
-.player svg{width:58px;height:40px}
-.player .nl{position:absolute;left:8px;top:8px;font-size:10px;font-weight:700;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:6px;color:#fff}
-.bt2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.bt2 span{display:grid;place-items:center;height:42px;border-radius:12px;font-size:13px;font-weight:800}
-.bt2 .a{background:var(--g);color:#000}.bt2 .b{background:#161c26;color:#e8edf3}
+/* cartões de vidro */
+.vidro{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border:1px solid var(--borda);border-radius:var(--r);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 30px 60px -40px rgba(0,0,0,.9);overflow:hidden}
+.vidro::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.09),rgba(255,255,255,0) 32%)}
+.vidro.forte{border-color:rgba(163,230,53,.55);box-shadow:0 0 0 1px rgba(163,230,53,.18),0 0 60px -10px rgba(163,230,53,.35),inset 0 1px 0 rgba(255,255,255,.1)}
 
-.dupla{display:grid;gap:14px;margin-top:36px}
-.dupla .cartao{padding:26px}
-.dupla .cartao svg{width:44px;height:44px;margin-bottom:18px}
-.dupla p{color:var(--t2);font-size:15px;margin-top:8px}
+.modulos{display:grid;gap:14px;margin-top:40px}
+.mod{padding:0 0 26px;text-align:center}
+.mod .vis{min-height:176px;padding:24px 0;position:relative;display:grid;place-items:center;margin-bottom:4px}
+.mod h3{padding:0 24px}
+.mod h3 .cinza{font-weight:600}
+.mod p{color:var(--t2);font-size:14.5px;font-weight:500;padding:8px 24px 0;line-height:1.55}
+.mod .num{display:inline-block;margin-bottom:8px;font-size:12px;font-weight:800;color:var(--verde);letter-spacing:.04em}
 
-.planos{display:grid;gap:16px;margin-top:40px}
-.plano{background:var(--bg);border:1px solid var(--l);border-radius:26px;padding:30px 24px;display:flex;flex-direction:column}
-.plano.top{border-color:rgba(163,230,53,.45);background:linear-gradient(180deg,rgba(163,230,53,.07),var(--bg) 45%)}
-.plano .tag{font-size:13px;font-weight:700;color:var(--t2)}
-.plano.top .tag{color:var(--g)}
-.plano h3{font-size:22px;margin-top:6px}
-.valor{display:flex;align-items:baseline;gap:6px;margin:18px 0 6px;font-weight:800;letter-spacing:-.05em}
-.valor small{font-size:20px;color:var(--t2);letter-spacing:-.02em}
-.valor strong{font-size:64px;line-height:1}
-.quando{font-size:14px;font-weight:700;color:#facc15}
-.plano ul{list-style:none;display:grid;gap:12px;margin:22px 0 28px;flex:1}
-.plano li{display:grid;grid-template-columns:18px 1fr;gap:10px;font-size:15px;color:var(--t2);font-weight:500}
-.plano li svg{width:18px;height:18px;margin-top:3px}
-.plano .btn{width:100%}
-.plano .rod{margin-top:12px;font-size:12.5px;color:var(--t3);text-align:center;font-weight:500}
+.app{border-radius:22%;box-shadow:0 12px 26px -10px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06)}
+.v-conexoes .app{position:absolute;width:52px;height:52px}
+.v-conexoes .muse{width:76px;height:76px;position:relative;box-shadow:0 0 0 6px rgba(255,255,255,.04),0 18px 40px -10px rgba(0,98,224,.55)}
+.v-conexoes .a1{left:calc(50% - 128px);top:30px;transform:rotate(-8deg)}
+.v-conexoes .a2{right:calc(50% - 128px);top:26px;transform:rotate(7deg)}
+.v-conexoes .a3{left:calc(50% - 112px);bottom:20px;transform:rotate(6deg)}
+.v-conexoes .a4{right:calc(50% - 110px);bottom:22px;transform:rotate(-6deg)}
 
-.faq{margin-top:30px;border-top:1px solid var(--l)}
-.faq details{border-bottom:1px solid var(--l)}
-.faq summary{list-style:none;cursor:pointer;padding:22px 0;font-weight:700;font-size:17px;display:flex;justify-content:space-between;gap:16px;letter-spacing:-.015em}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:0 22px}
+.chip{font-size:12px;font-weight:700;padding:8px 12px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid var(--borda);color:#c5c9c1}
+.chip.on{background:rgba(163,230,53,.16);border-color:rgba(163,230,53,.6);color:#eaffc4}
+
+.v-linha{width:100%;padding:0 22px;display:grid;gap:7px}
+.lin{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;background:rgba(0,0,0,.35);border:1px solid var(--borda);font-size:13px;font-weight:700;text-align:left}
+.lin small{display:block;font-size:11px;color:var(--t3);font-weight:600}
+.st{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.ok{color:var(--verde);background:rgba(163,230,53,.12)}
+.faz{color:#7dd3fc;background:rgba(125,211,252,.1)}
+.fila{color:#a3a7a0;background:rgba(255,255,255,.06)}
+.esp{color:var(--amarelo);background:rgba(250,204,21,.1)}
+
+.chave{width:150px;height:76px;border-radius:999px;background:linear-gradient(180deg,#141613,#22251f);box-shadow:inset 0 2px 8px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);position:relative}
+.chave::before{content:"";position:absolute;right:8px;top:8px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7ffe4,#c6f36b 45%,#84cc16);box-shadow:0 6px 20px rgba(163,230,53,.6)}
+.chave::after{content:"Aprovar";position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:800;color:#e6f8c4}
+
+.v-post{display:flex;gap:12px;align-items:center}
+.cartinha{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(0,0,0,.4);border:1px solid var(--borda);text-align:left}
+.cartinha img{width:38px;height:38px}
+.cartinha b{display:block;font-size:13px}
+.cartinha small{display:block;font-size:11px;color:var(--t2);font-weight:600}
+.v-post .col{display:grid;gap:9px}
+
+.v-equipe img{height:168px;width:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.6))}
+.balao{position:absolute;font-size:11.5px;font-weight:700;padding:7px 11px;border-radius:12px;background:rgba(0,0,0,.55);border:1px solid var(--borda2);white-space:nowrap}
+.balao.b1{left:calc(50% - 150px);top:34px}
+.balao.b2{right:calc(50% - 150px);top:78px}
+.balao i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--verde);margin-right:6px;vertical-align:1px}
+
+.v-prompt{width:100%;padding:0 22px}
+.mini{font:600 11.5px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#c9d1c3;text-align:left;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.45);border:1px solid var(--borda)}
+.mini em{font-style:normal;color:var(--verde)}
+
+.rodape-mod{text-align:center;margin-top:30px;font-size:15px;color:var(--t2);font-weight:500}
+.rodape-mod b{color:var(--t)}
+
+/* demonstração de prompt */
+.caixa{max-width:640px;margin:34px auto 0;padding:16px 16px 14px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid var(--borda2);box-shadow:0 30px 70px -30px rgba(0,0,0,.9)}
+.caixa .linha1{display:flex;gap:12px;align-items:flex-start}
+.caixa p{flex:1;font-size:15px;color:var(--t2);font-weight:500}
+.caixa p b{color:var(--t);font-weight:700}
+.caixa .gerar{flex:none;display:flex;align-items:center;gap:8px;padding:11px 15px;border-radius:13px;background:#f4f6f1;color:#0b1204;font-size:13.5px;font-weight:800}
+.caixa .gerar img{width:20px;height:20px;border-radius:6px}
+.caixa .ferr{display:flex;gap:8px;margin-top:14px;align-items:center;font-size:12px;color:var(--t3);font-weight:600}
+.caixa .ferr img{width:22px;height:22px;border-radius:6px}
+
+.tres{display:grid;gap:14px;margin-top:22px}
+.tres .vidro{padding:26px 22px}
+.tres h3{font-size:21px;line-height:1.2;font-weight:600}
+.tres h3 b{font-weight:700}
+.tres .p{color:var(--t2);font-size:14px;font-weight:500;margin-top:10px}
+.form{margin-top:20px;padding:16px;border-radius:18px;background:rgba(0,0,0,.35);border:1px solid var(--borda)}
+.form label{display:block;font-size:11px;color:var(--t3);font-weight:700;margin:10px 0 6px}
+.form label:first-child{margin-top:0}
+.form div{font-size:13px;font-weight:700;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--borda)}
+.fluxo{margin-top:20px;display:grid;gap:8px}
+.fluxo div{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:13px;background:rgba(0,0,0,.35);border:1px solid var(--borda);font-size:13px;font-weight:700}
+.fluxo img{width:26px;height:26px;border-radius:7px}
+.fluxo .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:rgba(163,230,53,.14);color:var(--verde);font-size:14px;font-weight:900}
+
+/* lançamento */
+.dia{display:grid;gap:14px;margin-top:40px}
+.passo{display:flex;gap:16px;align-items:flex-start;padding:20px;border-radius:22px}
+.passo .ico{flex:none;width:52px;height:52px;border-radius:15px;display:grid;place-items:center}
+.passo .ico img{width:52px;height:52px;border-radius:15px}
+.passo .ico.data{flex-direction:column;background:linear-gradient(180deg,#1e2a10,#0f160a);border:1px solid rgba(163,230,53,.45);line-height:1}
+.passo .ico.data b{font-size:18px;color:var(--t)}
+.passo .ico.data small{font-size:10px;color:var(--verde);font-weight:800;margin-top:3px}
+.passo .duo{position:relative;flex:none;width:52px;height:52px}
+.passo .duo img{position:absolute;border-radius:12px}
+.passo .duo img:first-child{left:0;top:0;width:46px;height:46px}
+.passo .duo img:last-child{right:-4px;bottom:-4px;width:26px;height:26px;border-radius:7px;box-shadow:0 0 0 3px #141614}
+.passo h3{font-size:17px}
+.passo p{color:var(--t2);font-size:14.5px;font-weight:500;margin-top:4px}
+
+/* oferta */
+.oferta{display:grid;gap:22px;align-items:center;margin-top:36px}
+.oferta .lado h2{font-size:clamp(26px,4.6vw,38px)}
+.oferta .lado .sub{margin-top:12px}
+.oferta .caxy{display:none}
+.plano{padding:26px 20px 20px}
+.plano .topo{display:flex;align-items:center;gap:12px}
+.plano .topo img{width:44px;height:44px;border-radius:12px}
+.plano .topo b{display:block;font-size:17px;letter-spacing:-.02em}
+.plano .topo small{display:block;font-size:12.5px;color:var(--t2);font-weight:600}
+.plano ul{list-style:none;display:grid;gap:11px;margin:22px 0}
+.plano li{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:14.5px;font-weight:500;color:#d6dad2}
+.plano li::before{content:"";width:20px;height:20px;border-radius:50%;margin-top:1px;background:rgba(163,230,53,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.8 10.4l2.7 2.7 5.6-5.8' fill='none' stroke='%23a3e635' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
+.valor{text-align:center;padding:18px 0 16px;border-top:1px solid var(--borda)}
+.valor .de{font-size:13px;color:var(--t2);font-weight:600}
+.valor strong{display:block;font-size:58px;line-height:1.05;font-weight:800;letter-spacing:-.05em;margin-top:4px}
+.valor strong small{font-size:22px;color:var(--t2);font-weight:700;margin-right:4px;letter-spacing:-.02em}
+.valor .ou{font-size:14px;color:var(--t2);font-weight:600;margin-top:2px}
+
+/* faq */
+.faq-g{display:grid;gap:10px}
+.faq-g .titulo{font-size:clamp(64px,16vw,150px);font-weight:800;letter-spacing:-.06em;line-height:.9;color:#d7dbd2;opacity:.9}
+.faq-g .titulo + p{color:var(--t2);font-size:14px;font-weight:500;margin-top:10px}
+.faq details{border-bottom:1px solid var(--borda)}
+.faq details:first-child{border-top:1px solid var(--borda)}
+.faq summary{list-style:none;cursor:pointer;padding:20px 0;font-weight:700;font-size:16.5px;display:flex;justify-content:space-between;gap:16px;letter-spacing:-.015em}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"";flex:none;width:10px;height:10px;margin:6px 4px 0 0;border-right:2px solid var(--t2);border-bottom:2px solid var(--t2);transform:rotate(45deg);transition:transform .2s}
+.faq summary::after{content:"";flex:none;width:9px;height:9px;margin:6px 4px 0 0;border-right:2px solid var(--t2);border-bottom:2px solid var(--t2);transform:rotate(45deg);transition:transform .2s}
 .faq details[open] summary::after{transform:rotate(-135deg);margin-top:10px}
-.faq p{padding:0 0 22px;color:var(--t2);font-size:15.5px;max-width:720px}
+.faq p{padding:0 0 20px;color:var(--t2);font-size:15px;font-weight:500}
 
-.final{text-align:center;padding-bottom:110px}
-.final img{width:min(300px,70vw);margin:0 auto;mix-blend-mode:lighten}
-.final .sub{margin:16px auto 0}
-.final .ctas{justify-content:center}
+.final{text-align:center;padding-bottom:90px}
+.final img{width:min(260px,62vw);margin:0 auto 8px;filter:drop-shadow(0 24px 40px rgba(163,230,53,.18))}
+.final .compra{margin:26px auto 0}
 
-footer{border-top:1px solid var(--l);padding:30px 0 calc(30px + env(safe-area-inset-bottom));font-size:12.5px;color:var(--t3);font-weight:500}
+footer{border-top:1px solid var(--borda);padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:12.5px;color:var(--t3);font-weight:500}
 footer .w{display:grid;gap:12px}
+footer .marca{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;color:var(--t);letter-spacing:-.03em}
+footer .marca img{width:28px;height:28px;border-radius:8px}
 footer a{color:var(--t2)}
 
-.aviso{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;transition:.25s;background:#1c1e22;color:#fff;padding:14px 18px;border-radius:16px;font-weight:600;font-size:14px;z-index:99;max-width:calc(100vw - 28px);text-align:center;pointer-events:none}
+.aviso{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;transition:.25s;background:#1a1d18;border:1px solid var(--borda2);color:#fff;padding:14px 18px;border-radius:16px;font-weight:600;font-size:14px;z-index:99;max-width:calc(100vw - 28px);text-align:center;pointer-events:none}
 .aviso.on{opacity:1;transform:translate(-50%,0)}
 
-.js .rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .rv{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
 .js .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 
-@media (min-width:760px){
+@media (min-width:700px){
   .w{padding:0 32px}
-  section{padding:120px 0}
-  .nav .so-pc{display:flex}
-  .hero{padding:56px 0 30px}
-  .hero+section{padding-top:120px}
-  .prompt pre{font-size:13px}
-  .bloco{grid-template-columns:1fr 1fr;gap:64px}
-  .bloco.inv .texto{order:2}
-  .dupla{grid-template-columns:1fr 1fr}
-  .planos{grid-template-columns:1fr 1fr;align-items:stretch}
-  .etapas{grid-template-columns:1fr 1fr}
+  .modulos,.tres{grid-template-columns:1fr 1fr}
+  .dia{grid-template-columns:1fr 1fr}
 }
-@media (min-width:1024px){
-  .hero .w{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;text-align:left;gap:24px}
-  .hero .sub{margin:22px 0 0}
-  .hero .ctas,.marcas{justify-content:flex-start}
-  .caxy-hero{width:100%;max-width:440px;margin:0 0 0 auto}
+@media (min-width:900px){
+  .capa{border-radius:0 0 32px 32px;min-height:min(760px,56vw);display:flex;flex-direction:column;justify-content:center;background:#000 url(/assets/img/vendas/capa-1600.webp) center right/cover no-repeat}
+  .capa::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.25) 38%,rgba(0,0,0,0) 55%)}
+  .capa-img{display:none}
+  .capa-txt{margin:0;padding:70px 0 110px 6%;max-width:640px}
+  .compra{max-width:470px}
+  .abas{display:flex;position:absolute;left:50%;bottom:26px;transform:translateX(-50%);gap:4px;padding:6px;border-radius:999px;background:rgba(10,12,9,.72);border:1px solid var(--borda2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:2}
+  .abas a{padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;color:var(--t2);position:relative}
+  .abas a:hover{color:var(--t)}
+  .abas a.on{color:var(--t)}
+  .abas a.on::after{content:"";position:absolute;right:9px;top:9px;width:6px;height:6px;border-radius:50%;background:var(--verde);box-shadow:0 0 8px var(--verde)}
+  section{padding:80px 0 100px}
+  .modulos{grid-template-columns:repeat(3,1fr);align-items:center}
+  .modulos .mod.forte{transform:translateY(-14px)}
+  .tres{grid-template-columns:repeat(3,1fr)}
+  .dia{grid-template-columns:repeat(6,1fr)}
+  .dia .passo{grid-column:span 2}
+  .dia .passo:nth-child(4){grid-column:2/span 2}
+  .oferta{grid-template-columns:1fr 1.05fr .8fr;gap:30px}
+  .oferta .caxy{display:block;width:100%;max-width:300px;margin-left:auto;filter:drop-shadow(0 30px 50px rgba(0,0,0,.7))}
+  .faq-g{grid-template-columns:.9fr 1.1fr;gap:60px;align-items:start}
+  .final .compra{max-width:470px}
 }
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 
-<!-- Ícones das marcas: só indicam com quais contas a ferramenta se conecta -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <radialGradient id="g-ig" cx=".3" cy="1.07" r="1.2"><stop offset="0" stop-color="#FFD776"/><stop offset=".25" stop-color="#F3A554"/><stop offset=".5" stop-color="#E1306C"/><stop offset=".8" stop-color="#C13584"/><stop offset="1" stop-color="#5851DB"/></radialGradient>
-    <symbol id="i-yt" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#fff"/><g transform="translate(5 5) scale(1.25)"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#FF0000"/></g></symbol>
-    <symbol id="i-ig" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="url(#g-ig)"/><g transform="translate(9 9) scale(.9167)"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" fill="#fff"/></g></symbol>
-    <symbol id="i-sp" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#EE4D2D"/><g transform="translate(9 8.5) scale(.9167)"><path d="M15.9414 17.9633c.229-1.879-.981-3.077-4.1758-4.0969-1.548-.528-2.277-1.22-2.26-2.1719.065-1.056 1.048-1.825 2.352-1.85a5.2898 5.2898 0 0 1 2.8838.89c.116.072.197.06.263-.039.09-.145.315-.494.39-.62.051-.081.061-.187-.068-.281-.185-.1369-.704-.4149-.983-.5319a6.4697 6.4697 0 0 0-2.5118-.514c-1.909.008-3.4129 1.215-3.5389 2.826-.082 1.1629.494 2.1078 1.73 2.8278.262.152 1.6799.716 2.2438.892 1.774.552 2.695 1.5419 2.478 2.6969-.197 1.047-1.299 1.7239-2.818 1.7439-1.2039-.046-2.2878-.537-3.1278-1.19l-.141-.11c-.104-.08-.218-.075-.287.03-.05.077-.376.547-.458.67-.077.108-.035.168.045.234.35.293.817.613 1.134.775a6.7097 6.7097 0 0 0 2.8289.727 4.9048 4.9048 0 0 0 2.0759-.354c1.095-.465 1.8029-1.394 1.9449-2.554zM11.9986 1.4009c-2.068 0-3.7539 1.95-3.8329 4.3899h7.6657c-.08-2.44-1.765-4.3899-3.8328-4.3899zm7.8516 22.5981-.08.001-15.7843-.002c-1.074-.04-1.863-.91-1.971-1.991l-.01-.195L1.298 6.2858a.459.459 0 0 1 .45-.494h4.9748C6.8448 2.568 9.1607 0 11.9996 0c2.8388 0 5.1537 2.5689 5.2757 5.7898h4.9678a.459.459 0 0 1 .458.483l-.773 15.5883-.007.131c-.094 1.094-.979 1.9769-2.0709 2.0059z" fill="#fff"/></g></symbol>
-    <symbol id="i-tt" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#000"/><rect x=".5" y=".5" width="39" height="39" rx="9.5" fill="none" stroke="#2c2d31"/><g transform="translate(9.6 9.2) scale(.875)"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="#25F4EE" transform="translate(-.7 -.6)"/><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="#FE2C55" transform="translate(.7 .6)"/><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="#fff"/></g></symbol>
-    <symbol id="i-amz" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#fff"/><g transform="translate(7.2 7) scale(.1)"><path d="m150.744 108.13c0 13.141.332 24.1-6.31 35.77-5.361 9.489-13.853 15.324-23.341 15.324-12.952 0-20.495-9.868-20.495-24.432 0-28.75 25.76-33.968 50.146-33.968zm34.015 82.216c-2.23 1.992-5.456 2.135-7.97.806-11.196-9.298-13.189-13.615-19.356-22.487-18.502 18.882-31.596 24.527-55.601 24.527-28.37 0-50.478-17.506-50.478-52.565 0-27.373 14.85-46.018 35.96-55.126 18.313-8.066 43.884-9.489 63.43-11.718v-4.365c0-8.018.616-17.506-4.08-24.432-4.128-6.215-12.003-8.777-18.93-8.777-12.856 0-24.337 6.594-27.136 20.257-.57 3.037-2.799 6.026-5.835 6.168l-32.735-3.51c-2.751-.618-5.787-2.847-5.028-7.07 7.543-39.66 43.36-51.616 75.43-51.616 16.415 0 37.858 4.365 50.81 16.795 16.415 15.323 14.849 35.77 14.849 58.02v52.565c0 15.798 6.547 22.724 12.714 31.264 2.182 3.036 2.657 6.69-.095 8.966-6.879 5.74-19.119 16.415-25.855 22.393l-.095-.095" fill="#000"/><path d="m221.503 210.324c-105.235 50.083-170.545 8.18-212.352-17.271-2.587-1.604-6.984.375-3.169 4.757 13.928 16.888 59.573 57.593 119.153 57.593 59.621 0 95.09-32.532 99.527-38.207 4.407-5.627 1.294-8.731-3.16-6.872zm29.555-16.322c-2.826-3.68-17.184-4.366-26.22-3.256-9.05 1.078-22.634 6.609-21.453 9.93.606 1.244 1.843.686 8.06.127 6.234-.622 23.698-2.826 27.337 1.931 3.656 4.79-5.57 27.608-7.255 31.288-1.628 3.68.622 4.629 3.68 2.178 3.016-2.45 8.476-8.795 12.14-17.774 3.639-9.028 5.858-21.622 3.71-24.424z" fill="#f90"/></g></symbol>
-    <symbol id="i-muse" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#fff"/><defs><linearGradient id="g-muse-real" gradientUnits="userSpaceOnUse" x1="31.979" x2="5.981" y1="26.171" y2="-3.014"><stop offset=".255" stop-color="#0082FB"/><stop offset=".697" stop-color="#0064E0"/><stop offset="1" stop-color="#0040DC"/></linearGradient></defs><g transform="translate(7 7) scale(1.0833)"><path d="M5.91 3.869C6.777 3.869 7.396 4.546 7.396 5.607 7.396 6.669 7.225 7.626 6.941 9.659 6.738 11.084 6.389 13.258 6.243 14.162 6.523 13.628 7.178 12.378 7.294 12.144 8.666 9.375 10.096 6.901 10.508 6.246 11.054 5.372 11.535 5.021 12.278 5.021 12.664 5.022 13.124 5.217 13.352 5.477 13.66 5.829 13.725 6.398 13.714 7.019 13.698 7.97 13.574 9.486 13.405 11.177 13.33 11.929 13.185 13.466 13.087 14.496 13.965 12.925 15.591 10.035 16.246 9.025 16.817 8.146 17.392 7.579 18.164 7.579 18.83 7.579 19.651 8.05 19.603 9.302 19.531 11.149 19.264 15.174 19.143 16.979 19.96 15.79 21.033 14.029 21.436 13.367 21.842 12.698 22.26 12.157 22.894 12.139 23.544 12.12 23.979 12.562 23.999 13.244 24.019 13.927 23.612 14.694 23.072 15.565 22.486 16.511 21.831 17.523 21.033 18.468 20.236 19.413 19.502 20.131 18.384 20.131 17.382 20.131 16.677 19.465 16.628 18.246 16.602 17.607 16.723 16.234 16.814 15.16 16.92 13.917 17.048 12.717 17.137 11.923 16.256 13.535 14.402 16.912 13.568 18.23 12.752 19.52 12.355 19.974 11.493 19.975 10.631 19.975 10.253 19.354 10.241 18.42 10.227 17.407 10.988 11.324 11.246 9.297 10.828 10.191 9.801 12.385 9.157 13.69 8.534 14.953 7.489 17.135 6.73 18.393 6.184 19.298 5.57 19.975 4.66 19.975 3.75 19.975 3.236 19.363 3.236 18.379 3.236 17.395 3.521 15.756 3.827 13.723 3.98 12.739 4.155 11.667 4.352 10.53 4.496 9.708 4.746 8.26 4.9 7.371 4.2 8.461 2.941 10.423 2.558 11.014 2.131 11.671 1.749 12.15 1.115 12.15 0.416 12.15 0 11.605 0 10.971 0 10.337 0.322 9.848 0.846 8.988 1.518 7.883 2.726 6.377 3.388 5.586 4.168 4.654 4.947 3.869 5.91 3.869Z" fill="url(#g-muse-real)"/></g></symbol>
-    <symbol id="i-wa" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#25D366"/><g transform="translate(8.5 8.5) scale(.9583)"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" fill="#fff"/></g></symbol>
-    <symbol id="i-cal" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#26282d"/><rect x="10" y="12" width="20" height="18" rx="4" fill="none" stroke="#a3e635" stroke-width="2.2"/><path d="M10 18h20M15 9.5v5M25 9.5v5" stroke="#a3e635" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="24" r="2" fill="#a3e635"/></symbol>
-    <symbol id="i-ck" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="rgba(163,230,53,.14)"/><path d="M5.2 9.3l2.4 2.4 5-5.2" fill="none" stroke="#a3e635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-ok" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#26282d"/><path d="M12.5 20.5l5 5 10-11" fill="none" stroke="#a3e635" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <clipPath id="cp-abx"><ellipse cx="24" cy="42" rx="17" ry="20.5"/></clipPath>
-    <symbol id="logo-abx" viewBox="0 0 48 64"><path d="M24 2c2 6 1 9 0 13-1-4-2-7 0-13zM14 9c4 2 6 5 7 9-4-1-7-4-7-9zM34 9c0 5-3 8-7 9 1-4 3-7 7-9zM9 17c5 0 9 2 11 6-5 1-9-1-11-6zM39 17c-2 5-6 7-11 6 2-4 6-6 11-6z" fill="#A3E635"/><ellipse cx="24" cy="42" rx="17" ry="20.5" fill="#A3E635"/><g clip-path="url(#cp-abx)" stroke="#000" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M0 30l48 28M0 44l48 28M0 16l48 28M0 58l30 14"/><path d="M48 30L0 58M48 44L0 72M48 16L0 44M48 58L18 72M48 2L0 30"/></g></symbol>
-  </defs>
-</svg>
+<div class="barra">Aproveite a oferta de <b>lançamento</b> · Dia 15/12, às 9h</div>
 
-<header class="nav"><div class="w">
-  <a class="logo" href="#topo" aria-label="Abacaxy"><svg aria-hidden="true"><use href="#logo-abx"/></svg>Abacaxy</a>
-  <nav>
-    <a class="so-pc" href="#ferramenta">A ferramenta</a>
-    <a class="so-pc" href="#prompts">Prompts</a>
-    <a class="so-pc" href="#precos">Preço</a>
-    <a href="/">Entrar</a>
-    <!-- TODO: link Hubla R$ 47 / R$ 997 -->
-    <a class="btn btn-p btn-sm" href="#precos">Quero entrar</a>
+<header class="capa" id="topo">
+  <div class="capa-img" role="img" aria-label="Caxy, o mascote do Abacaxy, com os ícones do YouTube, Shopee, TikTok e Instagram"></div>
+  <div class="capa-txt">
+    <span class="selo">🔥 Lançamento</span>
+    <h1>Vou te ensinar a ter <span class="grad">vários canais</span> no YouTube com o Muse.</h1>
+    <p class="sub">Entre no grupo e participe do lançamento da plataforma Abacaxy, dia 15/12 às 9h. Eu te ensino a usar e conecto tudo junto com você.</p>
+    <div class="compra">
+      <!-- TODO: link Hubla R$ 47 -->
+      <a class="btn" href="#LINK-HUBLA-47" data-checkout>Clique aqui para se inscrever</a>
+      <p class="preco"><b>R$ 47</b> à vista ou em até 12x no cartão</p>
+      <div class="bandeiras" aria-label="Formas de pagamento: Pix, Visa, Mastercard e Hipercard">
+        <span class="pix"><img src="/assets/img/marcas/pix.png" alt="Pix" width="400" height="142"></span>
+        <span><img src="/assets/img/marcas/visa.png" alt="Visa" width="240" height="78"></span>
+        <span class="mc"><img src="/assets/img/marcas/mastercard.png" alt="Mastercard" width="155" height="96"></span>
+        <span><img src="/assets/img/marcas/hipercard.png" alt="Hipercard" width="220" height="96"></span>
+      </div>
+    </div>
+  </div>
+  <nav class="abas" aria-label="Seções">
+    <a href="#plataforma">Plataforma</a>
+    <a href="#prompts">Prompts</a>
+    <a href="#lancamento" class="on">Lançamento</a>
+    <a href="#duvidas">Dúvidas</a>
   </nav>
-</div></header>
+</header>
 
-<main id="topo">
-<section class="hero"><div class="w">
-  <div>
-    <h1>Vou te ensinar a ter <em>vários canais</em> no YouTube com o Muse.</h1>
-    <p class="sub">Eu abro a minha operação de canais dark e a ferramenta que eu uso nela. Você conecta o seu Muse e o seu canal, o Abacaxy produz, e só vai ao ar o que você aprovar.</p>
-    <div class="ctas">
-      <!-- TODO: link Hubla R$ 47 / R$ 997 -->
-      <a class="btn btn-p" href="#precos">Entrar no grupo por R$ 47</a>
-      <a class="btn btn-s" href="#ferramenta">Ver a ferramenta</a>
-    </div>
-    <p class="nota">Carrinho do Abacaxy completo (R$ 997) abre dia 15/12.</p>
-    <div class="marcas">
-      <small>Conecta com</small>
-      <span class="marca"><svg><use href="#i-muse"/></svg>Muse</span>
-      <span class="marca"><svg><use href="#i-yt"/></svg>YouTube</span>
-      <span class="marca"><svg><use href="#i-ig"/></svg>Instagram</span>
-      <span class="marca"><svg><use href="#i-sp"/></svg>Shopee</span>
-      <span class="marca"><svg><use href="#i-tt"/></svg>TikTok<em>em breve</em></span>
-      <span class="marca"><svg><use href="#i-amz"/></svg>Amazon<em>em breve</em></span>
-    </div>
-  </div>
-  <img class="caxy-hero" src="assets/img/caxy/caxy.webp" alt="Caxy, o mascote do Abacaxy" width="800" height="800" fetchpriority="high">
-</div></section>
+<div class="entalhe" aria-hidden="true"><svg viewBox="0 0 760 34" preserveAspectRatio="none"><path d="M0 .5H320c14 0 18 4 26 12s12 12 24 12h20c12 0 16-4 24-12s12-12 26-12H760" fill="none" stroke="rgba(255,255,255,.14)"/></svg><i></i></div>
 
-<section id="ferramenta"><div class="w bloco">
-  <div class="texto rv">
-    <span class="kicker">Você conecta, a ferramenta trabalha</span>
-    <h2>Seu Muse, seu canal, suas contas.</h2>
-    <p class="sub">Cada conexão é feita num botão, com a sua própria conta. Sem configurar servidor e sem colar chave em conversa.</p>
-    <div class="itens">
-      <div class="item"><svg><use href="#i-muse"/></svg><div><h3>Muse</h3><p>A ferramenta produz com a sua conta do Muse: pesquisa, pauta, roteiro e SEO. O agente do seu Muse gera o áudio, o vídeo e a thumbnail.</p></div></div>
-      <div class="item"><svg><use href="#i-yt"/></svg><div><h3>YouTube</h3><p>Você autoriza o canal no próprio Google. A ferramenta lê o que já foi postado para não repetir tema e envia cada vídeo como não listado.</p></div></div>
-      <div class="item"><svg><use href="#i-ig"/></svg><div><h3>Instagram</h3><p>Os Shorts aprovados também saem como Reels no seu perfil.</p></div></div>
-      <div class="item"><svg><use href="#i-sp"/></svg><div><h3>Shopee</h3><p>Com a sua conta de afiliado, a descrição leva links de produtos ligados ao tema do vídeo.</p></div></div>
-      <div class="item"><svg><use href="#i-tt"/></svg><div><h3>TikTok<em>em breve</em></h3><p>Os Shorts aprovados também vão sair no seu TikTok.</p></div></div>
-      <div class="item"><svg><use href="#i-amz"/></svg><div><h3>Amazon<em>em breve</em></h3><p>Links de afiliado da Amazon na descrição, ligados ao tema do vídeo, como já é com a Shopee.</p></div></div>
+<main>
+<section id="plataforma">
+  <div class="brilho"></div>
+  <div class="w">
+    <div class="cab rv">
+      <h2>Veja abaixo o que <span class="cinza">a plataforma faz</span> <span class="cinza">por</span> você</h2>
+      <p class="sub">Cada parte da produção de um vídeo, organizada em módulos. Você conecta as suas contas e acompanha tudo numa tela só.</p>
     </div>
+
+    <div class="modulos">
+      <article class="vidro mod forte rv">
+        <div class="vis v-conexoes">
+          <img class="app a1" src="/assets/img/marcas/youtube.webp" alt="YouTube" width="160" height="160">
+          <img class="app a2" src="/assets/img/marcas/instagram.webp" alt="Instagram" width="160" height="160">
+          <img class="app muse" src="/assets/img/marcas/muse.webp" alt="Muse da Meta" width="160" height="160">
+          <img class="app a3" src="/assets/img/marcas/shopee.webp" alt="Shopee" width="160" height="160">
+          <img class="app a4" src="/assets/img/marcas/whatsapp.webp" alt="WhatsApp" width="160" height="160">
+        </div>
+        <span class="num">MÓDULO 01</span>
+        <h3>Você conecta o seu Muse <span class="cinza">e o seu canal</span></h3>
+        <p>Cada conexão é um botão, com a sua própria conta. Instagram e Shopee são opcionais.</p>
+      </article>
+
+      <article class="vidro mod rv">
+        <div class="vis">
+          <div class="chips">
+            <span class="chip on">Histórias e mistérios</span><span class="chip">Resumo de livros</span>
+            <span class="chip">Curiosidades e ciência</span><span class="chip">Fé</span>
+            <span class="chip">Infantil</span><span class="chip">Finanças</span>
+          </div>
+        </div>
+        <span class="num">MÓDULO 02</span>
+        <h3>Os prompts já vêm prontos <span class="cinza">para o seu nicho</span></h3>
+        <p>Você escolhe nicho, público, voz e formato. O pedido certo vai para o seu Muse em cada etapa.</p>
+      </article>
+
+      <article class="vidro mod rv">
+        <div class="vis">
+          <div class="v-linha">
+            <div class="lin"><div>Roteiro<small>seu Muse</small></div><em class="st ok">pronto</em></div>
+            <div class="lin"><div>Áudio e vídeo<small>agente do seu Muse</small></div><em class="st faz">fazendo</em></div>
+            <div class="lin"><div>Thumbnail e SEO<small>seu Muse</small></div><em class="st fila">na fila</em></div>
+          </div>
+        </div>
+        <span class="num">MÓDULO 03</span>
+        <h3>Cada vídeo anda <span class="cinza">etapa por etapa</span></h3>
+        <p>Pesquisa, pauta, roteiro, áudio, vídeo, thumbnail e SEO. Você vê quem está fazendo cada parte.</p>
+      </article>
+
+      <article class="vidro mod rv">
+        <div class="vis"><div class="chave" role="img" aria-label="Botão de aprovar"></div></div>
+        <span class="num">MÓDULO 04</span>
+        <h3>Nada vai ao ar <span class="cinza">sem você aprovar</span></h3>
+        <p>O vídeo sobe como não listado. Você assiste e decide: publicar, agendar ou pedir um ajuste.</p>
+      </article>
+
+      <article class="vidro mod rv">
+        <div class="vis v-post">
+          <div class="col">
+            <div class="cartinha"><img class="app" src="/assets/img/marcas/youtube.webp" alt="YouTube" width="160" height="160"><div><b>Agendado</b><small>no horário que você escolher</small></div></div>
+            <div class="cartinha"><img class="app" src="/assets/img/marcas/instagram.webp" alt="Instagram" width="160" height="160"><div><b>Reels</b><small>quando o vídeo é um Short</small></div></div>
+          </div>
+        </div>
+        <span class="num">MÓDULO 05</span>
+        <h3>A postagem sai <span class="cinza">no horário</span></h3>
+        <p>Depois da sua aprovação, a plataforma agenda no YouTube e, se for Short, posta também como Reels.</p>
+      </article>
+
+      <article class="vidro mod rv">
+        <div class="vis v-equipe">
+          <img src="/assets/img/caxy/caxy-recorte.webp" alt="Caxy" width="312" height="733" loading="lazy">
+          <span class="balao b1"><i></i>Roteiro pronto</span>
+          <span class="balao b2"><i></i>Fazendo o áudio</span>
+        </div>
+        <span class="num">MÓDULO 06</span>
+        <h3>O escritório <span class="cinza">mostra a equipe trabalhando</span></h3>
+        <p>Você vê quem está em cada tarefa, o que ficou pronto hoje e o que falta.</p>
+      </article>
+    </div>
+    <p class="rodape-mod rv">No dia do lançamento, <b>a gente conecta tudo isso junto</b>, dentro do grupo.</p>
   </div>
-  <div class="rv">
-    <div class="fone" role="img" aria-label="Tela de conexões do Abacaxy no celular">
-      <div class="tela">
-        <div class="ilha"></div>
-        <div class="apptopo"><svg><use href="#logo-abx"/></svg>Abacaxy</div>
-        <h4>Suas conexões</h4>
-        <p class="p">Tudo guardado cifrado. Nenhuma chave aparece de novo na tela.</p>
-        <div class="lin"><svg><use href="#i-muse"/></svg><div><b>Muse</b><span>chave + agente</span></div><em class="st ok">conectado</em></div>
-        <div class="lin"><svg><use href="#i-yt"/></svg><div><b>YouTube</b><span>seu canal</span></div><em class="st ok">conectado</em></div>
-        <div class="lin"><svg><use href="#i-ig"/></svg><div><b>Instagram</b><span>perfil profissional</span></div><em class="st ok">conectado</em></div>
-        <div class="lin"><svg><use href="#i-sp"/></svg><div><b>Shopee</b><span>afiliados</span></div><em class="st ok">conectado</em></div>
-        <h4 style="margin-top:18px">Formato</h4>
-        <p class="p">Você escolhe em opções prontas. Os parâmetros técnicos já vêm configurados.</p>
-        <div class="lin"><div><b>Vídeo longo</b><span>30 min · 1920x1080</span></div><em class="st fila">padrão</em></div>
-        <div class="lin"><div><b>Short e Reels</b><span>40 a 60 s · 1080x1920</span></div><em class="st fila">padrão</em></div>
+</section>
+
+<div class="entalhe" aria-hidden="true"><svg viewBox="0 0 760 34" preserveAspectRatio="none"><path d="M0 .5H320c14 0 18 4 26 12s12 12 24 12h20c12 0 16-4 24-12s12-12 26-12H760" fill="none" stroke="rgba(255,255,255,.14)"/></svg><i></i></div>
+
+<section id="prompts">
+  <div class="brilho dir"></div>
+  <div class="w">
+    <div class="cab rv">
+      <span class="etq">Você não escreve prompt</span>
+      <h2>O Abacaxy manda <span class="cinza">o pedido pronto</span> para o seu Muse</h2>
+      <p class="sub">O tom do nicho, o tamanho do vídeo e os cuidados de cada assunto já estão dentro da plataforma. Você só escolhe as opções.</p>
+    </div>
+
+    <div class="caixa rv">
+      <div class="linha1">
+        <p>Vamos criar um vídeo para o seu canal de <b>Histórias e mistérios</b></p>
+        <span class="gerar"><img src="/assets/img/marcas/muse.webp" alt="" width="160" height="160">Sugerir temas</span>
+      </div>
+      <div class="ferr"><img src="/assets/img/marcas/youtube.webp" alt="" width="160" height="160">lê o que o seu canal já postou para não repetir tema</div>
+    </div>
+
+    <div class="tres">
+      <div class="vidro rv">
+        <h3><span class="cinza">Personalize</span> <b>do seu jeito</b></h3>
+        <p class="p">A plataforma usa essas escolhas em todos os pedidos que manda ao seu Muse.</p>
+        <div class="form">
+          <label>Nicho</label><div>Histórias e mistérios</div>
+          <label>Público</label><div>Adultos de 25 a 55 anos</div>
+          <label>Voz</label><div>Masculina grave, calma e firme</div>
+          <label>Estilo visual</label><div>Cinematográfico realista</div>
+        </div>
+      </div>
+      <div class="vidro rv">
+        <h3><span class="cinza">Formato</span> <b>já configurado</b></h3>
+        <p class="p">Você escolhe o tipo de vídeo. O tamanho do roteiro e a proporção da tela já vêm certos.</p>
+        <div class="fluxo">
+          <div><img src="/assets/img/marcas/youtube.webp" alt="" width="160" height="160">Vídeo longo · 30 min · 1920x1080</div>
+          <div><img src="/assets/img/marcas/instagram.webp" alt="" width="160" height="160">Short e Reels · 40 a 60 s · 1080x1920</div>
+        </div>
+        <div class="mini" style="margin-top:12px">Escreva a parte <em>3 de 6</em> · cerca de <em>700 palavras</em></div>
+      </div>
+      <div class="vidro rv">
+        <h3><span class="cinza">Sem inventar,</span> <b>sem repetir</b></h3>
+        <p class="p">Todo pedido leva as regras do Abacaxy junto.</p>
+        <div class="fluxo">
+          <div><span class="ic">✓</span>Não inventa fatos, números ou citações</div>
+          <div><span class="ic">✓</span>Diz quando algo não é confirmado</div>
+          <div><span class="ic">✓</span>Não repete tema que o canal já fez</div>
+        </div>
       </div>
     </div>
   </div>
-</div></section>
+</section>
 
-<section style="background:var(--s1)"><div class="w">
-  <div class="rv">
-    <span class="kicker">Linha de produção</span>
-    <h2>Da pesquisa à postagem, etapa por etapa.</h2>
-    <p class="sub mt">É assim que cada vídeo aparece na ferramenta: quem está fazendo, o que já ficou pronto e o que espera por você.</p>
-  </div>
-  <div class="etapas rv">
-    <div class="etp pr"><i>✓</i><div><b>Pesquisa</b><small>seu Muse</small></div><em class="st ok">pronto</em></div>
-    <div class="etp pr"><i>✓</i><div><b>Pauta e roteiro</b><small>seu Muse</small></div><em class="st ok">pronto</em></div>
-    <div class="etp pr"><i>✓</i><div><b>Áudio (narração)</b><small>agente do seu Muse</small></div><em class="st ok">pronto</em></div>
-    <div class="etp"><i>4</i><div><b>Vídeo (montagem)</b><small>agente do seu Muse</small></div><em class="st faz">fazendo</em></div>
-    <div class="etp"><i>5</i><div><b>Thumbnail</b><small>agente do seu Muse</small></div><em class="st fila">na fila</em></div>
-    <div class="etp"><i>6</i><div><b>Título, descrição e tags</b><small>seu Muse</small></div><em class="st fila">na fila</em></div>
-    <div class="etp"><i>7</i><div><b>Envio não listado ao YouTube</b><small>Abacaxy</small></div><em class="st fila">na fila</em></div>
-    <div class="etp voce"><i>8</i><div><b>Sua aprovação</b><small>você</small></div><em class="st esp">espera você</em></div>
-    <div class="etp"><i>9</i><div><b>Agendamento e postagem</b><small>YouTube e Reels</small></div><em class="st fila">na fila</em></div>
-  </div>
-  <p class="legenda rv">Se uma etapa falha, a ferramenta tenta de novo sozinha uma vez. Se não der, a etapa fica marcada como travada, com o motivo escrito de um jeito simples. Ela nunca diz que terminou sem ter terminado.</p>
-</div></section>
+<div class="entalhe" aria-hidden="true"><svg viewBox="0 0 760 34" preserveAspectRatio="none"><path d="M0 .5H320c14 0 18 4 26 12s12 12 24 12h20c12 0 16-4 24-12s12-12 26-12H760" fill="none" stroke="rgba(255,255,255,.14)"/></svg><i></i></div>
 
-<section id="prompts"><div class="w bloco inv">
-  <div class="texto rv">
-    <span class="kicker">Você não escreve prompt</span>
-    <h2>Os prompts já vêm dentro da ferramenta.</h2>
-    <p class="sub">Em cada etapa, o Abacaxy manda ao seu Muse o pedido certo, já com o tom do nicho, o tamanho do vídeo e os cuidados de cada assunto. Você só escolhe as opções.</p>
-    <div class="itens">
-      <div class="item"><svg><use href="#i-ok"/></svg><div><h3>Por formato</h3><p>O vídeo longo de 30 minutos é escrito em 6 partes, com cerca de 4.200 palavras. O Short tem de 40 a 60 segundos, entre 95 e 140 palavras.</p></div></div>
-      <div class="item"><svg><use href="#i-ok"/></svg><div><h3>Por nicho</h3><p>Histórias, resumo de livros, curiosidades, fé, infantil e finanças. Cada um com o seu gancho, o seu tom e o que não pode dizer.</p></div></div>
-      <div class="item"><svg><use href="#i-ok"/></svg><div><h3>Sem repetir tema</h3><p>A ferramenta lê os vídeos que o seu canal já postou e sugere o que você ainda não fez.</p></div></div>
+<section id="lancamento">
+  <div class="brilho"></div>
+  <div class="w">
+    <div class="cab rv">
+      <span class="etq">Como funciona</span>
+      <h2>Você entra no grupo. <span class="cinza">No dia 15, a gente</span> lança junto.</h2>
     </div>
-  </div>
-  <div class="prompt rv" aria-label="Trecho de um prompt que vem embutido no Abacaxy">
-    <div class="cab"><svg><use href="#i-muse"/></svg>Roteiro · vai para o seu Muse<span class="tag">embutido</span></div>
-<pre><span class="c">// trecho do prompt de roteiro da ferramenta</span>
-Você é o roteirista do Abacaxy. Escreve narração para ser LIDA EM VOZ ALTA por um narrador.
-
-Escreva só o texto falado: sem títulos, sem marcações de cena, sem emojis. Frases curtas, ritmo de conversa.
-
-Não invente fatos, números, datas, citações ou fontes. Quando não tiver certeza, diga que não é confirmado ou deixe de fora.
-
-Formato: <span class="v">vídeo longo de 30 minutos</span>
-Escreva a parte <span class="v">3 de 6</span> · cerca de <span class="v">700 palavras</span></pre>
-    <div class="params"><span>Nicho</span><span>Público</span><span>Voz</span><span>Duração</span><span>Estilo visual</span></div>
-  </div>
-</div></section>
-
-<section style="background:var(--s1)"><div class="w bloco">
-  <div class="texto rv">
-    <span class="kicker">Você no controle</span>
-    <h2>Nada vai ao ar sem você aprovar.</h2>
-    <p class="sub">Todo vídeo sobe primeiro como não listado no seu canal. Você assiste ali mesmo e decide: publicar agora, agendar ou pedir um ajuste. O ajuste refaz só o que você pediu.</p>
-  </div>
-  <div class="rv">
-    <div class="fone" role="img" aria-label="Tela de aprovação do Abacaxy no celular">
-      <div class="tela">
-        <div class="ilha"></div>
-        <div class="apptopo"><svg><use href="#logo-abx"/></svg>Abacaxy</div>
-        <h4>Assista e decida</h4>
-        <p class="p">O vídeo está não listado no seu canal.</p>
-        <div class="player"><span class="nl">Não listado</span><svg viewBox="0 0 58 40"><rect width="58" height="40" rx="11" fill="#FF0033"/><path d="M23 12v16l14-8z" fill="#fff"/></svg></div>
-        <div class="lin"><div><b>Quando publicar?</b><span>agora ou numa data</span></div><em class="st esp">você</em></div>
-        <div class="bt2"><span class="a">Aprovar</span><span class="b">Pedir ajuste</span></div>
+    <div class="dia">
+      <div class="vidro passo rv">
+        <div class="ico"><img src="/assets/img/marcas/whatsapp.webp" alt="WhatsApp" width="160" height="160"></div>
+        <div><h3>Você entra no grupo privado</h3><p>Por R$ 47 você entra no grupo do lançamento, no WhatsApp.</p></div>
+      </div>
+      <div class="vidro passo forte rv">
+        <div class="ico data"><b>15/12</b><small>9h</small></div>
+        <div><h3>Lançamento da plataforma</h3><p>No dia 15/12, às 9h, a plataforma Abacaxy é lançada dentro do grupo.</p></div>
+      </div>
+      <div class="vidro passo rv">
+        <div class="ico"><img src="/assets/img/marcas/abacaxy.webp" alt="Abacaxy" width="128" height="128"></div>
+        <div><h3>O carrinho abre no grupo</h3><p>Quem quiser a plataforma compra ali mesmo, no grupo.</p></div>
+      </div>
+      <div class="vidro passo rv">
+        <div class="duo"><img src="/assets/img/marcas/muse.webp" alt="Muse" width="160" height="160"><img src="/assets/img/marcas/youtube.webp" alt="YouTube" width="160" height="160"></div>
+        <div><h3>Eu te ensino e conecto junto</h3><p>Eu mostro como mexer na plataforma e a gente conecta o seu Muse e o seu canal juntos.</p></div>
+      </div>
+      <div class="vidro passo rv">
+        <div class="ico"><img src="/assets/img/marcas/whatsapp.webp" alt="WhatsApp" width="160" height="160"></div>
+        <div><h3>Você vai para a comunidade</h3><p>Quem entrar na plataforma sai do grupo privado e passa para a nossa comunidade, também no WhatsApp.</p></div>
       </div>
     </div>
   </div>
-</div></section>
+</section>
 
-<section><div class="w">
-  <div class="rv">
-    <span class="kicker">Acompanhamento</span>
-    <h2>Você não fica sozinho com a ferramenta.</h2>
-    <p class="sub mt">A ferramenta faz o trabalho pesado. No acompanhamento, eu mostro o que está funcionando na minha operação e ajudo a destravar a sua.</p>
-  </div>
-  <div class="dupla">
-    <div class="cartao rv"><svg><use href="#i-cal"/></svg><h3>1 reunião por semana</h3><p>Ao vivo, na comunidade: eu abro a minha operação, mostro o que mudou na semana e respondo as dúvidas.</p></div>
-    <div class="cartao rv"><svg><use href="#i-wa"/></svg><h3>Grupo no WhatsApp comigo</h3><p>Eu e os outros alunos no mesmo grupo, para tirar dúvidas e trocar o que está dando certo no dia a dia.</p></div>
-  </div>
-</div></section>
+<div class="entalhe" aria-hidden="true"><svg viewBox="0 0 760 34" preserveAspectRatio="none"><path d="M0 .5H320c14 0 18 4 26 12s12 12 24 12h20c12 0 16-4 24-12s12-12 26-12H760" fill="none" stroke="rgba(255,255,255,.14)"/></svg><i></i></div>
 
-<section id="precos" style="background:var(--s1)"><div class="w">
-  <div class="rv" style="text-align:center">
-    <span class="kicker">Preço</span>
-    <h2>Comece pelo grupo.<br>Suba quando quiser.</h2>
-  </div>
-  <div class="planos">
-    <div class="plano rv">
-      <span class="tag">Porta de entrada</span>
-      <h3>Grupo no WhatsApp</h3>
-      <div class="valor"><small>R$</small><strong>47</strong></div>
-      <ul>
-        <li><svg><use href="#i-ck"/></svg>Grupo no WhatsApp com o Vinícius</li>
-        <li><svg><use href="#i-ck"/></svg>Os bastidores da operação no dia a dia</li>
-        <li><svg><use href="#i-ck"/></svg>Quem está no grupo pode subir para o Abacaxy completo</li>
-      </ul>
-      <!-- TODO: link Hubla R$ 47 / R$ 997 — trocar href pelo link do checkout da Hubla (R$ 47) -->
-      <a class="btn btn-s" href="#LINK-HUBLA-47" data-checkout="47">Entrar no grupo por R$ 47</a>
-      <p class="rod">Pagamento pela Hubla.</p>
-    </div>
-    <div class="plano top rv">
-      <span class="tag">Abacaxy completo</span>
-      <h3>Ferramenta + comunidade + grupo</h3>
-      <div class="valor"><small>R$</small><strong>997</strong></div>
-      <span class="quando">Carrinho abre dia 15/12</span>
-      <ul>
-        <li><svg><use href="#i-ck"/></svg>A ferramenta Abacaxy, da pesquisa à postagem, com o seu Muse</li>
-        <li><svg><use href="#i-ck"/></svg>Prompts e parâmetros prontos por canal, formato e nicho</li>
-        <li><svg><use href="#i-ck"/></svg>Comunidade com 1 reunião por semana</li>
-        <li><svg><use href="#i-ck"/></svg>Grupo no WhatsApp com o Vinícius e os outros alunos</li>
-      </ul>
-      <!-- TODO: link Hubla R$ 47 / R$ 997 — trocar href pelo link do checkout da Hubla (R$ 997) -->
-      <a class="btn btn-p" href="#LINK-HUBLA-997" data-checkout="997">Quero o Abacaxy completo</a>
-      <p class="rod">Pagamento pela Hubla. Você usa a sua própria conta do Muse.</p>
+<section id="inscricao">
+  <div class="brilho dir"></div>
+  <div class="w">
+    <div class="oferta">
+      <div class="lado rv">
+        <span class="etq">Inscrição</span>
+        <h2>Entre no grupo <span class="cinza">e participe do</span> lançamento</h2>
+        <p class="sub">Uma inscrição, um valor. O resto acontece dentro do grupo, no dia 15/12 às 9h.</p>
+      </div>
+      <div class="vidro forte plano rv">
+        <div class="topo"><img src="/assets/img/marcas/whatsapp.webp" alt="WhatsApp" width="160" height="160"><div><b>Grupo de lançamento</b><small>Privado, no WhatsApp</small></div></div>
+        <ul>
+          <li>Entrada no grupo privado do lançamento</li>
+          <li>Lançamento da plataforma Abacaxy dia 15/12, às 9h</li>
+          <li>Carrinho da plataforma aberto dentro do grupo</li>
+          <li>Eu te ensino a mexer e conecto junto com você</li>
+        </ul>
+        <div class="valor">
+          <span class="de">Inscrição de lançamento</span>
+          <strong><small>R$</small>47</strong>
+          <p class="ou">à vista ou em até 12x no cartão</p>
+        </div>
+        <a class="btn" href="#LINK-HUBLA-47" data-checkout>Clique aqui para se inscrever</a>
+        <div class="bandeiras" aria-label="Formas de pagamento: Pix, Visa, Mastercard e Hipercard">
+          <span class="pix"><img src="/assets/img/marcas/pix.png" alt="Pix" width="400" height="142" loading="lazy"></span>
+          <span><img src="/assets/img/marcas/visa.png" alt="Visa" width="240" height="78" loading="lazy"></span>
+          <span class="mc"><img src="/assets/img/marcas/mastercard.png" alt="Mastercard" width="155" height="96" loading="lazy"></span>
+          <span><img src="/assets/img/marcas/hipercard.png" alt="Hipercard" width="220" height="96" loading="lazy"></span>
+        </div>
+        <p class="preco" style="margin-top:12px">Pagamento seguro pela Hubla.</p>
+      </div>
+      <img class="caxy rv" src="/assets/img/caxy/caxy-conquista-recorte.webp" alt="Caxy comemorando" width="568" height="800" loading="lazy">
     </div>
   </div>
-</div></section>
+</section>
 
-<section id="faq"><div class="w">
-  <h2 class="rv">Dúvidas</h2>
-  <div class="faq">
-    <details><summary>Preciso ter o Muse?</summary><p>Sim. Você usa a sua própria conta do Muse: a ferramenta se conecta a ela e produz com ela.</p></details>
-    <details><summary>Preciso saber escrever prompt?</summary><p>Não. Os prompts de cada etapa já vêm dentro da ferramenta. Você só escolhe nicho, público, voz, duração e estilo em opções prontas.</p></details>
-    <details><summary>Preciso aparecer nos vídeos?</summary><p>Não. São canais dark: sem rosto e sem a sua voz. A narração usa a voz escolhida para o canal.</p></details>
-    <details><summary>A ferramenta posta sem eu ver?</summary><p>Não. Todo vídeo sobe primeiro como não listado para você revisar. Só depois da sua aprovação ele é agendado ou publicado.</p></details>
-    <details><summary>Vocês garantem inscritos, views ou monetização?</summary><p>Não. Ninguém pode garantir isso, e nós não prometemos data de monetização. O que você recebe é o processo, a ferramenta e o acompanhamento para postar com constância.</p></details>
-    <details><summary>Quando abre o carrinho?</summary><p>O Abacaxy completo (R$ 997) abre dia 15/12. O grupo no WhatsApp (R$ 47) é a porta de entrada.</p></details>
+<section id="duvidas">
+  <div class="w faq-g">
+    <div class="rv"><div class="titulo">FAQ</div><p>As dúvidas mais comuns sobre a inscrição e o lançamento.</p></div>
+    <div class="faq rv">
+      <details><summary>O que eu compro por R$ 47?</summary><p>A entrada no grupo privado do lançamento, no WhatsApp. É lá que a plataforma Abacaxy é lançada, dia 15/12 às 9h.</p></details>
+      <details><summary>A plataforma está inclusa nos R$ 47?</summary><p>Não. Os R$ 47 são a entrada no grupo. O carrinho da plataforma abre dentro do grupo, no dia do lançamento.</p></details>
+      <details><summary>Preciso ter o Muse?</summary><p>Sim. A plataforma trabalha com a sua própria conta do Muse. No dia do lançamento a gente conecta junto.</p></details>
+      <details><summary>Preciso saber escrever prompt?</summary><p>Não. Os prompts já vêm dentro da plataforma. Você escolhe nicho, público, voz e formato.</p></details>
+      <details><summary>A plataforma posta sem eu ver?</summary><p>Não. Todo vídeo sobe primeiro como não listado e só é publicado depois que você aprova.</p></details>
+      <details><summary>Vocês garantem inscritos, views ou monetização?</summary><p>Não. Ninguém pode garantir isso. Eu mostro como a minha operação funciona e te ensino a usar a plataforma.</p></details>
+      <details><summary>Como eu pago?</summary><p>Pix ou cartão (Visa, Mastercard e Hipercard), em até 12x, pela Hubla.</p></details>
+    </div>
   </div>
-</div></section>
+</section>
 
-<section class="final"><div class="w">
-  <img class="rv" src="assets/img/caxy/caxy-conquista.webp" alt="Caxy comemorando" width="800" height="800" loading="lazy">
-  <h2 class="rv">Vários canais. Uma máquina.<br>Você aprova.</h2>
-  <p class="sub rv">Comece hoje pelo grupo e acompanhe a operação de perto.</p>
-  <div class="ctas rv">
-    <!-- TODO: link Hubla R$ 47 / R$ 997 -->
-    <a class="btn btn-p" href="#LINK-HUBLA-47" data-checkout="47">Entrar no grupo por R$ 47</a>
-    <a class="btn btn-s" href="#precos">Ver o Abacaxy completo</a>
+<section class="final">
+  <div class="w">
+    <img class="rv" src="/assets/img/caxy/caxy-recorte.webp" alt="Caxy" width="312" height="733" loading="lazy" style="width:min(150px,38vw)">
+    <h2 class="rv">Te vejo no dia 15, <span class="grad">às 9h.</span></h2>
+    <div class="compra rv">
+      <a class="btn" href="#LINK-HUBLA-47" data-checkout>Clique aqui para se inscrever</a>
+      <p class="preco"><b>R$ 47</b> à vista ou em até 12x no cartão</p>
+    </div>
   </div>
-</div></section>
+</section>
 </main>
 
 <footer><div class="w">
-  <a class="logo" href="#topo" style="font-size:17px"><svg aria-hidden="true"><use href="#logo-abx"/></svg>Abacaxy</a>
-  <span>Muse, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. Shopee é uma marca da Sea Limited. TikTok é uma marca da ByteDance. Amazon é uma marca da Amazon.com, Inc. O Abacaxy é uma ferramenta independente, que se conecta às suas contas com a sua autorização.</span>
+  <span class="marca"><img src="/assets/img/marcas/abacaxy.webp" alt="" width="128" height="128">Abacaxy</span>
+  <span>Muse, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. Shopee é uma marca da Sea Limited. TikTok é uma marca da ByteDance. Pix é uma marca do Banco Central do Brasil. Visa, Mastercard e Hipercard são marcas dos seus donos. O Abacaxy é uma ferramenta independente, que se conecta às suas contas com a sua autorização.</span>
   <span><a href="/comecar.html">Área do cliente</a> · <a href="/">Entrar</a></span>
 </div></footer>
 
@@ -423,7 +535,7 @@ Escreva a parte <span class="v">3 de 6</span> · cerca de <span class="v">700 pa
     a.addEventListener('click', function (e) {
       if ((a.getAttribute('href') || '').indexOf('#LINK-HUBLA') !== 0) return;
       e.preventDefault();
-      aviso.textContent = a.getAttribute('data-checkout') === '997' ? 'O carrinho do Abacaxy completo abre dia 15/12.' : 'O link do grupo está sendo configurado. Volte em instantes.';
+      aviso.textContent = 'O link de inscrição está sendo configurado. Volte em instantes.';
       aviso.classList.add('on'); clearTimeout(t); t = setTimeout(function () { aviso.classList.remove('on'); }, 3200);
     });
   });
