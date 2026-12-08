@@ -306,17 +306,133 @@
     }
   }
 
+
+  /* ======================= AGENDA (Rotinas) ======================= */
+  function hojeBahia() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function agoraMinBahia() {
+    try {
+      var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      return Number(p.hour) * 60 + Number(p.minute);
+    } catch (e) { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  }
+  function hhmm(h) { var m = /^(\d{1,2}):(\d{2})/.exec(String(h || '')); return m ? (m[1].length === 1 ? '0' + m[1] : m[1]) + ':' + m[2] : null; }
+  function diaBahia(iso) { if (!iso) return ''; try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date(iso)); } catch (e) { return String(iso).slice(0, 10); } }
+
+  function itensAgenda() {
+    var agentes = ((Abacaxi.data.agentes || {}).agentes || []);
+    var rotinas = ((Abacaxi.data.rotinas || {}).rotinas || []);
+    var porId = {}; agentes.forEach(function (a) { porId[a.id] = a; });
+    var vistos = {}, out = [];
+    function ultimaExec(a) {
+      var ex = ((a && a.execucoes) || []).slice().sort(function (x, y) { return (x.inicio || '') < (y.inicio || '') ? 1 : -1; });
+      return ex[0] || null;
+    }
+    rotinas.forEach(function (r) {
+      if (r.tipo === 'runonce') return;
+      var a = porId[r.id] || null;
+      vistos[r.id] = true;
+      out.push({ id: r.id, hora: hhmm(r.horario), freq: r.tipo === 'intervalo' ? (r.frequencia || 'por intervalo') : 'todo dia', titulo: r.nome, faz: r.funcao || (a && a.objetivo) || '', pessoa: a ? (a.nome_pessoa || '') : '', cargo: a ? a.nome : '', status: r.status, ultima: (ultimaExec(a) || {}).inicio || r.ultima_execucao || null, resultado: (ultimaExec(a) || {}).resultado || null });
+    });
+    agentes.forEach(function (a) {
+      if (vistos[a.id] || !hhmm(a.horario)) return;
+      var e = ultimaExec(a);
+      out.push({ id: a.id, hora: hhmm(a.horario), freq: 'todo dia', titulo: a.nome, faz: a.objetivo || a.especialidade || '', pessoa: a.nome_pessoa || '', cargo: a.nome, status: a.status, ultima: e ? e.inicio : null, resultado: e ? e.resultado : null });
+    });
+    return out;
+  }
+  function estadoHoje(it, hoje, agora) {
+    if (it.ultima && diaBahia(it.ultima) === hoje) return ['feita', 'Rodou hoje'];
+    if (!it.hora) return ['neutro', it.freq];
+    var hm = it.hora.split(':'); var min = Number(hm[0]) * 60 + Number(hm[1]);
+    if (min > agora) return ['proxima', 'Às ' + it.hora];
+    return ['falta', 'Sem registro hoje'];
+  }
+  var filtroAgenda = 'todas';
+  function renderAgenda(params, mount) {
+    var itens = itensAgenda(), hoje = hojeBahia(), agora = agoraMinBahia();
+    var pessoas = {}; itens.forEach(function (i) { var k = i.pessoa || 'Sem responsável'; pessoas[k] = (pessoas[k] || 0) + 1; });
+    var lista = itens.filter(function (i) { return filtroAgenda === 'todas' || (filtroAgenda === 'relatorios' ? /relat|anális|analista|check/i.test(i.titulo + ' ' + i.faz) : (i.pessoa || 'Sem responsável') === filtroAgenda); });
+    var comHora = lista.filter(function (i) { return i.hora; }).sort(function (a, b) { return a.hora < b.hora ? -1 : 1; });
+    var semHora = lista.filter(function (i) { return !i.hora; });
+    var feitas = itens.filter(function (i) { return estadoHoje(i, hoje, agora)[0] === 'feita'; }).length;
+    var faltas = itens.filter(function (i) { return estadoHoje(i, hoje, agora)[0] === 'falta'; }).length;
+    var proximas = itens.filter(function (i) { return estadoHoje(i, hoje, agora)[0] === 'proxima'; }).length;
+    var horas = {}; comHora.forEach(function (i) { var h = i.hora.slice(0, 2); (horas[h] = horas[h] || []).push(i); });
+    var agoraH = ('0' + Math.floor(agora / 60)).slice(-2);
+    function cartao(i) {
+      var st = estadoHoje(i, hoje, agora);
+      return '<article class="ag-item ag-' + st[0] + '"><div class="ag-hora">' + esc(i.hora || '—') + '</div><div class="ag-corpo">' +
+        '<div class="ag-topo"><b>' + esc(i.titulo) + '</b><span class="ag-st">' + esc(st[1]) + '</span></div>' +
+        (i.faz ? '<p>' + esc(String(i.faz).replace(/^ROTINA (DIÁRIA|SEMANAL)[^—–-]*[—–-]\s*/i, '')) + '</p>' : '') +
+        '<div class="ag-meta"><span class="ag-quem">' + (i.pessoa ? '<i>' + esc(i.pessoa.charAt(0)) + '</i>' + esc(i.pessoa) + (i.cargo && i.cargo !== i.pessoa ? ' · ' + esc(i.cargo) : '') : '<i>?</i>Responsável não definido') + '</span>' +
+        '<span>' + esc(i.freq) + '</span><span>Última: ' + (i.ultima ? esc(fmtDT(i.ultima)) : 'não registrada') + '</span></div></div></article>';
+    }
+    var chips = [['todas', 'Todas (' + itens.length + ')'], ['relatorios', 'Relatórios e checagens']].concat(Object.keys(pessoas).sort().map(function (k) { return [k, k + ' (' + pessoas[k] + ')']; }));
+    mount.innerHTML = '<div class="page-head"><h1 class="page-title">Rotinas</h1><p>A agenda do dia da sua equipe: quem faz o quê, a que horas, e se já rodou hoje.</p></div>' +
+      '<div class="ag-kpis"><div class="card"><span class="kpi-label">Rotinas na agenda</span><div class="kpi-value">' + itens.length + '</div></div>' +
+      '<div class="card"><span class="kpi-label">Rodaram hoje</span><div class="kpi-value ag-v-ok">' + feitas + '</div></div>' +
+      '<div class="card"><span class="kpi-label">Ainda vão rodar</span><div class="kpi-value">' + proximas + '</div></div>' +
+      '<div class="card"><span class="kpi-label">Sem registro hoje</span><div class="kpi-value ag-v-falta">' + faltas + '</div></div></div>' +
+      '<div class="ag-filtros" role="tablist">' + chips.map(function (c) { return '<button type="button" class="ag-chip' + (filtroAgenda === c[0] ? ' on' : '') + '" data-f="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="ag-dia card"><div class="ag-dia-h"><h2>Hoje</h2><span class="caption">' + esc(fmtDate(hoje)) + ' · horário da Bahia</span></div>' +
+      (Object.keys(horas).length ? Object.keys(horas).sort().map(function (h) {
+        return '<div class="ag-slot' + (h === agoraH ? ' ag-agora' : '') + '"><div class="ag-slot-h">' + h + 'h' + (h === agoraH ? '<small>agora</small>' : '') + '</div><div class="ag-slot-c">' + horas[h].map(cartao).join('') + '</div></div>';
+      }).join('') : '<p class="caption">Nenhuma rotina neste filtro.</p>') +
+      (semHora.length ? '<div class="ag-slot"><div class="ag-slot-h">Intervalo</div><div class="ag-slot-c">' + semHora.map(cartao).join('') + '</div></div>' : '') +
+      '</div><div class="rd-wrap mt-5"></div>' +
+      '<p class="source-line">"Rodou hoje" só aparece quando existe execução registrada hoje. Sem registro, a agenda mostra "Sem registro hoje", nunca um resultado inventado.</p>';
+    mount.querySelectorAll('.ag-chip').forEach(function (b) { b.addEventListener('click', function () { filtroAgenda = b.getAttribute('data-f'); renderAgenda(params, mount); }); });
+    var w = mount.querySelector('.rd-wrap');
+    if (w && Abacaxi.rotinaDia) { w.innerHTML = '<details class="card ag-extra"><summary><b>Reuniões, relatório da daily e POPs</b></summary>' + Abacaxi.rotinaDia.html() + '</details>'; Abacaxi.rotinaDia.bind(mount); }
+  }
+
+  /* ======================= PAINEL DE METAS (Objetivos) ======================= */
+  var GRUPO_NOME = { youtube: 'Canais do YouTube', instagram: 'Instagram', shopee: 'Shopee', planos: 'Planos a pagar' };
+  function renderObjetivos(params, mount) {
+    var ms = Abacaxi.metas ? Abacaxi.metas.calcular() : [];
+    function pctMeta(m) {
+      var ps = (m.barras || []).filter(function (b) { return b.atual != null && b.alvo; }).map(function (b) { return Math.min(100, b.atual / b.alvo * 100); });
+      return ps.length ? ps.reduce(function (a, b) { return a + b; }, 0) / ps.length : null;
+    }
+    var comDado = ms.filter(function (m) { return pctMeta(m) != null; });
+    var concl = comDado.filter(function (m) { return pctMeta(m) >= 100; }).length;
+    var media = comDado.length ? comDado.reduce(function (a, m) { return a + pctMeta(m); }, 0) / comDado.length : null;
+    var hoje = Date.now();
+    var vencendo = ms.filter(function (m) { if (!m.prazo) return false; var d = (new Date(m.prazo + 'T23:59:59-03:00').getTime() - hoje) / 864e5; return d >= 0 && d <= 30 && (pctMeta(m) || 0) < 100; }).length;
+    function pctTxt(v) { return v == null ? 'não disponível' : (v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v)) + '%'; }
+    var grupos = {}; ms.forEach(function (m) { (grupos[m.grupo] = grupos[m.grupo] || []).push(m); });
+    var anel = media == null ? 0 : media;
+    var html = '<div class="page-head"><h1 class="page-title">Objetivos</h1><p>As metas da empresa num painel só, com números reais. Sem dado, aparece "não disponível".</p></div>' +
+      '<div class="ob-topo"><div class="card ob-anel-card"><div class="ob-anel" style="--p:' + anel.toFixed(1) + '"><div><b>' + pctTxt(media) + '</b><small>progresso médio</small></div></div></div>' +
+      '<div class="ob-kpis"><div class="card"><span class="kpi-label">Metas</span><div class="kpi-value">' + ms.length + '</div></div>' +
+      '<div class="card"><span class="kpi-label">Concluídas</span><div class="kpi-value ag-v-ok">' + concl + '</div></div>' +
+      '<div class="card"><span class="kpi-label">Em andamento</span><div class="kpi-value">' + (comDado.length - concl) + '</div></div>' +
+      '<div class="card"><span class="kpi-label">Prazo em até 30 dias</span><div class="kpi-value ag-v-falta">' + vencendo + '</div></div></div></div>';
+    if (!ms.length) html += '<div class="card"><p class="caption">Metas não disponíveis.</p></div>';
+    Object.keys(grupos).forEach(function (g) {
+      html += '<div class="card ob-grupo"><div class="card-head"><h2 class="card-title">' + esc(GRUPO_NOME[g] || g) + '</h2><span class="caption">' + grupos[g].length + ' meta' + (grupos[g].length > 1 ? 's' : '') + '</span></div>' +
+        grupos[g].map(function (m) {
+          var dias = m.prazo ? Math.ceil((new Date(m.prazo + 'T23:59:59-03:00').getTime() - hoje) / 864e5) : null;
+          return '<div class="ob-linha"><div class="ob-nome">' + (m.logo ? '<img src="' + esc(m.logo) + '" alt="" loading="lazy">' : '') + '<div><b>' + esc(m.titulo) + '</b><small>' + esc(m.sub || '') + (dias != null ? ' · ' + (dias >= 0 ? dias + ' dias até ' + fmtDate(m.prazo) : 'prazo vencido em ' + fmtDate(m.prazo)) : '') + '</small></div></div>' +
+            '<div class="ob-barras">' + (m.barras || []).map(function (b) {
+              var tem = b.atual != null, pc = tem && b.alvo ? Math.min(100, b.atual / b.alvo * 100) : 0;
+              return '<div class="ob-b"><div class="ob-b-l"><span>' + esc(b.rot) + '</span><b>' + (tem ? b.fmt(b.atual) : 'não disponível') + ' <small>/ ' + b.fmt(b.alvo) + '</small></b></div><div class="ob-bar"><i style="width:' + (tem ? Math.max(pc, 1) : 0) + '%"></i></div></div>';
+            }).join('') + '</div><div class="ob-pct">' + (pctMeta(m) == null ? '<span class="caption">sem dado</span>' : pctTxt(pctMeta(m))) + '</div></div>';
+        }).join('') + '</div>';
+    });
+    mount.innerHTML = html;
+  }
   Abacaxi.registerPage({
     id: 'rotinas',
     rota: '/rotinas',
     titulo: 'Rotinas',
     data: ['rotinas', 'metas', 'agentes', 'empresa'],
-    render: function (p, m) { render(p, m, 'rotinas'); },
+    render: renderAgenda,
     atualizar: function (p, m) {
-      var w = m.querySelector('.rd-wrap');
-      if (!w || !Abacaxi.rotinaDia) return render(p, m, 'rotinas');
-      if (m.querySelector('.rd details[open]') && document.activeElement && w.contains(document.activeElement)) return;
-      w.innerHTML = Abacaxi.rotinaDia.html();
+      if (m.querySelector('details[open]') && document.activeElement && m.contains(document.activeElement)) return;
+      renderAgenda(p, m);
     }
   });
   Abacaxi.registerPage({
@@ -324,6 +440,6 @@
     rota: '/objetivos',
     titulo: 'Objetivos',
     data: ['rotinas', 'metas', 'agentes', 'canais'],
-    render: function (p, m) { render(p, m, 'objetivos'); }
+    render: renderObjetivos
   });
 })();
