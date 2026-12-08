@@ -580,7 +580,7 @@
   Abacaxi.registerPage({
     id: 'chat',
     rota: '/chat',
-    titulo: 'Chat com Caxy',
+    titulo: 'Conversa',
     data: ['metricas', 'episodios', 'metas', 'afiliados', 'agentes', 'rotinas', 'canais', 'integracoes'],
     render: render
   });

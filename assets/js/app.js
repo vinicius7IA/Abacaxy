@@ -207,7 +207,7 @@
 
   /* ------------------------------------------------------------------ navegação */
   var NAV = [
-    { id: 'chat', rota: '/chat', label: 'Chat com Caxy', icon: 'chat', baxi: true, mobile: true },
+    { id: 'chat', rota: '/chat', label: 'Conversa', icon: 'chat', baxi: true, mobile: true },
     { secao: 'Operação' },
     { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
     { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao', mobile: true },
@@ -272,7 +272,7 @@
       var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca.webp" alt="">' : (item.museLogo ? '<img class="nav-muse" src="/assets/img/marcas/muse.webp" alt="">' : (ICONS[item.icon] || ''));
       var out = '<a class="nav-item' + (item.baxi ? ' nav-chat' : '') + (ativo ? ' active' : '') + '" href="#' + item.rota + '"' +
         (ativo ? ' aria-current="page"' : '') + '>' +
-        icone + '<span>' + escapeHtml(item.label) + '</span>' + (item.baxi ? '<span class="nav-ia">IA</span>' : '') + badgeHtml + '</a>';
+        icone + '<span>' + escapeHtml(item.label) + '</span>' + '' + badgeHtml + '</a>';
       if (item.submenu && path.indexOf('/canais') === 0) {
         out += '<div class="nav-sub">' + subs.map(function (c) {
           var subAtivo = path === '/canais/' + c.slug;
