@@ -17,6 +17,7 @@
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (r.status === 401) { sair(true); throw new Error('Sua sessão terminou. Entre de novo.'); }
+          if (r.status === 403 && j.erro === 'trocar_senha') { $('#app').hidden = true; mostrarEntrada('trocar'); throw new Error(''); }
           if (!r.ok) throw new Error(j.erro || 'Não deu certo agora. Tente de novo.');
           return j;
         });
@@ -26,24 +27,30 @@
   function sair(silencio) { guardar(''); EST = null; clearTimeout(timer); $('#app').hidden = true; $('#topo-dir').hidden = true; $('#assist-btn').hidden = true; $('#assist').hidden = true; mostrarEntrada(true); if (!silencio) toast('Você saiu.'); }
 
   // ---------- Entrada ----------
-  function mostrarEntrada(entrar) {
+  // Não existe cadastro aberto: o comprador entra com o e-mail da compra + senha inicial e cria a própria senha.
+  function mostrarEntrada(modo) {
+    modo = modo === true || !modo ? 'entrar' : modo;
     $('#entrada').hidden = false;
-    $('#f-criar').hidden = !!entrar; $('#f-entrar').hidden = !entrar;
-    $('#entrada-titulo').textContent = entrar ? 'Entrar' : 'Crie sua conta';
-    $('#entrada-sub').textContent = entrar ? 'Entre para continuar de onde parou.' : 'Em poucos passos você conecta suas contas e o Abacaxy começa a produzir com o seu Muse. Você não escreve nenhum prompt.';
+    $('#f-entrar').hidden = modo !== 'entrar'; $('#esqueci').hidden = modo !== 'esqueci'; $('#f-trocar').hidden = modo !== 'trocar';
+    $('#entrada-titulo').textContent = modo === 'trocar' ? 'Crie sua senha' : modo === 'esqueci' ? 'Esqueci a senha' : 'Entrar';
+    $('#entrada-sub').textContent = modo === 'trocar' ? 'Primeiro acesso: troque a senha do grupo por uma só sua. Depois disso a senha inicial deixa de valer para a sua conta.'
+      : modo === 'esqueci' ? '' : 'Use o e-mail da sua compra e a senha que você recebeu no grupo.';
+    $('#entrada-sub').hidden = modo === 'esqueci';
   }
-  $('#ir-entrar').onclick = function (e) { e.preventDefault(); mostrarEntrada(true); };
-  $('#ir-criar').onclick = function (e) { e.preventDefault(); mostrarEntrada(false); };
-  $('#f-criar').onsubmit = function (e) {
-    e.preventDefault(); var f = e.target, b = f.querySelector('button'); var m = $('#m-criar'); m.textContent = ''; b.disabled = true;
-    fetch('/api/cliente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'criar_conta', nome: f.nome.value, empresa: f.empresa.value, email: f.email.value, senha: f.senha.value, aceite: f.aceite.checked }) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || 'Não consegui criar a conta.'); return j; }); })
-      .then(function (j) { guardar(j.token); f.reset(); iniciar(); }).catch(function (x) { m.textContent = x.message; }).then(function () { b.disabled = false; });
+  $('#ir-esqueci').onclick = function (e) { e.preventDefault(); mostrarEntrada('esqueci'); };
+  $('#ir-entrar').onclick = function (e) { e.preventDefault(); mostrarEntrada('entrar'); };
+  $('#f-trocar').onsubmit = function (e) {
+    e.preventDefault(); var f = e.target, b = f.querySelector('button'); var m = $('#m-trocar'); m.textContent = '';
+    if (f.senha.value !== f.senha2.value) { m.textContent = 'As duas senhas não são iguais.'; return; }
+    b.disabled = true;
+    fetch('/api/cliente', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN }, body: JSON.stringify({ acao: 'trocar_senha', senha: f.senha.value, aceite: f.aceite.checked }) })
+      .then(function (r) { return r.json().then(function (j) { if (r.status === 401) { sair(true); throw new Error('Sua sessão terminou. Entre de novo.'); } if (!r.ok) throw new Error(j.erro || 'Não consegui salvar a senha.'); return j; }); })
+      .then(function (j) { guardar(j.token); f.reset(); toast('Senha criada. Vamos montar a sua conta.'); iniciar(); }).catch(function (x) { m.textContent = x.message; }).then(function () { b.disabled = false; });
   };
   $('#f-entrar').onsubmit = function (e) {
     e.preventDefault(); var f = e.target, b = f.querySelector('button'); var m = $('#m-entrar'); m.textContent = ''; b.disabled = true;
     fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: f.email.value, senha: f.senha.value }) })
-      .then(function (r) { return r.json().then(function (j) { if (r.status === 429) throw new Error('Muitas tentativas. Espere alguns minutos.'); if (!r.ok) throw new Error('E-mail ou senha incorretos.'); return j; }); })
+      .then(function (r) { return r.json().then(function (j) { if (r.status === 429) throw new Error('Muitas tentativas. Espere alguns minutos.'); if (j.erro === 'email_nao_liberado') throw new Error('Esse e-mail ainda não foi liberado. Use o e-mail da compra ou fale com a equipe no grupo.'); if (!r.ok) throw new Error('E-mail ou senha incorretos.'); return j; }); })
       .then(function (j) {
         if (j.tipo === 'cliente') { guardar(j.token); f.reset(); iniciar(); return; }
         try { localStorage.setItem('abacaxy_token', j.token); } catch (x) {}
@@ -60,7 +67,7 @@
       EST = e; $('#app').hidden = false; $('#topo-dir').hidden = false; $('#assist-btn').hidden = false;
       $('#topo-nome').textContent = e.empresa.nome || '';
       lerHash(); render(true); agendar();
-    }).catch(function (x) { if (TOKEN) toast(x.message); });
+    }).catch(function (x) { if (TOKEN && x.message) toast(x.message); });
   }
   function lerHash() {
     var h = location.hash.slice(1); if (!h) return;

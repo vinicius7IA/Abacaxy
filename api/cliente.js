@@ -322,24 +322,22 @@ module.exports = async (req, res) => {
   try {
     if (via === 'mcp') return await mcpCliente(req, res);
     const b = req.body && typeof req.body === 'object' ? req.body : {};
-    if (b.acao === 'criar_conta') {
-      if (!(await dentroDoLimite('cadastro:' + origem(req), 5, 3600))) return send(res, 429, { erro: 'Muitos cadastros seguidos deste endereço. Tente mais tarde.' });
-      const nome = String(b.nome || '').trim().slice(0, 120), empresa = String(b.empresa || '').trim().slice(0, 120), email = String(b.email || '').trim().toLowerCase();
-      if (!nome) return send(res, 400, { erro: 'Informe o seu nome.' });
-      if (!emailValido(email)) return send(res, 400, { erro: 'E-mail inválido.' });
-      const fraca = senhaFraca(b.senha); if (fraca) return send(res, 400, { erro: fraca });
-      if (!b.aceite) return send(res, 400, { erro: 'Confirme que leu como seus dados são usados.' });
-      let r;
-      // e-mails em domínios reservados (.test / .invalid) não existem na internet: viram conta de teste
-      const teste = /\.(test|invalid)$/.test(email);
-      try { r = await rpc('abacaxi_cli_conta_criar', { p_payload: { email, nome, empresa: empresa || nome, senha_hash: hashSenha(b.senha), teste } }); }
-      catch (e) { if (/email_em_uso/.test(e.message)) return send(res, 400, { erro: 'Esse e-mail já tem conta. Entre com ele.' }); throw e; }
-      const exp = Date.now() + DIAS * 86400000;
-      return send(res, 200, { token: sign({ exp, tipo: 'cliente', uid: r.usuario_id, emp: r.empresa_id, nome }), expira: new Date(exp).toISOString() });
-    }
+    // Cadastro aberto foi fechado: a conta nasce no 1º acesso com o e-mail da compra (liberado pelo dono) — ver api/login.js.
+    if (b.acao === 'criar_conta') return send(res, 403, { erro: 'Não existe cadastro aberto. Entre com o e-mail usado na compra e a senha que você recebeu no grupo.' });
     const s = verify(bearer(req), 'cliente');
     if (!s || !s.emp) return send(res, 401, { erro: 'nao_autenticado' });
     if (!(await dentroDoLimite('cli:' + s.emp, 240, 60))) return send(res, 429, { erro: 'Muitos pedidos. Espere um pouco.' });
+    if (b.acao === 'trocar_senha') {
+      const nova = String(b.senha || '');
+      const fraca = senhaFraca(nova); if (fraca) return send(res, 400, { erro: fraca });
+      if (s.trocar && !b.aceite) return send(res, 400, { erro: 'Confirme que leu os Termos de uso e a Política de privacidade.' });
+      if (env('CLIENTE_SENHA_INICIAL') && nova === env('CLIENTE_SENHA_INICIAL')) return send(res, 400, { erro: 'Escolha uma senha diferente da senha inicial.' });
+      await rpc('abacaxi_cli_trocar_senha', { p_usuario: s.uid, p_hash: hashSenha(nova) });
+      const exp = Date.now() + DIAS * 86400000;
+      return send(res, 200, { ok: true, token: sign({ exp, tipo: 'cliente', uid: s.uid, emp: s.emp, nome: s.nome || '' }), expira: new Date(exp).toISOString() });
+    }
+    // senha inicial (ou redefinida pelo dono): nada funciona até criar a própria senha
+    if (s.trocar) return send(res, 403, { erro: 'trocar_senha' });
     return await acao(req, res, s, b);
   } catch (e) {
     if (/empresa_nao_encontrada/.test(e.message || '')) return send(res, 401, { erro: 'nao_autenticado' });

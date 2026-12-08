@@ -80,6 +80,18 @@
     {
       "source": "/api/mcp-cliente",
       "destination": "/api/cliente?via=mcp"
+    },
+    {
+      "source": "/entrar",
+      "destination": "/comecar.html"
+    },
+    {
+      "source": "/termos",
+      "destination": "/termos.html"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacidade.html"
     }
   ]
 }

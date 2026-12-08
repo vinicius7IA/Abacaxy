@@ -23,28 +23,29 @@
     </div>
   </header>
 
-  <!-- Entrada: criar conta ou entrar -->
+  <!-- Entrada: só entrar (a conta nasce no 1º acesso com o e-mail da compra) -->
   <main id="entrada" class="entrada" hidden>
     <section class="cartao entrada-card">
       <img class="caxy" src="assets/img/caxy/caxy-acordando.webp" alt="" width="120" height="120">
-      <h1 id="entrada-titulo">Crie sua conta</h1>
-      <p class="sub" id="entrada-sub">Em poucos passos você conecta suas contas e o Abacaxy começa a produzir com o seu Muse. Você não escreve nenhum prompt.</p>
-      <form id="f-criar" class="form" autocomplete="on">
-        <label>Seu nome<input name="nome" required maxlength="120" autocomplete="name"></label>
-        <label>Nome do seu projeto ou empresa <small>(opcional)</small><input name="empresa" maxlength="120" autocomplete="organization"></label>
-        <label>E-mail<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
-        <label>Senha <small>(10+ caracteres, letras e números)</small><input name="senha" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
-        <label class="check"><input name="aceite" type="checkbox" required> Entendi: minhas chaves e conexões ficam cifradas, nada é postado sem a minha aprovação e posso excluir a conta quando quiser.</label>
-        <button class="btn" type="submit">Criar conta</button>
-        <p class="msg" id="m-criar" role="alert"></p>
-        <p class="troca">Já tem conta? <a href="#" id="ir-entrar">Entrar</a></p>
-      </form>
-      <form id="f-entrar" class="form" hidden autocomplete="on">
-        <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
-        <label>Senha<input name="senha" type="password" required autocomplete="current-password"></label>
+      <h1 id="entrada-titulo">Entrar</h1>
+      <p class="sub" id="entrada-sub">Use o e-mail da sua compra e a senha que você recebeu no grupo.</p>
+      <form id="f-entrar" class="form" autocomplete="on">
+        <label>E-mail da compra<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+        <label>Senha<input name="senha" type="password" required maxlength="200" autocomplete="current-password"></label>
         <button class="btn" type="submit">Entrar</button>
         <p class="msg" id="m-entrar" role="alert"></p>
-        <p class="troca">Ainda não tem conta? <a href="#" id="ir-criar">Criar conta</a></p>
+        <p class="troca"><a href="#" id="ir-esqueci">Esqueci a senha</a></p>
+      </form>
+      <div id="esqueci" class="form" hidden>
+        <p class="sub">Peça a redefinição no grupo do WhatsApp do Abacaxy, com o e-mail da sua compra. A equipe volta a sua senha para a senha inicial do grupo e, ao entrar, você cria uma senha nova.</p>
+        <p class="troca"><a href="#" id="ir-entrar">Voltar para entrar</a></p>
+      </div>
+      <form id="f-trocar" class="form" hidden autocomplete="on">
+        <label>Nova senha <small>(10+ caracteres, letras e números)</small><input name="senha" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+        <label>Repita a nova senha<input name="senha2" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+        <label class="check"><input name="aceite" type="checkbox" required> Li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>. Minhas chaves ficam cifradas e nada é postado sem a minha aprovação.</label>
+        <button class="btn" type="submit">Salvar e continuar</button>
+        <p class="msg" id="m-trocar" role="alert"></p>
       </form>
     </section>
   </main>
