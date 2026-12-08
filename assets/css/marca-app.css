@@ -301,3 +301,35 @@ body.modo-admin-on .sidebar { box-shadow: inset -1px 0 0 rgba(163,230,53,.25); }
 .cfg-botoes { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .cfg-botoes label.btn { cursor: pointer; }
 .adm-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important; }
+
+/* ===== Sala de reunião: painel lateral escuro (nomes sempre legíveis) + webcam do PC ===== */
+.meet-lado{background:#16181b;color:#f1f3f4;border:1px solid rgba(255,255,255,.08)}
+.meet-lado .caption,.ml-chat li small,.ml-chat li.vazio,.ml-sub,.ml-pes small,.ml-dec small{color:#a3a7a0!important}
+.meet-lado b,.ml-pes b,.ml-chat li b,.ml-cab h3,.ml-dec,.ml-dec b{color:#f4f6f1!important}
+.ml-chat li p{color:#dfe3dc}
+.ml-chat li.eu b{color:#bef264!important}
+.ml-cab .btn{color:#f1f3f4}
+.ml-form,.ml-assist{border-top-color:rgba(255,255,255,.08)!important}
+.ml-form textarea,.meet-lado .input,.meet-lado select{background:#22252a!important;color:#f4f6f1!important;border-color:rgba(255,255,255,.14)!important}
+.meet-lado select option,.meet-lado select optgroup{background:#22252a;color:#f4f6f1}
+.meet-lado .btn-secondary{background:#a3e635!important;color:#0b1204!important;border-color:transparent!important}
+.meet-lado .btn-ghost{color:#f1f3f4!important;border-color:rgba(255,255,255,.18)!important}
+.mt-nome{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.mt-nome small{color:rgba(255,255,255,.8)!important}
+.mt .mt-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);border-radius:inherit;background:#000}
+.mt-cam-bt{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:#fff;font:600 13.5px/1 inherit;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2}
+.mt-cam-bt:hover{background:rgba(0,0,0,.75)}
+.mt-cam-bt svg,.mc-b[data-mc="cam"] svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mt-cam-bt.off{border-color:rgba(163,230,53,.6)}
+@media (max-width:760px){
+  .meet-ctl{gap:7px;flex-wrap:nowrap;padding-left:8px;padding-right:8px}
+  .meet-ctl .mc-b{width:42px;height:42px;flex:none}
+  .meet-ctl .mc-b.sair{width:52px}
+  .meet-ctl .mc-b svg{width:20px;height:20px}
+  .mt-cam-bt{bottom:40px;padding:8px 14px;font-size:13px}
+}
+@media (max-width:760px){
+  .meet:not(.cheia){height:auto;min-height:calc(100dvh - 170px)}
+  .meet:not(.cheia) .meet-lobby{overflow:visible;padding:14px 12px}
+  .meet:not(.cheia) .mt.lobby{aspect-ratio:16/11}
+}
