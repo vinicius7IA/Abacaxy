@@ -208,14 +208,14 @@
 
   /* ------------------------------------------------------------------ navegação */
   var NAV = [
-    { id: 'chat', rota: '/chat', label: 'Conversa', icon: 'chat', baxi: true, mobile: true },
     { secao: 'Operação' },
+    { id: 'chat', rota: '/chat', label: 'Conversa', icon: 'chat', baxi: true, mobile: true },
     { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
     { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao', mobile: true },
     { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true, mobile: true },
     { id: 'escritorio', rota: '/escritorio', label: 'Escritório', icon: 'escritorio', mobile: true },
     { id: 'reuniao', rota: '/reuniao', label: 'Sala de Reunião', icon: 'reuniao', mobile: true },
-    { secao: 'Agentes e automação' },
+    { secao: 'Equipe' },
     { id: 'agentes', rota: '/agentes', label: 'Agentes', icon: 'agentes', mobile: true },
     { id: 'rotinas', rota: '/rotinas', label: 'Rotinas', icon: 'rotinas' },
     { id: 'objetivos', rota: '/objetivos', label: 'Objetivos', icon: 'objetivos' },
@@ -228,7 +228,6 @@
     { id: 'brand', rota: '/brand', label: 'Brand book', icon: 'objetivos' },
     { id: 'relatorios', rota: '/relatorios', label: 'Relatórios', icon: 'relatorios' },
     { secao: 'Sistema' },
-    { id: 'muse', rota: '/muse', label: 'Conectar agentes', icon: 'integracoes', museLogo: true },
     { id: 'integracoes', rota: '/integracoes', label: 'Integrações', icon: 'integracoes' },
     { id: 'conta', rota: '/conta', label: 'Conta e configurações', icon: 'conta' }
   ];
@@ -263,7 +262,7 @@
     var lista = modoAdmin() ? [{ secao: 'Administração' }, { id: 'admin', rota: '/admin', label: 'Clientes e acessos', icon: 'cadeado' }].concat(NAV) : NAV;
     var html = lista.map(function (item) {
       if (item.secao) return '<div class="nav-section">' + escapeHtml(item.secao) + '</div>';
-      var ativo = path === item.rota || (item.id !== 'visao-geral' && path.indexOf(item.rota + '/') === 0) || (item.id === 'canais' && path.indexOf('/canais') === 0);
+      var ativo = path === item.rota || (item.id !== 'visao-geral' && path.indexOf(item.rota + '/') === 0) || (item.id === 'canais' && path.indexOf('/canais') === 0) || (item.id === 'integracoes' && path.indexOf('/muse') === 0);
       var badgeHtml = '';
       if (item.badge === 'producao' && badges.producao > 0) {
         badgeHtml = '<span class="nav-badge"><span class="dot"></span>' + badges.producao + ' travado</span>';
@@ -272,7 +271,7 @@
         badgeHtml = '<span class="nav-badge"><span class="dot"></span>pendente</span>';
       }
       var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca-anim.webp" alt="" width="26" height="26">' : (item.museLogo ? '<img class="nav-muse" src="/assets/img/marcas/muse.webp" alt="">' : (ICONS[item.icon] || ''));
-      var out = '<a class="nav-item' + (item.baxi ? ' nav-chat' : '') + (ativo ? ' active' : '') + '" href="#' + item.rota + '"' +
+      var out = '<a class="nav-item' + (item.baxi ? ' nav-chat' : '') + (ativo ? ' active' : '') + '" href="#' + item.rota + '" title="' + escapeHtml(item.label) + '"' +
         (ativo ? ' aria-current="page"' : '') + '>' +
         icone + '<span>' + escapeHtml(item.label) + '</span>' + '' + badgeHtml + '</a>';
       if (item.submenu && path.indexOf('/canais') === 0) {
@@ -737,6 +736,44 @@
       ROOT.Abacaxi.eu = eu;
     }).catch(function () {});
   }
+  /* menu recolhível no PC (só ícones) · a escolha fica guardada neste navegador */
+  function initRecolher() {
+    var b = DOC.getElementById('sb-recolher'); if (!b) return;
+    function aplicar(mini) {
+      DOC.body.classList.toggle('sb-mini', mini);
+      b.setAttribute('aria-label', mini ? 'Abrir menu' : 'Recolher menu'); b.title = mini ? 'Abrir menu' : 'Recolher menu';
+      try { ROOT.localStorage.setItem('abacaxy_menu_mini', mini ? '1' : '0'); } catch (e) {}
+    }
+    var ini = false; try { ini = ROOT.localStorage.getItem('abacaxy_menu_mini') === '1'; } catch (e) {}
+    aplicar(ini);
+    b.addEventListener('click', function () { aplicar(!DOC.body.classList.contains('sb-mini')); });
+  }
+  /* trocar a foto direto pelo menu: reduz no navegador (160 px, JPEG) e guarda no servidor */
+  function initFotoRapida() {
+    var bt = DOC.getElementById('u-foto-bt'), arq = DOC.getElementById('u-foto-arq'); if (!bt || !arq) return;
+    bt.addEventListener('click', function () { arq.click(); });
+    arq.addEventListener('change', function () {
+      var f = arq.files && arq.files[0]; if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var L = 160, c = DOC.createElement('canvas'); c.width = L; c.height = L;
+          var lado = Math.min(im.width, im.height);
+          c.getContext('2d').drawImage(im, (im.width - lado) / 2, (im.height - lado) / 2, lado, lado, 0, 0, L, L);
+          var url = c.toDataURL('image/jpeg', 0.82);
+          api('/api/conta', { acao: 'foto', foto: url }).then(function () {
+            var u = DOC.getElementById('u-foto'); if (u) u.src = url;
+            if (ROOT.Abacaxi.eu) ROOT.Abacaxi.eu.foto = url;
+            if (ROOT.Abacaxi.toast) ROOT.Abacaxi.toast('Foto atualizada.');
+          }).catch(function (e) { alert('Não consegui salvar a foto: ' + e.message); });
+        };
+        im.onerror = function () { alert('Não consegui ler essa imagem.'); };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(f); arq.value = '';
+    });
+  }
   function nomeDaSessao() {
     try {
       var bin = atob(token().split('.')[0].replace(/-/g, '+').replace(/_/g, '/'));
@@ -753,6 +790,8 @@
     var bm = DOC.getElementById('modo-admin');
     if (bm) bm.addEventListener('click', function () { try { ROOT.localStorage.setItem('abacaxy_modo', modoAdmin() ? 'usuario' : 'admin'); } catch (e) {} aplicarModo(true); });
     carregarPerfil();
+    initRecolher();
+    initFotoRapida();
     DOC.body.classList.add('entrando'); setTimeout(function () { DOC.body.classList.remove('entrando'); }, 900);
     injetarMascote();
     initMenuMobile();
