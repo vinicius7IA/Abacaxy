@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Comece no Abacaxy</title>
+  <meta name="description" content="Conecte suas contas e o Abacaxy produz seus vídeos com o seu Muse.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <meta name="theme-color" content="#0B0F14">
+  <link rel="stylesheet" href="assets/css/comecar.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="/comecar.html" aria-label="Abacaxy">
+      <svg viewBox="0 0 48 64" aria-hidden="true"><defs><clipPath id="pb"><ellipse cx="24" cy="42" rx="17" ry="20.5"/></clipPath></defs><path d="M24 2c2 6 1 9 0 13-1-4-2-7 0-13zM14 9c4 2 6 5 7 9-4-1-7-4-7-9zM34 9c0 5-3 8-7 9 1-4 3-7 7-9zM9 17c5 0 9 2 11 6-5 1-9-1-11-6zM39 17c-2 5-6 7-11 6 2-4 6-6 11-6z" fill="#A3E635"/><ellipse cx="24" cy="42" rx="17" ry="20.5" fill="#A3E635"/><g clip-path="url(#pb)" stroke="#0B0F14" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M0 30l48 28M0 44l48 28M0 16l48 28M0 58l30 14"/><path d="M48 30L0 58M48 44L0 72M48 16L0 44M48 58L18 72M48 2L0 30"/></g></svg>
+      <span>Abacaxy</span>
+    </a>
+    <div class="topo-dir" id="topo-dir" hidden>
+      <span id="topo-nome"></span>
+      <button class="btn fantasma" id="btn-conta" type="button">Conta</button>
+      <button class="btn fantasma" id="btn-sair" type="button">Sair</button>
+    </div>
+  </header>
+
+  <!-- Entrada: criar conta ou entrar -->
+  <main id="entrada" class="entrada" hidden>
+    <section class="cartao entrada-card">
+      <img class="caxy" src="assets/img/caxy/caxy-acordando.webp" alt="" width="120" height="120">
+      <h1 id="entrada-titulo">Crie sua conta</h1>
+      <p class="sub" id="entrada-sub">Em poucos passos você conecta suas contas e o Abacaxy começa a produzir com o seu Muse. Você não escreve nenhum prompt.</p>
+      <form id="f-criar" class="form" autocomplete="on">
+        <label>Seu nome<input name="nome" required maxlength="120" autocomplete="name"></label>
+        <label>Nome do seu projeto ou empresa <small>(opcional)</small><input name="empresa" maxlength="120" autocomplete="organization"></label>
+        <label>E-mail<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+        <label>Senha <small>(10+ caracteres, letras e números)</small><input name="senha" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+        <label class="check"><input name="aceite" type="checkbox" required> Entendi: minhas chaves e conexões ficam cifradas, nada é postado sem a minha aprovação e posso excluir a conta quando quiser.</label>
+        <button class="btn" type="submit">Criar conta</button>
+        <p class="msg" id="m-criar" role="alert"></p>
+        <p class="troca">Já tem conta? <a href="#" id="ir-entrar">Entrar</a></p>
+      </form>
+      <form id="f-entrar" class="form" hidden autocomplete="on">
+        <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+        <label>Senha<input name="senha" type="password" required autocomplete="current-password"></label>
+        <button class="btn" type="submit">Entrar</button>
+        <p class="msg" id="m-entrar" role="alert"></p>
+        <p class="troca">Ainda não tem conta? <a href="#" id="ir-criar">Criar conta</a></p>
+      </form>
+    </section>
+  </main>
+
+  <!-- Área do cliente -->
+  <div id="app" class="app" hidden>
+    <aside class="passos" aria-label="Passo a passo">
+      <ol id="lista-passos"></ol>
+    </aside>
+    <main class="palco">
+      <section class="status" id="status" aria-live="polite"></section>
+      <section id="tela"></section>
+    </main>
+  </div>
+
+  <!-- Assistente -->
+  <button class="assist-btn" id="assist-btn" type="button" hidden aria-expanded="false"><img src="assets/img/caxy/caxy-acordando.webp" alt="" width="28" height="28"> Pergunte ao Abacaxy</button>
+  <section class="assist" id="assist" hidden aria-label="Assistente do Abacaxy">
+    <header><strong>Assistente</strong><button class="x" id="assist-x" type="button" aria-label="Fechar">×</button></header>
+    <div class="assist-msgs" id="assist-msgs"></div>
+    <form id="assist-f"><input id="assist-in" maxlength="1500" placeholder="Pergunte qualquer coisa" autocomplete="off"><button class="btn" type="submit">Enviar</button></form>
+  </section>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script src="assets/js/comecar.js"></script>
+</body>
+</html>

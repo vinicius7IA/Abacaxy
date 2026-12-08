@@ -51,7 +51,7 @@
         '<p class="caption mt-2">' + canais.length + ' canais neste workspace.</p></div>' +
         '<div class="card"><div class="card-head"><h3 class="card-title">Contas conectadas</h3><a class="card-action" href="#/integracoes">Integrações →</a></div>' +
         ints.slice(0, 6).map(function (i) { return '<div class="status-row"><span class="' + (i.status === 'conectada' ? 'dot-live' : 'dot-off') + '"></span><b>' + esc(i.nome) + '</b><span class="secondary" style="margin-left:auto">' + esc(i.conta || 'sem conta') + '</span></div>'; }).join('') + '</div>' +
-        '<div class="card"><div class="card-head"><h3 class="card-title">Links</h3></div><p><a href="/vendas.html" target="_blank" rel="noopener">Página de vendas</a></p></div>' +
+        '<div class="card"><div class="card-head"><h3 class="card-title">Links</h3></div><p><a href="/vendas.html" target="_blank" rel="noopener">Página de vendas</a></p><p><a href="/comecar.html" target="_blank" rel="noopener">Área do cliente (criar conta de cliente)</a></p></div>' +
         '</div>';
       ligar();
     }

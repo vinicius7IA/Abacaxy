@@ -67,6 +67,19 @@
   "functions": {
     "api/chat.js": {
       "maxDuration": 120
+    },
+    "api/cliente.js": {
+      "maxDuration": 120
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/oauth",
+      "destination": "/api/cliente?via=oauth"
+    },
+    {
+      "source": "/api/mcp-cliente",
+      "destination": "/api/cliente?via=mcp"
+    }
+  ]
 }
