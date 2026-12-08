@@ -324,12 +324,8 @@
       '</aside>' +
       '<div class="cx-veu" data-veu></div>' +
       '<section class="cx-main">' +
-        '<header class="cx-top">' +
-          '<button class="cx-icone cx-so-mobile" type="button" data-abrir-lado aria-label="Ver conversas">☰</button>' +
-          '<img class="cx-top-av" src="assets/img/caxy/caxy-cabeca.webp" alt="">' +
-          '<div class="cx-top-txt"><strong>Caxy</strong><span data-status>conectando…</span></div>' +
-          '<button class="cx-icone" type="button" data-nova2 aria-label="Nova conversa" title="Nova conversa">✎</button>' +
-        '</header>' +
+        '<button class="cx-icone cx-so-mobile cx-abrir-lado" type="button" data-abrir-lado aria-label="Ver conversas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg>Conversas</button>' +
+        '<span data-status hidden></span>' +
         '<div class="cx-msgs" data-msgs aria-live="polite"></div>' +
         '<form class="cx-compor" data-form>' +
           '<div class="cx-anexos" data-anexos></div>' +
@@ -356,7 +352,7 @@
       else status.innerHTML = '<i class="cx-off"></i> Modo painel (offline)';
       $('[data-nota]').textContent = estado.ia
         ? 'O Caxy usa os dados reais do painel e nunca aprova vídeos · quem aprova é você.'
-        : 'Modo painel: respostas montadas com os dados carregados. Para a IA responder de verdade, falta a chave da IA do Muse (MODEL_API_KEY) na Vercel.';
+        : 'Modo painel: respondo com os dados carregados. A IA completa liga quando a chave do Muse estiver configurada.';
     }
 
     function desenharLista() {
@@ -372,10 +368,15 @@
       var sug = estado.ia
         ? [['📊', 'Como está a operação hoje?'], ['🎬', 'Quais vídeos estão esperando minha revisão?'], ['💸', 'Quanto gastamos este mês?'], ['🤖', 'O que os agentes fizeram hoje?']]
         : [['📊', 'Quantos canais temos monetizados?'], ['🎬', 'Quais vídeos estão atrasados?'], ['🛒', 'Quanto vendemos pela Shopee?'], ['🤖', 'O que os agentes estão fazendo agora?']];
+      var eps = (Abacaxi.data.episodios && Abacaxi.data.episodios.episodios) || [];
+      var nRev = eps.filter(function (e) { return e.etapa === 8; }).length, nTrav = eps.filter(function (e) { return e.travado; }).length;
+      var aprov = (nRev || nTrav) ? '<div class="cx-pend">' +
+        (nRev ? '<a class="cx-pend-i" href="#/producao"><b>' + nRev + '</b> vídeo' + (nRev > 1 ? 's esperam' : ' espera') + ' sua aprovação<span>Revisar →</span></a>' : '') +
+        (nTrav ? '<a class="cx-pend-i alerta" href="#/visao-geral"><b>' + nTrav + '</b> travado' + (nTrav > 1 ? 's' : '') + ' precisando de você<span>Ver →</span></a>' : '') + '</div>' : '';
       caixa.innerHTML = '<div class="cx-hero">' +
         '<video class="cx-hero-v" src="assets/video/caxy-parado.mp4" poster="assets/img/caxy/caxy-parado.webp" autoplay muted loop playsinline aria-hidden="true"></video>' +
         '<h2>' + (nome ? 'Oi, ' + esc(nome.split(' ')[0]) + '!' : 'Oi!') + ' O que vamos ver hoje?</h2>' +
-        '<p>' + (estado.ia ? 'Pergunte sobre canais, produção, dinheiro ou agentes. Posso comentar em cartões, mover vídeos até a revisão e registrar lançamentos · sempre com dados reais.' : 'Respondo com os dados do painel. Experimente:') + '</p>' +
+        aprov + '<p>' + (estado.ia ? 'Pergunte sobre canais, produção, dinheiro ou agentes. Posso comentar em cartões, mover vídeos até a revisão e registrar lançamentos · sempre com dados reais.' : 'Respondo com os dados do painel. Experimente:') + '</p>' +
         '<div class="cx-sugs">' + sug.map(function (s) { return '<button type="button" class="cx-sug" data-sug="' + esc(s[1]) + '"><span>' + s[0] + '</span>' + esc(s[1]) + '</button>'; }).join('') + '</div></div>';
     }
 
@@ -564,8 +565,9 @@
     /* Ocupa exatamente a altura visível (abaixo do cabeçalho). */
     function encaixar() {
       if (!raiz.isConnected) { window.removeEventListener('resize', encaixar); return; }
+      if (document.body.getAttribute('data-rota') === 'chat') { raiz.style.height = ''; return; } /* tela cheia: o CSS cuida */
       var topo = raiz.getBoundingClientRect().top + window.scrollY;
-      raiz.style.height = Math.max(380, window.innerHeight - topo - 14) + 'px';
+      raiz.style.height = Math.max(380, window.innerHeight - topo) + 'px';
     }
     window.addEventListener('resize', encaixar); encaixar(); setTimeout(encaixar, 60);
 
