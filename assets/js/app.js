@@ -162,39 +162,15 @@
   }
 
   /* ------------------------------------------------------------------ dados */
-  var DATA_FILES = {
-    meta: 'data/meta.json',
-    canais: 'data/canais.json',
-    episodios: 'data/episodios.json',
-    metricas: 'data/metricas.json',
-    afiliados: 'data/afiliados.json',
-    rotinas: 'data/rotinas.json',
-    agentes: 'data/agentes.json',
-    metas: 'data/metas.json',
-    integracoes: 'data/integracoes.json',
-    'producao-extra': 'data/producao-extra.json',
-    empresa: 'data/empresa.json'
-  };
-
   var cache = {};
   var failed = {};
 
+  /* Os dados vêm SÓ do servidor (/api/data, com login). Nada de arquivo estático público. */
   function loadJSON(nome) {
     if (cache[nome]) return Promise.resolve(cache[nome]);
-    if (failed[nome]) return Promise.reject(failed[nome]);
-    return fetch(DATA_FILES[nome])
-      .then(function (resp) {
-        if (!resp.ok) throw new Error('HTTP ' + resp.status + ' ao carregar ' + DATA_FILES[nome]);
-        return resp.json();
-      })
-      .then(function (json) {
-        cache[nome] = json;
-        return json;
-      })
-      .catch(function (err) {
-        failed[nome] = err;
-        throw err;
-      });
+    var err = failed[nome] || new Error('Dados de "' + nome + '" não disponíveis agora.');
+    failed[nome] = err;
+    return Promise.reject(err);
   }
 
   function loadAll(nomes) {
@@ -202,8 +178,8 @@
   }
 
   function retryData(nomes) {
-    nomes.forEach(function (n) { delete failed[n]; delete cache[n]; });
-    return loadAll(nomes);
+    nomes.forEach(function (n) { delete failed[n]; });
+    return (backend ? carregarDoBackend() : Promise.resolve()).then(function () { return loadAll(nomes); });
   }
 
   /* ------------------------------------------------------------------ ícones (SVG inline, sem emoji) */
@@ -619,8 +595,7 @@
     return wrap;
   }
 
-  /* ------------------------------------------------------------------ portão de senha */
-  var SENHA = 'caxy123';
+  /* ------------------------------------------------------------------ portão de login (conferido só no servidor) */
 
   function mostrarShell() {
     if (!DOC) return;
@@ -679,36 +654,51 @@
       e.preventDefault();
       if (backend) {
         if (erro) erro.textContent = 'Entrando…';
-        fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: input.value }) })
+        var em = DOC.getElementById('login-email');
+        var email = em ? em.value.trim() : '';
+        fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(email ? { email: email, senha: input.value } : { senha: input.value }) })
           .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var x = new Error(j.erro); x.j = j; throw x; } return j; }); })
-          .then(function (j) { salvarToken(j.token); return carregarDoBackend(); })
+          .then(function (j) {
+            if (j.tipo === 'cliente') { try { ROOT.localStorage.setItem('abacaxy_cliente', j.token); } catch (e) {} ROOT.location.href = j.destino || '/comecar.html'; throw Object.assign(new Error('cliente'), { silencio: true }); }
+            salvarToken(j.token); return carregarDoBackend();
+          })
           .then(function () { if (erro) erro.textContent = ''; mostrarShell(); boot(); })
           .catch(function (err) {
             var j = err.j || {};
-            if (erro) erro.textContent = err.message === 'senha_invalida' ? 'Senha incorreta.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
+            if (err.silencio) return;
+            if (erro) erro.textContent = err.message === 'use_email' ? 'Agora o acesso é por e-mail: preencha o e-mail e a senha.'
+              : (err.message === 'login_invalido' || err.message === 'senha_invalida') ? 'E-mail ou senha incorretos.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
+              : err.message === 'senha_invalida' ? 'Senha incorreta.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
               : err.message === 'muitas_tentativas' ? 'Muitas tentativas erradas. Por segurança, o acesso deste aparelho está bloqueado por ' + Math.ceil((j.espera_s || 900) / 60) + ' min.'
               : 'Não foi possível entrar agora.';
             input.select();
           });
         return;
       }
-      if (input.value === SENHA) {
-        try { ROOT.localStorage.setItem('caxy_autenticado', 'sim'); } catch (err) { /* sem storage: sessão só */ }
-        mostrarShell();
-        boot();
-      } else {
-        if (erro) erro.textContent = 'Senha incorreta.';
-        input.select();
-      }
+      if (erro) erro.textContent = 'O servidor não respondeu. Confira a internet e tente de novo em instantes.';
+      checarBackend().then(function (h) { backend = h; });
     });
-    input.focus();
+    var emf = DOC.getElementById('login-email'); (emf || input).focus();
   }
 
   /* ------------------------------------------------------------------ boot */
   var iniciado = false;
+  /* Sair: apaga a sessão deste aparelho e volta para o login (com a animação de saída). */
+  function sair() {
+    salvarToken('');
+    try { ROOT.localStorage.removeItem('caxy_autenticado'); } catch (e) {}
+    DOC.body.classList.add('saindo');
+    setTimeout(function () { ROOT.location.hash = ''; ROOT.location.reload(); }, 450);
+  }
+  function nomeDaSessao() {
+    try { var p = JSON.parse(atob(token().split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return p.nome || ''; } catch (e) { return ''; }
+  }
   function boot() {
     if (iniciado || !DOC) return;
     iniciado = true;
+    var bs = DOC.getElementById('sair-btn'); if (bs) bs.addEventListener('click', sair);
+    var un = DOC.getElementById('u-nome'); var nm = nomeDaSessao(); if (un && nm) un.textContent = nm.split(' ')[0];
+    DOC.body.classList.add('entrando'); setTimeout(function () { DOC.body.classList.remove('entrando'); }, 900);
     injetarMascote();
     initMenuMobile();
     initTooltip();
@@ -793,6 +783,7 @@
     temBackend: function () { return !!backend; },
     museStatus: museStatus,
     token: token,
+    sair: sair,
     utils: {
       fmtInt: fmtInt, fmtBRL: fmtBRL, fmtPct: fmtPct,
       fmtDate: fmtDate, fmtDateTime: fmtDateTime,
@@ -808,26 +799,17 @@
 
   /* Boot no navegador: portão primeiro; shell só depois da senha. */
   if (DOC) {
-    var autenticado = false;
-    try { autenticado = ROOT.localStorage.getItem('caxy_autenticado') === 'sim'; } catch (err) { autenticado = false; }
     /* Espera todos os scripts de página se registrarem (DOMContentLoaded), senão a 1ª rota cai no render provisório. */
     var iniciar = function () {
       checarBackend().then(function (h) {
         backend = h;
-        if (backend) {
-          if (!token()) { mostrarGate(); injetarMascote(); initGate(); return; }
+        if (backend && token()) {
           carregarDoBackend().then(function () { mostrarShell(); boot(); })
             .catch(function () { mostrarGate(); injetarMascote(); initGate(); });
           return;
         }
-        if (autenticado) {
-          mostrarShell();
-          boot();
-        } else {
-          mostrarGate();
-          injetarMascote();
-          initGate();
-        }
+        mostrarGate(); injetarMascote(); initGate();
+        if (!backend) { var e = DOC.getElementById('login-erro'); if (e) e.textContent = 'O servidor não respondeu. Tente de novo em instantes.'; }
       });
     };
     if (DOC.readyState === 'loading') DOC.addEventListener('DOMContentLoaded', iniciar); else iniciar();

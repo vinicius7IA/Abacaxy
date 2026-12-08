@@ -1,7 +1,7 @@
 // POST /api/mcp — servidor MCP (Streamable HTTP, JSON-RPC 2.0) do Abacaxy.
 // O Muse conecta aqui com: URL https://<seu-dominio>/api/mcp + header Authorization: Bearer <INGEST_TOKEN>.
 // Leitura = datasets do Supabase. Escrita = eventos REAIS (execuções, snapshots, rotinas) — nunca dados inventados.
-const { env, bearer, safeEqual, rpc, salvarImagem } = require('./_lib');
+const { env, bearer, safeEqual, rpc, salvarImagem, origem, dentroDoLimite } = require('./_lib');
 
 const SERVER = { name: 'abacaxy', version: '2.0.0' };
 const tx = (o) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o, null, 2) }] });
@@ -195,7 +195,13 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') return res.status(405).json({ erro: 'use POST (JSON-RPC)', server: SERVER });
   if (req.method !== 'POST') return res.status(405).end();
-  if (!env('INGEST_TOKEN') || !safeEqual(bearer(req), env('INGEST_TOKEN'))) return res.status(401).setHeader('WWW-Authenticate', 'Bearer').json({ erro: 'nao_autorizado' });
+  const o = origem(req);
+  if (!env('INGEST_TOKEN') || !safeEqual(bearer(req), env('INGEST_TOKEN'))) {
+    // quem erra o token várias vezes fica bloqueado por 15 min (tentativa de adivinhar)
+    if (!(await dentroDoLimite('mcpfalha:' + o, 20, 900))) return res.status(429).json({ erro: 'muitas_tentativas' });
+    return res.status(401).setHeader('WWW-Authenticate', 'Bearer').json({ erro: 'nao_autorizado' });
+  }
+  if (!(await dentroDoLimite('mcp:' + o, 900, 60))) return res.status(429).json({ erro: 'muitos_pedidos', dica: 'espere 1 minuto' });
   const body = req.body;
   const batch = Array.isArray(body);
   if (!body || typeof body !== 'object' || (batch && (!body.length || body.length > 20))) return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'pedido inválido (lote de 1 a 20 chamadas)' } });

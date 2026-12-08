@@ -2,7 +2,7 @@
 // + atividades recentes e histórico do chat. GET /api/data?versao=1 -> só a versão (para o painel atualizar sozinho).
 // Os textos longos das entregas (roteiros inteiros) vão só com o começo: o painel baixa o texto completo quando
 // alguém abre "ler" (POST /api/acao {acao:'entrega_texto'}). Assim cada atualização fica leve.
-const { verify, bearer, rpc, send } = require('./_lib');
+const { sessaoDono, rpc, send } = require('./_lib');
 const PREVIA = 600;
 function enxugar(d) {
   const eps = d && d.datasets && d.datasets.episodios && d.datasets.episodios.payload && d.datasets.episodios.payload.episodios;
@@ -20,7 +20,7 @@ function enxugar(d) {
   return d;
 }
 module.exports = async (req, res) => {
-  if (!verify(bearer(req))) return send(res, 401, { erro: 'nao_autenticado' });
+  if (!(await sessaoDono(req))) return send(res, 401, { erro: 'nao_autenticado' });
   try {
     if (req.query && req.query.versao) return send(res, 200, await rpc('abacaxi_versao', {}));
     send(res, 200, enxugar(await rpc('abacaxi_read', {})));

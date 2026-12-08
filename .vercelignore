@@ -1,0 +1,11 @@
+# Arquivos que NUNCA vão para o site publicado (ficam só no repositório).
+# Dados antigos, documentação interna, migrações do banco e scripts não são páginas do app.
+data/
+docs/
+supabase/
+scripts/
+build/
+prints/
+README.md
+.env.example
+**/*.md

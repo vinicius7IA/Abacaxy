@@ -78,20 +78,15 @@ O site é 100% estático — não precisa de servidor nem de banco de dados.
 
 **GitHub Pages (alternativa, não ativado):** para ativar, vá em **Settings > Pages > Deploy from a branch > main > / (root) > Save**. O site ficaria em: **https://vinicius7IA.github.io/Abacaxy/**
 
-## Login / senha
+## Login e segurança
 
-O dashboard (`index.html`) tem um portão de senha simples: ao abrir a página, é preciso digitar a senha para ver o conteúdo. A página de vendas (`vendas.html`) é pública e não pede senha.
-
-- **Senha inicial: `caxy123`**
-
-### Como trocar a senha
-
-1. Abra o arquivo `assets/js/app.js` neste repositório
-2. Procure a linha `var SENHA = 'caxy123';`
-3. Troque `caxy123` pela nova senha, entre as aspas
-4. Faça o commit — a nova senha passa a valer no próximo acesso
-
-**Atenção — leia isto:** site estático não tem backend, então a senha fica visível no código-fonte para quem souber procurar. É um **portão simples, não segurança real**. Não coloque nenhuma informação sensível neste repositório.
+- O painel (`index.html`) só abre com login conferido **no servidor** (`/api/login`). Nenhuma senha fica no código.
+- Acesso por **e-mail + senha**: em *Conta e configurações*, o dono cria o próprio acesso. Na mesma hora a senha única antiga da Vercel (`ABACAXI_PASSWORD`) deixa de valer, e as sessões abertas com ela caem em até 5 minutos.
+- Senhas ficam no banco só como hash scrypt. Segredos das conexões dos clientes ficam cifrados (AES-256-GCM).
+- Erros de login, de token do MCP e excesso de pedidos são limitados por origem (bloqueio de 15 min).
+- Os dados vêm só de `/api/data` com sessão válida. `data/`, `docs/`, `supabase/` e `scripts/` **não vão para o site publicado** (`.vercelignore`).
+- Os nomes das variáveis de ambiente estão em `.env.example` (sem valores).
+- A página de vendas (`vendas.html`) é pública.
 
 ## Como atualizar os dados
 

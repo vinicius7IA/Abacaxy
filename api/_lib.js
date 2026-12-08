@@ -10,7 +10,9 @@ function sign(payload) {
   return body + '.' + mac;
 }
 
-function verify(token) {
+// Sessão assinada. tipo: 'dono' (painel da Abacaxy, padrão) ou 'cliente' (área do cliente).
+// Um token de cliente NUNCA vale no painel e vice-versa.
+function verify(token, tipo) {
   if (!token || !env('SESSION_SECRET')) return null;
   const [body, mac] = String(token).split('.');
   if (!body || !mac) return null;
@@ -18,7 +20,50 @@ function verify(token) {
   const a = Buffer.from(mac), b = Buffer.from(good);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   let data; try { data = JSON.parse(Buffer.from(body, 'base64url').toString()); } catch (_) { return null; }
-  return data && typeof data.exp === 'number' && data.exp > Date.now() ? data : null;
+  if (!data || typeof data.exp !== 'number' || data.exp <= Date.now()) return null;
+  return (data.tipo || 'dono') === (tipo || 'dono') ? data : null;
+}
+
+// Senhas: scrypt com sal aleatório (só o hash vai para o banco).
+function hashSenha(senha) {
+  const sal = crypto.randomBytes(16);
+  const h = crypto.scryptSync(String(senha), sal, 32, { N: 16384, r: 8, p: 1 });
+  return 'scrypt$' + sal.toString('base64url') + '$' + h.toString('base64url');
+}
+function conferirSenha(senha, guardado) {
+  const [alg, sal, h] = String(guardado || '').split('$');
+  if (alg !== 'scrypt' || !sal || !h) { crypto.scryptSync('x', 'y', 32); return false; }
+  const calc = crypto.scryptSync(String(senha), Buffer.from(sal, 'base64url'), 32, { N: 16384, r: 8, p: 1 });
+  const esp = Buffer.from(h, 'base64url');
+  return esp.length === calc.length && crypto.timingSafeEqual(esp, calc);
+}
+function senhaFraca(senha) {
+  const s = String(senha || '');
+  if (s.length < 10) return 'A senha precisa ter pelo menos 10 caracteres.';
+  if (s.length > 200) return 'Senha longa demais.';
+  if (!/[A-Za-z]/.test(s) || !/[0-9]/.test(s)) return 'Use letras e números na senha.';
+  if (/^(.)\1+$/.test(s) || /123456|abcdef|senha|password|abacax/i.test(s)) return 'Essa senha é fácil de adivinhar. Escolha outra.';
+  return null;
+}
+const emailValido = (e) => typeof e === 'string' && e.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
+
+// Segredos das conexões dos clientes (chave do Muse, tokens do Google etc.): AES-256-GCM.
+// A chave de cifra deriva do SESSION_SECRET (fica só na Vercel). O banco guarda só o texto cifrado.
+function chaveCifra() { return crypto.hkdfSync('sha256', env('SESSION_SECRET'), Buffer.from('abacaxy'), Buffer.from('conexoes-v1'), 32); }
+function cifrar(texto) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', Buffer.from(chaveCifra()), iv);
+  const ct = Buffer.concat([c.update(String(texto), 'utf8'), c.final()]);
+  return 'v1.' + Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url');
+}
+function decifrar(guardado) {
+  if (!guardado || !String(guardado).startsWith('v1.')) return null;
+  try {
+    const raw = Buffer.from(String(guardado).slice(3), 'base64url');
+    const d = crypto.createDecipheriv('aes-256-gcm', Buffer.from(chaveCifra()), raw.subarray(0, 12));
+    d.setAuthTag(raw.subarray(12, 28));
+    return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8');
+  } catch (_) { return null; }
 }
 
 // Origem do pedido para o limite de tentativas: HMAC do IP (o IP puro nunca é guardado).
@@ -125,8 +170,30 @@ async function salvarImagem(args, ator) {
   return { ok: true, url, bytes: buf.length, mime, registro };
 }
 
+// Sessão do PAINEL. Depois que o dono cria o acesso por e-mail, as sessões antigas (feitas com a senha
+// única da Vercel) deixam de valer. A checagem fica em cache por 5 min em cada instância.
+let legado = { ate: 0, ok: true };
+async function legadoPermitido() {
+  if (Date.now() < legado.ate) return legado.ok;
+  try { const r = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'contar' } }); legado = { ate: Date.now() + 5 * 60 * 1000, ok: !(r && r.total > 0) }; }
+  catch (_) { /* banco fora: mantém o último valor conhecido */ }
+  return legado.ok;
+}
+async function sessaoDono(req) {
+  const s = verify(bearer(req));
+  if (!s) return null;
+  if (!s.uid && !(await legadoPermitido())) return null;
+  return s;
+}
+
+// Limite de uso (anti-abuso, grátis, no próprio banco). Se o banco falhar, não derruba o app.
+async function dentroDoLimite(chave, max, janelaS) {
+  try { return (await rpc('abacaxi_limite', { p_chave: String(chave).replace(/[^A-Za-z0-9:_-]/g, '').slice(0, 120), p_max: max, p_janela_s: janelaS })) !== false; }
+  catch (_) { return true; }
+}
+
 function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem };
+module.exports = { env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, legadoPermitido, dentroDoLimite, limparLegado: () => { legado = { ate: 0, ok: true }; } };

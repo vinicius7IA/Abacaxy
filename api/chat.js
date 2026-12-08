@@ -7,7 +7,7 @@
 //        {t:'texto', d}  {t:'ferramenta', nome, rotulo}  {t:'descartar'}  {t:'fim', ferramentas}  {t:'erro', msg}
 // O histórico vem do banco (não do navegador). O Caxy lê os dados reais e só faz ações seguras:
 // comentar em cartão, mover vídeo entre etapas 1–8, registrar lançamento financeiro. NUNCA aprova vídeo (etapa 9 é do humano).
-const { env, verify, bearer, rpc, send } = require('./_lib');
+const { env, verify, bearer, rpc, send, sessaoDono, dentroDoLimite, origem } = require('./_lib');
 
 // IA do Caxy: Meta Model API (compatível com o formato Messages). A chave fica SÓ na Vercel (MODEL_API_KEY).
 const MODELO = env('MODEL_NAME') || 'muse-spark-1.3';
@@ -279,9 +279,10 @@ async function conversar(req, res, sessao, b) {
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
-  const sessao = verify(bearer(req));
+  const sessao = await sessaoDono(req);
   if (!sessao) return send(res, 401, { erro: 'nao_autenticado' });
   const b = req.body || {};
+  if (b.acao === 'enviar' && !(await dentroDoLimite('chat:' + (sessao.uid || origem(req)), 30, 60))) return send(res, 429, { erro: 'muitos_pedidos' });
   const ia = !!env('MODEL_API_KEY');
   try {
     if (b.acao === 'status') return send(res, 200, { ia });

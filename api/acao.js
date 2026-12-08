@@ -3,11 +3,12 @@
 // Reunião: {acao:'reuniao', op:'entrar'|'ver'|'falar'|'levantar_mao'|'abaixar_mao'|'sair'|'ping'|'decidir'|'encerrar', reuniao:'reuniao-AAAA-MM-DD', texto?, cargo_id?, agente_id?, prazo?}
 // Financeiro: {acao:'fin_lancar', lancamento:{...}} · {acao:'fin_remover', id}
 // O ator_tipo 'humano' é definido AQUI, no servidor (nunca pelo navegador). Regras de negócio ficam no banco.
-const { verify, bearer, rpc, send } = require('./_lib');
+const { sessaoDono, rpc, send, dentroDoLimite, origem } = require('./_lib');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
-  const sessao = verify(bearer(req));
+  const sessao = await sessaoDono(req);
   if (!sessao) return send(res, 401, { erro: 'nao_autenticado' });
+  if (!(await dentroDoLimite('acao:' + (sessao.uid || origem(req)), 240, 60))) return send(res, 429, { erro: 'muitos_pedidos' });
   const ator = sessao.nome || 'Revisor humano';
   const b = req.body || {};
   try {

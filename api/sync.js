@@ -1,14 +1,14 @@
 // /api/sync — lê os canais no YouTube (página pública + feed de vídeos) e grava os números reais no banco.
 // Grava só números públicos: inscritos, views e vídeos. Nunca muda etapa, aprovação ou publicação.
 // Quem pode chamar: o painel (token de sessão), um agente (INGEST_TOKEN) ou o agendamento diário da Vercel.
-const { env, verify, bearer, safeEqual, rpc, send } = require('./_lib');
+const { env, verify, sessaoDono, bearer, safeEqual, rpc, send } = require('./_lib');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const HEADERS = { 'User-Agent': UA, 'Accept-Language': 'pt-BR,pt;q=0.9', Cookie: 'CONSENT=YES+1; SOCS=CAI' };
 
-function autorizado(req) {
+async function autorizado(req) {
   const t = bearer(req);
-  const sessao = verify(t);
+  const sessao = await sessaoDono(req);
   if (sessao) return sessao.nome || 'painel';
   if (env('INGEST_TOKEN') && t && safeEqual(t, env('INGEST_TOKEN'))) return 'agente';
   if (env('CRON_SECRET') && t && safeEqual(t, env('CRON_SECRET'))) return 'agendamento diário';
@@ -50,7 +50,7 @@ function lerInscritos(html) {
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST' && req.method !== 'GET') return send(res, 405, { erro: 'metodo_nao_permitido' });
-  const quem = autorizado(req);
+  const quem = await autorizado(req);
   if (!quem) return send(res, 401, { erro: 'nao_autorizado' });
   try {
     const tudo = await rpc('abacaxi_read', {});

@@ -1413,3 +1413,22 @@ body[data-rota="producao"] .content-inner { max-width: none; }
 }
 @media (min-width: 1600px) { .tb-list { flex-basis: 288px; } .tb-list.vazia:not(.rec) { flex-basis: 210px; } }
 @media (max-width: 767px) { .tb-m-capa { height: 170px; } .tb-m-capa img { height: 170px; } }
+
+/* ---------- login por e-mail, sair, animações de entrar/sair ---------- */
+.login-links { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 14px; font-size: 14px; }
+.login-links a { color: var(--brand, #A3E635); text-decoration: none; font-weight: 600; }
+.login-links a:hover { text-decoration: underline; }
+.login-links span { color: var(--text-3, #6b7280); }
+.user-card { position: relative; }
+.user-card .sair-btn { margin-left: auto; flex: none; color: var(--text-2, #9ca3af); }
+.user-card .sair-btn:hover { color: #fca5a5; }
+body.entrando .app-shell { animation: abx-entra .7s cubic-bezier(.2,.8,.2,1) both; }
+body.saindo .app-shell { animation: abx-sai .45s ease both; }
+.login-gate:not([hidden]) .login-card { animation: abx-entra .6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes abx-entra { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes abx-sai { to { opacity: 0; transform: scale(.98); filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { body.entrando .app-shell, body.saindo .app-shell, .login-gate:not([hidden]) .login-card { animation: none; } }
+.acesso-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.acesso-form .input { width: 100%; }
+.acesso-card.alerta { border-color: rgba(255,210,63,.45); box-shadow: 0 0 0 1px rgba(255,210,63,.18) inset; }
+.acesso-card details summary { cursor: pointer; color: var(--text-2, #9ca3af); font-weight: 600; }
