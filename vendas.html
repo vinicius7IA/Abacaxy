@@ -363,6 +363,26 @@ footer a{color:var(--t2)}
   background:linear-gradient(180deg,rgba(5,6,5,0) 0%,rgba(5,6,5,.55) 45%,rgba(5,6,5,.9) 75%,var(--bg) 100%);
   backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
   -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 40%);mask-image:linear-gradient(180deg,transparent 0%,#000 40%)}
+/* canal no automático (prova real) */
+#canais-auto .cab .p{margin-top:14px}
+.canal-auto{padding:0;overflow:hidden;margin-top:28px}
+.ca-banner{background:#fff}
+.ca-banner img{display:block;width:100%;height:auto}
+.ca-topo{display:flex;align-items:center;gap:14px;padding:18px 22px 6px;flex-wrap:wrap}
+.ca-logo{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.85);margin-top:-44px;background:#fff}
+.ca-topo h3{margin:0;font-size:20px}
+.ca-topo small{color:#a3a7a0;font-size:13.5px}
+.ca-topo>div{flex:1 1 220px;min-width:0}
+.ca-ao-vivo{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;border:1px solid rgba(163,230,53,.45);background:rgba(163,230,53,.1);color:#d9f99d;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ca-ao-vivo i{width:8px;height:8px;border-radius:50%;background:#A3E635;box-shadow:0 0 10px #A3E635;animation:abx-pisca 1.6s ease-in-out infinite}
+.ca-trilho{padding-inline:22px!important;scroll-padding-inline:22px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:14px;overflow-x:auto;padding:16px 22px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.ca-trilho::-webkit-scrollbar{display:none}
+.ca-vid{scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none}
+.ca-vid img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.08);transition:transform .3s ease,box-shadow .3s ease}
+.ca-vid:hover img{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.ca-vid span{font-size:13.5px;font-weight:600;line-height:1.35}
+.ca-link{display:inline-block;margin:12px 22px 22px;color:#A3E635;font-weight:700;font-size:14px}
+@media (max-width:640px){.ca-trilho{grid-auto-columns:78%}}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -541,6 +561,26 @@ footer a{color:var(--t2)}
 <div class="entalhe" aria-hidden="true"><svg viewBox="0 0 760 34" preserveAspectRatio="none"><path d="M0 .5H320c14 0 18 4 26 12s12 12 24 12h20c12 0 16-4 24-12s12-12 26-12H760" fill="none" stroke="rgba(255,255,255,.14)"/></svg><i></i></div>
 
 <div class="faixa" aria-hidden="true"><div class="faixa-trilho"><span>100% no automático</span><i>✦</i><span>Pesquisa</span><i>✦</i><span>Roteiro</span><i>✦</i><span>Narração</span><i>✦</i><span>Edição</span><i>✦</i><span>Thumbnail</span><i>✦</i><span>Agendamento</span><i>✦</i><span>Você só aprova</span><i>✦</i><span>100% no automático</span><i>✦</i><span>Pesquisa</span><i>✦</i><span>Roteiro</span><i>✦</i><span>Narração</span><i>✦</i><span>Edição</span><i>✦</i><span>Thumbnail</span><i>✦</i><span>Agendamento</span><i>✦</i><span>Você só aprova</span><i>✦</i></div></div>
+
+<section id="canais-auto">
+  <div class="w">
+    <div class="cab rv">
+      <span class="etq">Prova real</span>
+      <h2>Meu canal rodando <span class="cinza">100% no</span> automático</h2>
+      <p class="p">Não é promessa. É o meu canal no ar, com vídeo novo todo dia às 9h, feito pela mesma máquina que eu vou te ensinar a montar.</p>
+    </div>
+    <article class="vidro canal-auto rv">
+      <div class="ca-banner"><img src="/assets/img/vendas/dobra/banner.webp" alt="Banner do canal Dobra da Página" width="1200" height="199" loading="lazy"></div>
+      <div class="ca-topo">
+        <img class="ca-logo" src="/assets/img/vendas/dobra/logo.webp" alt="Logo do Dobra da Página" width="160" height="160" loading="lazy">
+        <div><h3>Dobra da Página</h3><small>@dobradapagina · Um livro por dia, resumido em conversa. Todo dia às 9h.</small></div>
+        <span class="ca-ao-vivo"><i></i>No automático</span>
+      </div>
+      <div class="ca-trilho"><a class="ca-vid" href="https://youtu.be/S-JbrpHrNSk" target="_blank" rel="noopener"><img src="/assets/img/vendas/dobra/t1.webp" alt="Capa do vídeo A Regra é Não Ter Regras" width="640" height="360" loading="lazy"><span>A Regra é Não Ter Regras: Resumo em 30 minutos</span></a><a class="ca-vid" href="https://youtu.be/gC7pwwHiFgo" target="_blank" rel="noopener"><img src="/assets/img/vendas/dobra/t2.webp" alt="Capa do vídeo Seja Foda" width="640" height="360" loading="lazy"><span>Seja Foda: Resumo em 30 minutos</span></a><a class="ca-vid" href="https://youtu.be/KOFtn9qD9j0" target="_blank" rel="noopener"><img src="/assets/img/vendas/dobra/t3.webp" alt="Capa do vídeo A Startup Enxuta" width="640" height="360" loading="lazy"><span>A Startup Enxuta: Resumo em 30 minutos</span></a><a class="ca-vid" href="https://youtu.be/K16pQzqXRZM" target="_blank" rel="noopener"><img src="/assets/img/vendas/dobra/t4.webp" alt="Capa do vídeo Pai Rico, Pai Pobre" width="640" height="360" loading="lazy"><span>Pai Rico, Pai Pobre: Resumo em 30 minutos</span></a><a class="ca-vid" href="https://youtu.be/ZdILXgbtHx4" target="_blank" rel="noopener"><img src="/assets/img/vendas/dobra/t5.webp" alt="Capa do vídeo Hábitos Atômicos" width="640" height="360" loading="lazy"><span>Hábitos Atômicos: Resumo em 30 minutos</span></a></div>
+      <a class="ca-link" href="https://www.youtube.com/@dobradapagina" target="_blank" rel="noopener">Ver o canal no YouTube</a>
+    </article>
+  </div>
+</section>
 
 <section id="lancamento">
   <div class="brilho"></div>
