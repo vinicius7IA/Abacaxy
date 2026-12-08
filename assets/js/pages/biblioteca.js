@@ -35,12 +35,21 @@
     return '<div class="folders">' + pasta('Vídeos', 'Publicados e em produção') + pasta('Caxy', '9 fotos · 6 animações') + pasta('Brand', 'Cores, logo, tipografia') + pasta('Thumbnails', 'Por canal') + pasta('Áudios', 'TTS dos episódios') + '</div>' +
       '<div class="card mt-4"><h3 class="card-title">Pasta do Google Drive</h3>' + (drive ? '<p class="mt-2"><a href="' + esc(drive) + '" target="_blank" rel="noopener">' + esc(drive) + '</a></p>' : '<p class="caption mt-2">Nenhuma pasta vinculada. Configure o link em Conta e configurações.</p>') + '</div>';
   }
-  function render(params, mount) {
-    var tabs = [['videos', 'Vídeos'], ['fotos', 'Caxy: fotos e animações'], ['brand', 'Brand'], ['pastas', 'Pastas']];
-    var corpo = aba === 'videos' ? videos() : aba === 'fotos' ? fotos() : aba === 'brand' ? brand() : pastas();
-    mount.innerHTML = '<div class="page-bar"><h1 class="page-title">Biblioteca e Brand</h1></div><div class="tabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" type="button" data-aba="' + t[0] + '" aria-selected="' + (aba === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mt-4">' + corpo + '</div>';
-    mount.querySelectorAll('[data-aba]').forEach(function (b) { b.addEventListener('click', function () { aba = b.getAttribute('data-aba'); render(params, mount); }); });
+  function ligar(mount, refazer) {
+    mount.querySelectorAll('[data-aba]').forEach(function (b) { b.addEventListener('click', function () { aba = b.getAttribute('data-aba'); refazer(); }); });
     mount.querySelectorAll('.sw').forEach(function (b) { b.addEventListener('click', function () { if (navigator.clipboard) navigator.clipboard.writeText(b.getAttribute('data-cor')); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok'); }, 900); }); });
   }
-  A.registerPage({ id: 'biblioteca', rota: '/biblioteca', titulo: 'Biblioteca e Brand', data: ['producao-extra', 'episodios', 'canais'], render: render });
+  function render(params, mount) {
+    if (aba === 'brand') aba = 'videos';
+    var tabs = [['videos', 'Vídeos'], ['fotos', 'Caxy: fotos e animações'], ['pastas', 'Pastas']];
+    var corpo = aba === 'videos' ? videos() : aba === 'fotos' ? fotos() : pastas();
+    mount.innerHTML = '<div class="page-bar"><h1 class="page-title">Biblioteca</h1></div><div class="tabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" type="button" data-aba="' + t[0] + '" aria-selected="' + (aba === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mt-4">' + corpo + '</div>';
+    ligar(mount, function () { render(params, mount); });
+  }
+  function renderBrand(params, mount) {
+    mount.innerHTML = '<div class="page-bar"><h1 class="page-title">Brand book</h1></div><div class="mt-4">' + brand() + '</div>';
+    ligar(mount, function () { renderBrand(params, mount); });
+  }
+  A.registerPage({ id: 'biblioteca', rota: '/biblioteca', titulo: 'Biblioteca', data: ['producao-extra', 'episodios', 'canais'], render: render });
+  A.registerPage({ id: 'brand', rota: '/brand', titulo: 'Brand book', data: [], render: renderBrand });
 })();

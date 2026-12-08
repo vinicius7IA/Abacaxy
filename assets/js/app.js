@@ -209,11 +209,11 @@
   var NAV = [
     { id: 'chat', rota: '/chat', label: 'Chat com Caxy', icon: 'chat', baxi: true, mobile: true },
     { secao: 'Operação' },
+    { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
+    { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao', mobile: true },
+    { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true, mobile: true },
     { id: 'escritorio', rota: '/escritorio', label: 'Escritório', icon: 'escritorio', mobile: true },
     { id: 'reuniao', rota: '/reuniao', label: 'Sala de Reunião', icon: 'reuniao', mobile: true },
-    { id: 'visao-geral', rota: '/visao-geral', label: 'Visão geral', icon: 'visao', mobile: true },
-    { id: 'canais', rota: '/canais', label: 'Canais', icon: 'canais', submenu: true, mobile: true },
-    { id: 'producao', rota: '/producao', label: 'Produção', icon: 'producao', badge: 'producao', mobile: true },
     { secao: 'Agentes e automação' },
     { id: 'agentes', rota: '/agentes', label: 'Agentes', icon: 'agentes', mobile: true },
     { id: 'rotinas', rota: '/rotinas', label: 'Rotinas', icon: 'rotinas' },
@@ -223,7 +223,8 @@
     { id: 'receita', rota: '/receita', label: 'Monetização', icon: 'objetivos' },
     { id: 'afiliados', rota: '/afiliados', label: 'Afiliados', icon: 'afiliados' },
     { secao: 'Conteúdo' },
-    { id: 'biblioteca', rota: '/biblioteca', label: 'Biblioteca e Brand', icon: 'biblioteca' },
+    { id: 'biblioteca', rota: '/biblioteca', label: 'Biblioteca', icon: 'biblioteca' },
+    { id: 'brand', rota: '/brand', label: 'Brand book', icon: 'objetivos' },
     { id: 'relatorios', rota: '/relatorios', label: 'Relatórios', icon: 'relatorios' },
     { secao: 'Sistema' },
     { id: 'muse', rota: '/muse', label: 'Conectar agentes', icon: 'integracoes', museLogo: true },
@@ -318,6 +319,7 @@
     '/receita': ['metricas', 'metas', 'canais', 'afiliados'],
     '/financeiro': ['canais', 'episodios', 'metricas'],
     '/biblioteca': ['producao-extra', 'episodios', 'canais'],
+    '/brand': [],
     '/relatorios': ['metricas', 'metas', 'canais', 'episodios', 'agentes', 'afiliados', 'rotinas'],
     '/conta': ['canais', 'integracoes', 'meta']
   };
