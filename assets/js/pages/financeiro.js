@@ -107,7 +107,7 @@
     var res = rM - dM;
     var html =
       '<div class="page-bar"><div><h1 class="page-title">Financeiro</h1><p class="page-sub">Fluxo de caixa da operação: o que entra, o que sai e quanto sobra.</p></div>' +
-      '<div class="bar-filters"><button class="btn btn-secondary btn-sm" data-csv type="button"' + (vazio ? ' disabled' : '') + '>Exportar CSV</button><button class="btn btn-primary btn-sm" data-novo type="button">+ Lançamento</button></div></div>' +
+      '<div class="bar-filters"><button class="btn btn-secondary btn-sm" data-csv type="button"' + (vazio ? ' disabled' : '') + '>Exportar CSV</button><button class="btn btn-secondary btn-sm" data-novo-tipo="receita" type="button">↑ Lançar receita</button><button class="btn btn-primary btn-sm" data-novo-tipo="despesa" type="button">↓ Lançar despesa</button></div></div>' +
       (A.origem !== 'supabase' ? '<div class="local-note">Modo demonstração: lançamentos ficam salvos só neste navegador.</div>' : '') +
       '<div class="kpi-grid fin-kpis">' +
       kpi('Receita · ' + rotMes(atual), vazio ? '—' : U.fmtBRL(rM), vazio ? 'sem lançamentos' : delta(rM, rAnt)) +
@@ -117,6 +117,20 @@
       kpi('Custo por vídeo publicado', d12 && pub12 ? U.fmtBRL(d12 / pub12) : '—', d12 && pub12 ? pub12 + ' vídeos publicados em 12 meses' : 'precisa de despesas e vídeos publicados') +
       kpi('Lançamentos', U.fmtInt(lista.length), lista.filter(function (f) { return f.recorrencia !== 'nenhuma'; }).length + ' recorrentes') +
       '</div>';
+
+    var pend = lista.filter(function (f) { return f.status === 'previsto'; }).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+    var hj = hoje();
+    var aPagar = pend.filter(function (f) { return f.tipo === 'despesa'; }).reduce(function (t, f) { return t + Number(f.valor || 0); }, 0);
+    var aReceber = pend.filter(function (f) { return f.tipo === 'receita'; }).reduce(function (t, f) { return t + Number(f.valor || 0); }, 0);
+    html += '<div class="card fin-pend"><div class="card-head"><div><h3 class="card-title">A pagar e a receber</h3><p class="caption">Lançamentos previstos. Quando pagar ou receber, clique em dar baixa.</p></div>' +
+      '<div class="fin-pend-tot"><span>A pagar <b class="neg">' + U.fmtBRL(aPagar) + '</b></span><span>A receber <b class="pos">' + U.fmtBRL(aReceber) + '</b></span></div></div>' +
+      (pend.length ? '<div class="fin-pend-lista">' + pend.map(function (f) {
+        var venc = f.data < hj;
+        return '<div class="fin-pend-item' + (venc ? ' venc' : '') + '"><span class="fin-pend-data">' + U.fmtDate(f.data) + (venc ? '<small>vencido</small>' : '') + '</span>' +
+          '<span class="fin-pend-desc"><b>' + esc(f.descricao) + '</b><small>' + esc(nomeCat(f.tipo, f.categoria)) + '</small></span>' +
+          '<span class="num ' + (f.tipo === 'receita' ? 'pos' : 'neg') + '">' + (f.tipo === 'receita' ? '+ ' : '− ') + U.fmtBRL(f.valor) + '</span>' +
+          '<button class="btn btn-secondary btn-sm" type="button" data-baixa="' + esc(f.id) + '">' + (f.tipo === 'receita' ? 'Recebido' : 'Pago') + ' ✓</button></div>';
+      }).join('') + '</div>' : '<p class="caption">Nada pendente. Lance com status "Previsto" para acompanhar aqui e dar baixa depois.</p>') + '</div>';
 
     if (vazio) {
       html += '<div class="card fin-vazio"><img src="assets/img/caxy/caxy-cabeca.webp" alt="" width="64" height="64"><div><h3 class="card-title">Comece registrando seus custos fixos</h3>' +
@@ -216,7 +230,15 @@
       else { var n = Object.assign({}, op.lancamento, { id: op.lancamento.id || 'local-' + Date.now(), criado_por: 'Você (local)', criado_tipo: 'humano' }); l = [n].concat(l.filter(function (x) { return x.id !== n.id; })).sort(function (a, b) { return a.data < b.data ? 1 : -1; }); }
       salvarLocal(l); refazer(); return Promise.resolve();
     }
-    var nb = mount.querySelector('[data-novo]'); if (nb) nb.onclick = function () { abrir({}); };
+    mount.querySelectorAll('[data-novo-tipo]').forEach(function (b) { b.onclick = function () { abrir({ tipo: b.getAttribute('data-novo-tipo') }); }; });
+    mount.querySelectorAll('[data-baixa]').forEach(function (b) {
+      b.onclick = function () {
+        var f = lista.filter(function (x) { return String(x.id) === b.getAttribute('data-baixa'); })[0]; if (!f) return;
+        b.disabled = true;
+        salvar({ lancamento: Object.assign({}, f, { status: 'realizado' }) }).then(function () { toast('Baixa registrada: ' + f.descricao); })
+          .catch(function (e) { b.disabled = false; toast(e.message, true); });
+      };
+    });
     mount.querySelectorAll('[data-modelo]').forEach(function (b) { b.onclick = function () { var m = MODELOS[+b.getAttribute('data-modelo')]; abrir({ tipo: m.tipo, categoria: m.categoria, recorrencia: m.recorrencia, descricao: m.r }); }; });
     mount.querySelectorAll('[data-editar]').forEach(function (b) { b.onclick = function () { abrir(lista.filter(function (x) { return String(x.id) === b.getAttribute('data-editar'); })[0] || {}); }; });
     void rerender;

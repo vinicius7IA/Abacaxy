@@ -214,3 +214,15 @@ th { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-wei
   .ob-topo { grid-template-columns: 1fr; }
   .ob-linha { grid-template-columns: 1fr; gap: 10px; } .ob-pct { text-align: left; }
 }
+
+/* ---------- Financeiro: a pagar e a receber */
+.fin-pend { margin-bottom: 14px; }
+.fin-pend-tot { display: flex; gap: 18px; font-size: 13px; color: var(--text-3); flex-wrap: wrap; }
+.fin-pend-tot b { display: block; font-size: 18px; font-weight: 700; }
+.fin-pend-tot .neg, .fin-pend .neg { color: #f87171; } .fin-pend-tot .pos, .fin-pend .pos { color: var(--brand); }
+.fin-pend-lista { display: grid; gap: 8px; }
+.fin-pend-item { display: grid; grid-template-columns: 110px 1fr auto auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.025); border: 1px solid var(--line); }
+.fin-pend-item.venc { border-color: rgba(248,113,113,.4); }
+.fin-pend-data { font-weight: 600; font-size: 13px; } .fin-pend-data small { display: block; color: #f87171; font-size: 11px; }
+.fin-pend-desc b { display: block; font-size: 14px; } .fin-pend-desc small { color: var(--text-3); font-size: 12px; }
+@media (max-width: 700px) { .fin-pend-item { grid-template-columns: 1fr auto; } .fin-pend-desc { grid-column: 1 / -1; order: -1; } }
