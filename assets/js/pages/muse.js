@@ -33,7 +33,7 @@
     var cur = P[plat];
     var mascote = 'assets/img/caxy/caxy-cabeca.webp';
     mount.innerHTML =
-      '<div class="hero"><div><div class="muse-badge"><span class="muse-mark">Muse</span><span class="muse-link">⇄</span><span class="muse-mark abx">Abacaxy</span></div>' +
+      '<div class="hero"><div><div class="muse-badge"><span class="muse-mark"><img src="/assets/img/marcas/muse.webp" alt="">Muse</span><span class="muse-link">⇄</span><span class="muse-mark abx"><img src="/assets/img/marcas/abacaxy.webp" alt="">Abacaxy</span></div>' +
       '<h1 style="margin-top:14px">Conecte seus <em>agentes</em> ao Abacaxy</h1>' +
       '<p>Muse, Claude Code, ChatGPT/Codex, Grok ou qualquer bot: todos leem a operação e registram execuções reais pelo mesmo servidor MCP.</p></div>' +
       '<video class="caxy-vid hero-vid" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-criando.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-criando.mp4" type="video/mp4"></video></div>' +

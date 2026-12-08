@@ -1,0 +1,161 @@
+/* =========================================================================
+   Abacaxy — design system da marca (mesmo padrão da página de vendas)
+   Carregado por último: sobrescreve design-system.css e theme.css.
+   ========================================================================= */
+@font-face { font-family: Montserrat; font-weight: 400 900; font-display: swap; src: url(/assets/fonts/montserrat-latin.woff2) format('woff2'); }
+
+:root {
+  --font: Montserrat, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #050605;
+  --surface: #0e100d;
+  --surface-2: #141712;
+  --surface-3: #1b1e18;
+  --border: rgba(255,255,255,.09);
+  --border-strong: rgba(255,255,255,.16);
+  --line: rgba(255,255,255,.09);
+  --line-strong: rgba(255,255,255,.16);
+  --text: #f4f6f1;
+  --text-2: #c9cdc5;
+  --text-3: #8b9087;
+  --brand: #a3e635;
+  --yellow: #facc15;
+  --warning: #facc15;
+  --degrade: linear-gradient(90deg, #65a30d 0%, #a3e635 48%, #facc15 100%);
+  --glass: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+  --sheen: linear-gradient(125deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 38%);
+  --brand-glow: 0 10px 34px -10px rgba(163,230,53,.55);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+}
+
+html, body { background: var(--bg); }
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(900px 520px at 85% -8%, rgba(163,230,53,.07), transparent 65%),
+    radial-gradient(700px 420px at -10% 110%, rgba(250,204,21,.045), transparent 65%),
+    var(--bg);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font-family: inherit; }
+
+/* ---------- Logo real */
+.brand-logo { display: flex; align-items: center; }
+.brand-logo .brand-img, .sidebar-brand .brand-img, .mobile-header .brand-img, .login-card .brand-img {
+  display: block; width: auto; max-width: 100%; height: 28px; border-radius: 0; object-fit: contain; margin: 0; flex-shrink: 0;
+}
+.mobile-header .brand-logo .brand-img { height: 22px; }
+.login-card .brand-logo { justify-content: center; margin-bottom: 8px; }
+.login-card .brand-logo .brand-img { height: 36px; margin: 0 auto; }
+
+/* ---------- Superfícies de vidro */
+.card, .media, .folder {
+  background: var(--sheen), var(--glass), var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 18px 50px -30px rgba(0,0,0,.8);
+}
+.card { padding: 22px; }
+.media, .folder { border-radius: 18px; }
+.media:hover, .folder:hover { border-color: rgba(163,230,53,.35); }
+
+.hero {
+  background:
+    radial-gradient(600px 260px at 100% 0%, rgba(163,230,53,.10), transparent 70%),
+    var(--sheen), var(--glass), var(--surface);
+  border: 1px solid rgba(163,230,53,.28);
+  border-radius: var(--radius-xl);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 70px -36px rgba(163,230,53,.35);
+}
+.hero h1 em { color: transparent; background: var(--degrade); -webkit-background-clip: text; background-clip: text; }
+
+/* ---------- Tipografia */
+.page-title { font-weight: 700; letter-spacing: -0.035em; }
+.page-sub, .page-subtitle { color: var(--text-3); }
+.hero h1 { font-weight: 700; letter-spacing: -0.035em; }
+.kpi-value { font-weight: 700; letter-spacing: -0.035em; }
+.kpi-label { font-weight: 600; text-transform: uppercase; letter-spacing: .1em; font-size: 11px; color: var(--text-3); }
+.card-head h2, .card-head h3, .card h2, .card h3 { letter-spacing: -0.02em; }
+
+/* ---------- Botões em pílula */
+.btn { border-radius: 999px; font-weight: 600; letter-spacing: -0.005em; transition: transform .15s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease; }
+.btn-primary {
+  background: var(--degrade);
+  color: #0b1204;
+  border: 0;
+  box-shadow: var(--brand-glow), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.btn-primary:hover:not(:disabled) { background: var(--degrade); filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 14px 40px -10px rgba(163,230,53,.65), inset 0 1px 0 rgba(255,255,255,.35); }
+.btn-primary:disabled { filter: grayscale(.6) brightness(.7); box-shadow: none; }
+.btn-secondary {
+  background: var(--glass), rgba(255,255,255,.02);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+.btn-secondary:hover:not(:disabled) { border-color: rgba(163,230,53,.4); background: var(--glass), rgba(163,230,53,.05); }
+.btn-ghost { border-radius: 999px; }
+.btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,.05); }
+.btn-danger { border-radius: 999px; }
+.btn-icon { border-radius: 999px; }
+
+/* ---------- Formulários */
+.input, .select, .textarea, input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="search"], input[type="number"], input[type="date"], input[type="datetime-local"], select, textarea {
+  border-radius: var(--radius-md);
+}
+.input, .select, .textarea {
+  background: rgba(255,255,255,.035);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+.input:focus, .select:focus, .textarea:focus { border-color: rgba(163,230,53,.6); box-shadow: 0 0 0 4px rgba(163,230,53,.12); outline: none; }
+.input::placeholder, .textarea::placeholder { color: var(--text-3); }
+
+/* ---------- Abas e filtros em pílula */
+.tabs, .period-filter { border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid var(--line); padding: 4px; }
+.tabs button, .period-filter button { border-radius: 999px; }
+.tabs button[aria-selected="true"], .period-filter button.active, .period-filter button[aria-pressed="true"] {
+  background: rgba(163,230,53,.13); color: var(--brand); box-shadow: inset 0 0 0 1px rgba(163,230,53,.3);
+}
+
+/* ---------- Status em pílula */
+.badge { border-radius: 999px; font-weight: 600; letter-spacing: .01em; font-style: normal; }
+
+/* ---------- Navegação */
+.sidebar { background: rgba(5,6,5,.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-right: 1px solid var(--line); }
+.mobile-header { background: rgba(5,6,5,.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+.nav-item { border-radius: 999px; font-weight: 500; color: var(--text-2); }
+.nav-item:hover { background: rgba(255,255,255,.045); color: var(--text); }
+.nav-item.active { background: rgba(163,230,53,.12); color: var(--brand); box-shadow: inset 0 0 0 1px rgba(163,230,53,.26); font-weight: 600; }
+.nav-section { text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; font-weight: 600; color: var(--text-3); }
+.nav-chat { border-radius: 18px; background: var(--sheen), linear-gradient(135deg, rgba(163,230,53,.15), rgba(250,204,21,.04)); border: 1px solid rgba(163,230,53,.3); }
+.nav-ia { background: var(--degrade); color: #0b1204; }
+.nav-muse { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; background: none; flex-shrink: 0; display: block; }
+
+/* ---------- Muse ⇄ Abacaxy */
+.muse-mark { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: var(--glass), rgba(255,255,255,.03); border: 1px solid var(--line-strong); color: var(--text); font-weight: 600; letter-spacing: 0; font-size: 13px; }
+.muse-mark img { width: 24px; height: 24px; border-radius: 7px; display: block; }
+.muse-mark.abx { background: rgba(163,230,53,.1); border-color: rgba(163,230,53,.3); color: var(--brand); }
+
+/* ---------- Login */
+.login-gate { background: radial-gradient(760px 460px at 50% -6%, rgba(163,230,53,.13), transparent 70%), var(--bg); }
+.login-card {
+  background: var(--sheen), var(--glass), var(--surface);
+  border: 1px solid rgba(163,230,53,.28);
+  border-radius: 30px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 30px 90px -30px rgba(163,230,53,.3), 0 30px 80px -20px rgba(0,0,0,.8);
+}
+
+/* ---------- Tabelas, avisos, blocos */
+.table-wrap { border-radius: var(--radius-lg); border: 1px solid var(--line); overflow: hidden; }
+th { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.notice { border-radius: var(--radius-md); }
+.copy-row, pre.code, .req-state, .sw { border-radius: var(--radius-md); }
+
+/* ---------- Seleção e rolagem */
+::selection { background: rgba(163,230,53,.3); color: #fff; }
+* { scrollbar-color: rgba(255,255,255,.14) transparent; }

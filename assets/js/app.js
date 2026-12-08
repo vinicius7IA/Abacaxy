@@ -268,7 +268,7 @@
       if (item.badge === 'rotinas' && badges.rotinas > 0) {
         badgeHtml = '<span class="nav-badge"><span class="dot"></span>pendente</span>';
       }
-      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca.webp" alt="">' : (item.museLogo ? '<span class="nav-muse">M</span>' : (ICONS[item.icon] || ''));
+      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca.webp" alt="">' : (item.museLogo ? '<img class="nav-muse" src="/assets/img/marcas/muse.webp" alt="">' : (ICONS[item.icon] || ''));
       var out = '<a class="nav-item' + (item.baxi ? ' nav-chat' : '') + (ativo ? ' active' : '') + '" href="#' + item.rota + '"' +
         (ativo ? ' aria-current="page"' : '') + '>' +
         icone + '<span>' + escapeHtml(item.label) + '</span>' + (item.baxi ? '<span class="nav-ia">IA</span>' : '') + badgeHtml + '</a>';
@@ -691,7 +691,12 @@
     setTimeout(function () { ROOT.location.hash = ''; ROOT.location.reload(); }, 450);
   }
   function nomeDaSessao() {
-    try { var p = JSON.parse(atob(token().split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return p.nome || ''; } catch (e) { return ''; }
+    try {
+      var bin = atob(token().split('.')[0].replace(/-/g, '+').replace(/_/g, '/'));
+      var txt = bin;
+      try { txt = new TextDecoder('utf-8').decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); })); } catch (e2) {}
+      var p = JSON.parse(txt); return p.nome || '';
+    } catch (e) { return ''; }
   }
   function boot() {
     if (iniciado || !DOC) return;
