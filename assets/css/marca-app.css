@@ -1222,3 +1222,32 @@ body.sb-mini .user-card .tema-btn { display: none; }
 .av-instalar small { color: var(--text-3, #9ca3af); font-size: 12px; }
 .av-share { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.08); vertical-align: -6px; }
 .av-share svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Integrações: cartões com a logo de cada ferramenta + passo a passo ao tocar */
+.ig-resumo{margin:2px 0 12px}
+.ig-aviso{margin:2px 0 14px;padding:10px 14px;border-radius:14px;font-size:13px;font-weight:600;color:#dff5b5;background:rgba(163,230,53,.08);border:1px solid rgba(163,230,53,.3)}
+.ig-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ig-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ig-seta{flex:none;font-size:22px;color:var(--text-3);line-height:1}
+.ig-card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;text-align:left;cursor:pointer;color:inherit;font:inherit;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--line);transition:border-color .2s,transform .2s,background .2s}
+.ig-card:hover{border-color:var(--line-strong);transform:translateY(-1px);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
+.ig-logo{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.06);overflow:hidden}
+.ig-logo img{width:36px;height:36px;object-fit:contain}
+.ig-logo.g{width:60px;height:60px;border-radius:16px}.ig-logo.g img{width:44px;height:44px}
+.ig-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ig-txt b{font-size:15px;letter-spacing:-.01em}
+.ig-det{font-size:12.5px;color:var(--text-2);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ig-tag{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--text-2);white-space:nowrap}
+.ig-tag i{width:7px;height:7px;border-radius:50%;background:#9ca3af}
+.ig-card.ok .ig-tag,.ig-tag.ok{color:#4ade80}.ig-card.ok .ig-tag i,.ig-tag.ok i{background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.18)}
+.ig-card.aviso .ig-tag,.ig-tag.aviso{color:#f5b83d}.ig-card.aviso .ig-tag i,.ig-tag.aviso i{background:#f5b83d}
+.ig-card.off .ig-tag,.ig-tag.off{color:#f87171}.ig-card.off .ig-tag i,.ig-tag.off i{background:#f87171}
+.ig-card.manual .ig-tag,.ig-tag.manual{color:#93c5fd}.ig-card.manual .ig-tag i,.ig-tag.manual i{background:#93c5fd}
+.ig-dh{display:flex;align-items:center;gap:14px}.ig-dh h3{margin:0 0 6px}
+.ig-faz{font-size:14.5px;line-height:1.5;margin:2px 0 6px}
+.ig-dlg h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin:18px 0 8px}
+.ig-passos{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.5}
+.ig-passos code,.ig-faz code{font-size:12.5px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.07);word-break:break-all}
+.ig-ags{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ig-ags li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.ig-ags li span{color:var(--text-3);text-align:right}
+@media (max-width:760px){.ig-grade{grid-template-columns:1fr}.page-bar .tabs{margin-top:8px}}

@@ -20,6 +20,7 @@
   }
 
   function render(params, mount) {
+    if (A.modoAdmin && !A.modoAdmin()) { mount.innerHTML = '<div class="page-head"><h1 class="page-title">Logs</h1><p>Os logs aparecem só no modo administrador. Ligue a chave <b>Modo administrador</b> na barra lateral.</p></div>'; return; }
     var fonte = '', q = '', itens = [], fim = false, carregando = false, totais = null, timer = null;
 
     mount.innerHTML = '<div class="page-head lg-head"><div><h1 class="page-title">Logs</h1>' +

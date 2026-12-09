@@ -590,5 +590,16 @@ html[data-tema="claro"] .av-aviso { background:rgba(15,40,80,0.034); border:1px 
 html[data-tema="claro"] .av-instalar { background:rgba(18,139,249,.07); border:1px solid rgba(18,139,249,.22); }
 html[data-tema="claro"] .av-instalar small { color:var(--text-3, #64748b); }
 html[data-tema="claro"] .av-share { background:rgba(15,40,80,0.068); }
+html[data-tema="claro"] .ig-aviso { background:rgba(18,139,249,.08); border:1px solid rgba(18,139,249,.3); }
+html[data-tema="claro"] .ig-card { background:linear-gradient(180deg,rgba(15,40,80,0.0425),rgba(15,40,80,0.017)); }
+html[data-tema="claro"] .ig-card:hover { background:linear-gradient(180deg,rgba(15,40,80,0.0595),rgba(15,40,80,0.0255)); }
+html[data-tema="claro"] .ig-logo { background:rgba(15,40,80,0.051); }
+html[data-tema="claro"] .ig-tag { background:rgba(15,40,80,0.051); }
+html[data-tema="claro"] .ig-card.ok .ig-tag, html[data-tema="claro"] .ig-tag.ok { color:#15803d; }
+html[data-tema="claro"] .ig-card.aviso .ig-tag, html[data-tema="claro"] .ig-tag.aviso { color:#b45309; }
+html[data-tema="claro"] .ig-card.off .ig-tag, html[data-tema="claro"] .ig-tag.off { color:#dc2626; }
+html[data-tema="claro"] .ig-card.manual .ig-tag, html[data-tema="claro"] .ig-tag.manual { color:#1d6fd8; }
+html[data-tema="claro"] .ig-passos code, html[data-tema="claro"] .ig-faz code { background:rgba(15,40,80,0.0595); }
+html[data-tema="claro"] .ig-ags li { background:rgba(15,40,80,0.034); }
 /* ---- ajustes à mão (tema-claro-extra.css) ---- */
 

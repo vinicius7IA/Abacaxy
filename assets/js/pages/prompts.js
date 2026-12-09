@@ -4,7 +4,7 @@
   'use strict';
   var A = window.Abacaxi; if (!A) return;
   var esc = A.utils.escapeHtml;
-  var aba = 'prompt', busca = '';
+  var aba = 'template', busca = ''; /* só templates: o cliente nunca escreve prompt */
   var CATS = [['roteiro', 'Roteiro'], ['titulo', 'Título e SEO'], ['thumb', 'Thumbnail'], ['descricao', 'Descrição'], ['shorts', 'Shorts e cortes'], ['live', 'Live'], ['afiliados', 'Afiliados'], ['outro', 'Outro']];
   var NOME_CAT = {}; CATS.forEach(function (c) { NOME_CAT[c[0]] = c[1]; });
   function campos(tipo) {
@@ -17,9 +17,8 @@
   }
   function canalNome(id) { var l = (A.data.canais && A.data.canais.canais) || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i].nome; return ''; }
   function render(params, mount) {
-    mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Prompts e templates</h1><p class="caption">Guarde o que funciona e copie com um toque.</p></div><button type="button" class="btn btn-primary btn-sm" data-novo>+ Novo</button></div>' +
-      '<div class="pr-barra"><div class="tabs" role="tablist"><button type="button" role="tab" data-aba="prompt" aria-selected="' + (aba === 'prompt') + '">Prompts</button><button type="button" role="tab" data-aba="template" aria-selected="' + (aba === 'template') + '">Templates</button></div>' +
-      '<input class="input pr-busca" type="search" placeholder="Buscar" value="' + esc(busca) + '" aria-label="Buscar"></div>' +
+    mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Templates</h1><p class="caption">Modelos prontos de descrição, abertura de roteiro, CTA e mais. Guarde o que funciona e copie com um toque.</p></div><button type="button" class="btn btn-primary btn-sm" data-novo>+ Novo</button></div>' +
+      '<div class="pr-barra"><input class="input pr-busca" type="search" placeholder="Buscar" value="' + esc(busca) + '" aria-label="Buscar"></div>' +
       '<div class="pr-corpo mt-4"><p class="caption">Carregando…</p></div><dialog class="dlg" id="pr-dlg"></dialog>';
     var corpo = mount.querySelector('.pr-corpo'), dlg = mount.querySelector('#pr-dlg'), itens = [];
     function pintar() {
@@ -51,5 +50,5 @@
     });
     carregar(false);
   }
-  A.registerPage({ id: 'prompts', rota: '/prompts', titulo: 'Prompts e templates', data: ['canais'], render: render });
+  A.registerPage({ id: 'prompts', rota: '/prompts', titulo: 'Templates', data: ['canais'], render: render });
 })();

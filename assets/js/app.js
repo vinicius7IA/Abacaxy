@@ -233,14 +233,14 @@
     { id: 'afiliados', rota: '/afiliados', label: 'Afiliados', icon: 'afiliados' },
     { secao: 'Conteúdo' },
     { id: 'biblioteca', rota: '/biblioteca', label: 'Biblioteca', icon: 'biblioteca' },
-    { id: 'prompts', rota: '/prompts', label: 'Prompts e templates', icon: 'prompts' },
+    { id: 'prompts', rota: '/prompts', label: 'Templates', icon: 'prompts' },
     { id: 'brand', rota: '/brand', label: 'Brand book', icon: 'brand' },
     { id: 'relatorios', rota: '/relatorios', label: 'Relatórios', icon: 'relatorios' },
     { secao: 'Sistema' },
     { id: 'integracoes', rota: '/integracoes', label: 'Integrações', icon: 'integracoes' },
     { id: 'conta', rota: '/conta', label: 'Conta', icon: 'conta' },
     { id: 'configuracoes', rota: '/configuracoes', label: 'Configurações', icon: 'config' },
-    { id: 'logs', rota: '/logs', label: 'Logs', icon: 'logs' }
+    { id: 'logs', rota: '/logs', label: 'Logs', icon: 'logs', admin: true }
   ];
 
   /* Nomes dos canais para o submenu, antes dos JSONs carregarem. */
@@ -270,7 +270,7 @@
       ? canais.map(function (c) { return { slug: c.slug, nome: c.nome }; })
       : CANAIS_FALLBACK;
 
-    var lista = modoAdmin() ? [{ secao: 'Administração' }, { id: 'admin', rota: '/admin', label: 'Clientes e acessos', icon: 'cadeado' }].concat(NAV) : NAV;
+    var lista = modoAdmin() ? [{ secao: 'Administração' }, { id: 'admin', rota: '/admin', label: 'Clientes e acessos', icon: 'cadeado' }].concat(NAV) : NAV.filter(function (it) { return !it.admin; }); /* Logs só no modo administrador */
     var html = lista.map(function (item) {
       if (item.secao) return '<div class="nav-section">' + escapeHtml(item.secao) + '</div>';
       var ativo = path === item.rota || (item.id !== 'visao-geral' && path.indexOf(item.rota + '/') === 0) || (item.id === 'canais' && path.indexOf('/canais') === 0) || (item.id === 'integracoes' && path.indexOf('/muse') === 0);
