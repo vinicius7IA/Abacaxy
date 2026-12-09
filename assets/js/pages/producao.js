@@ -123,10 +123,10 @@
     var capa = capaDe(ep);
     if (!capa && ep.etapa >= 5) badges += '<span class="tb-bdg semlink" title="O agente ainda não enviou a thumbnail deste vídeo">sem thumb</span>';
     var nProd = ep.producao ? Object.keys(ep.producao).filter(function (k) { return ep.producao[k].status === 'pronto'; }).length : 0;
-    if (nProd) badges += '<span class="tb-bdg" title="Etapas com entrega registrada">📦' + nProd + '/7</span>';
+    if (nProd) badges += '<span class="tb-bdg" title="Etapas com entrega registrada"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>' + nProd + '/7</span>';
     var nota = '';
     if (rev && rev.status === 'ajuste' && ep.etapa < 8) nota = '<p class="tb-nota warn">↩ Ajuste: ' + esc(rev.nota) + '</p>';
-    if (ep.travado) nota = '<p class="tb-nota bad">⚠ ' + esc(ep.travado_motivo || 'Travado') + '</p>';
+    if (ep.travado) nota = '<p class="tb-nota bad"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>' + esc(ep.travado_motivo || 'Travado') + '</p>';
     if (lista.id === 'revisao') nota += ep.video_revisao_url ? '<p class="tb-nota ok">▶ Vídeo pronto para assistir · toque no cartão</p>' : '<p class="tb-nota warn">O agente ainda não enviou o vídeo</p>';
     var acoes = lista.id === 'revisao' ? '<div class="tb-acoes"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>' : '';
     return '<article class="tb-card' + (ep.travado ? ' travado' : '') + '" draggable="true" data-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(ep.titulo) + '">' +
@@ -148,7 +148,7 @@
       return '<section class="tb-list' + (rec ? ' rec' : '') + (total ? '' : ' vazia') + ' l-' + l.id + (novaFase ? ' fase-ini' : '') + '" data-drop="' + l.drop + '" data-lista="' + l.id + '" style="--fase:' + f.cor + '">' +
         (novaFase ? '<div class="tb-fase">' + esc(f.nome) + '</div>' : '<div class="tb-fase vazia"></div>') +
         '<div class="tb-list-in"><header class="tb-list-h"><button type="button" class="tb-list-t" data-recolher="' + l.id + '" title="' + (rec ? 'Expandir' : 'Recolher') + ' lista"><span>' + esc(l.nome) + '</span><span class="tb-count">' + (cards.length !== total ? cards.length + '/' : '') + total + '</span></button></header>' +
-        (rec ? '' : '<div class="tb-cards">' + (cards.length ? cards.map(cartaoHTML).join('') : '<div class="tb-empty">' + (l.id === 'revisao' ? 'Nada para revisar 🎉' : 'Sem cartões') + '</div>') + '</div>' +
+        (rec ? '' : '<div class="tb-cards">' + (cards.length ? cards.map(cartaoHTML).join('') : '<div class="tb-empty">' + (l.id === 'revisao' ? 'Nada para revisar' : 'Sem cartões') + '</div>') + '</div>' +
           (l.id === 'pauta' ? '<button type="button" class="tb-add" data-novo>' + IC.mais + 'Adicionar cartão</button>' : '')) +
         '</div></section>';
     }).join('');
@@ -202,10 +202,10 @@
       '<div><h5>Etiquetas</h5><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span><span class="tb-lbl ' + (fmt !== 'longo' ? 'f-' + fmt : 'neutro') + '">' + FORMATO[fmt] + '</span>' + (ep.travado ? '<span class="tb-lbl" style="--c:#ef4444">Travado</span>' : '') + '</div></div>' +
       '<div><h5>Prazo</h5><span class="tb-due' + (atrasado(ep) ? ' late' : '') + '">' + (ep.data_prevista ? esc(A.utils.fmtDate(ep.data_prevista)) + (atrasado(ep) ? ' · atrasado' : '') : 'não definido') + '</span></div>' +
       (ep.duracao_segundos ? '<div><h5>Duração</h5><span>' + esc(A.utils.fmtDuration(ep.duracao_segundos)) + '</span></div>' : '') + '</div>' +
-      (ep.travado ? '<div class="tb-alerta">⚠ ' + esc(ep.travado_motivo || 'Vídeo travado') + '</div>' : '') +
+      (ep.travado ? '<div class="tb-alerta"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>' + esc(ep.travado_motivo || 'Vídeo travado') + '</div>' : '') +
       (rev ? '<div class="tb-alerta ' + (rev.status === 'aprovado' ? 'ok' : 'warn') + '">' + (rev.status === 'aprovado' ? '✓ Aprovado' : '↩ Ajuste pedido') + ' por ' + esc(rev.por) + ' · ' + esc(A.utils.fmtDateTime(rev.em)) + (rev.nota ? '<br>' + esc(rev.nota) : '') + '</div>' : (ep.etapa >= 9 && ep.etapa <= 10 ? '<div class="tb-alerta warn">Aprovado antes do fluxo de revisão: sem registro de aprovação' + (ep.video_revisao_url ? '' : ' e sem link do vídeo para revisão') + '.</div>' : '')) +
       '<section class="tb-sec"><h4>' + IC.texto + 'Descrição</h4><div class="tb-desc">' + desc + (ep.autor ? '<p><b>Livro / autor:</b> ' + esc(ep.autor) + '</p>' : '') + '</div></section>' +
-      (A.linha ? '<section class="tb-sec"><h4>📦 Entregas de cada etapa</h4>' + A.linha.entregasHTML(ep) + '</section>' : '') +
+      (A.linha ? '<section class="tb-sec"><h4>Entregas de cada etapa</h4>' + A.linha.entregasHTML(ep) + '</section>' : '') +
       '<section class="tb-sec"><h4>' + IC.check + 'Processo <span class="tb-dim">' + pct + '%</span></h4><div class="tb-prog"><i style="width:' + pct + '%"></i></div><ul class="tb-checklist">' + check + '</ul></section>' +
       '<section class="tb-sec"><h4>' + IC.balao + 'Atividade</h4>' +
       '<form class="tb-coment"><textarea class="input" rows="2" maxlength="2000" placeholder="Escrever um comentário…" aria-label="Comentário"></textarea><button class="btn btn-primary btn-sm" type="submit">Salvar</button></form>' +

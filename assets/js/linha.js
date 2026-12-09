@@ -57,6 +57,16 @@
       '</span></button>';
   }
 
+  /* Esteira: capas reais dos vídeos em produção passando da esquerda para a direita. */
+  function esteira(lista) {
+    var vivos = lista.filter(function (e) { return e.etapa >= 1 && e.etapa <= 8 && thumbDe(e); })
+      .sort(function (a, b) { return String(b.atualizado_em || '').localeCompare(String(a.atualizado_em || '')); }).slice(0, 8);
+    if (!vivos.length) return '';
+    var dur = Math.max(16, vivos.length * 3.2);
+    return '<div class="lp-esteira" aria-hidden="true" style="--dur:' + dur + 's"><span class="lp-trilho"></span>' + vivos.map(function (e, i) {
+      return '<img src="' + esc(thumbDe(e)) + '" alt="" loading="lazy" style="--atraso:' + (-(dur / vivos.length) * i).toFixed(2) + 's">';
+    }).join('') + '</div>';
+  }
   function html() {
     var lista = eps();
     var rev = lista.filter(function (e) { return e.etapa === 8; });
@@ -81,14 +91,14 @@
       '<div class="ag-top"><h2>Agora</h2><span class="ag-muse ' + muse.estado + '"><i></i>' + esc(muse.texto || '') + '</span></div>' +
       '<div class="ag-grid">' +
         '<div class="ag-box ag-rev"><h3>Para aprovar <span>' + rev.length + '</span></h3>' +
-          (rev.length ? '<div class="ag-vids">' + rev.map(function (e) { return cardVideo(e, 'rev'); }).join('') + '</div>' : '<p class="ag-vazio">Nada esperando aprovação.</p>') + '</div>' +
+          (rev.length ? '<div class="ag-vids ag-vids-grade">' + rev.map(function (e) { return cardVideo(e, 'rev'); }).join('') + '</div>' : '<p class="ag-vazio">Nada esperando aprovação.</p>') + '</div>' +
         '<div class="ag-box ag-prox"><h3>Próximo a sair</h3>' +
           (ag.length ? '<div class="ag-vids">' + ag.slice(0, 3).map(function (e) { return cardVideo(e, 'ag'); }).join('') + '</div>'
             : apr.length ? '<p class="ag-nota0">Nenhum com horário marcado. Próximos aprovados na fila:</p><div class="ag-vids">' + apr.slice().sort(function (a, b) { return (a.numero || 999) - (b.numero || 999); }).slice(0, 3).map(function (e) { return cardVideo(e, 'apr'); }).join('') + '</div>'
             : '<p class="ag-vazio">Nenhum vídeo aprovado ou agendado.</p>') +
           (apr.length && ag.length ? '<p class="ag-nota">' + apr.length + ' aprovado' + (apr.length > 1 ? 's' : '') + ' esperando agendar' + (apr.filter(function (e) { return !e.video_revisao_url; }).length ? ' (' + apr.filter(function (e) { return !e.video_revisao_url; }).length + ' sem link de revisão)' : '') + ' · <a href="#/producao">ver</a></p>' : '') + '</div>' +
       '</div>' +
-      '<div class="ag-box ag-linha"><h3>Linha de produção <small class="lp-leg"><i class="f-p"></i>Agentes produzem<i class="f-r"></i>Você revisa<i class="f-s"></i>Publicação</small></h3><ol class="lp-steps">' + linha + '</ol>' +
+      '<div class="ag-box ag-linha"><h3>Linha de produção <small class="lp-leg"><i class="f-p"></i>Agentes produzem<i class="f-r"></i>Você revisa<i class="f-s"></i>Publicação</small></h3><ol class="lp-steps">' + linha + '</ol>' + esteira(lista) +
         '<div class="ag-entregas"><h4>Últimas entregas</h4>' +
         (entregas.length ? '<ul>' + entregas.slice(0, 6).map(function (x) {
           var link = x.it.url ? ' <a href="' + esc(x.it.url) + '" target="_blank" rel="noopener">abrir</a>' : x.it.texto ? ' <button type="button" class="ag-txt" data-ag-txt="' + esc(x.ep.id) + '|' + esc(x.k) + '">ler</button>' : '';

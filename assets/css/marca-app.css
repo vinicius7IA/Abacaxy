@@ -751,3 +751,21 @@ body[data-rota="chat"] .fab-chat{display:none}
 @media (max-width:760px){.fab-chat{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:4px;}.fab-chat span{display:none}.fab-chat img{width:44px;height:44px}}
 @media (prefers-reduced-motion:reduce){.fab-chat{transition:none}}
 body.nav-open .fab-chat{display:none}
+
+/* ---------- Linha de produção: sem arrastar para o lado + esteira animada */
+.ag-vids.ag-vids-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;scroll-snap-type:none;padding-bottom:0}
+.ag-vids-grade .ag-vid{min-width:0;width:auto}
+.lp-esteira{position:relative;height:46px;margin:10px 0 2px;overflow:hidden;border-radius:12px;background:linear-gradient(90deg,var(--surface-2),rgba(255,255,255,.02) 50%,var(--surface-2));-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.lp-trilho{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:repeating-linear-gradient(90deg,rgba(163,230,53,.35) 0 10px,transparent 10px 22px);animation:lpTrilho 1.2s linear infinite}
+@keyframes lpTrilho{to{background-position:22px 0}}
+.lp-esteira img{position:absolute;top:7px;left:0;width:56px;height:32px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 14px -6px rgba(0,0,0,.8);animation:lpPassa var(--dur,20s) linear infinite;animation-delay:var(--atraso,0s)}
+@keyframes lpPassa{from{transform:translateX(-70px)}to{transform:translateX(calc(100cqw + 10px))}}
+.lp-esteira{container-type:inline-size}
+@media (prefers-reduced-motion:reduce){.lp-esteira img,.lp-trilho{animation:none}.lp-esteira img{display:none}}
+.tb-ico{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}
+/* Quadro sem arrastar para o lado: colunas quebram em linhas, cada uma rola por dentro */
+.tb-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px;overflow:visible;scroll-snap-type:none;margin:0;padding:0 0 16px;min-height:0;align-items:start}
+.tb-list{flex:none;min-width:0;max-height:460px}
+.tb-list.rec{max-height:none}
+.tb-fase{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){.tb-board{grid-template-columns:minmax(0,1fr);margin:0;padding:0 0 16px}.tb-list{max-height:380px}}
