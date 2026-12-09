@@ -813,3 +813,7 @@ body.nav-open .fab-chat{display:none}
 @media (max-width:760px){.pv-grade{grid-template-columns:minmax(0,1fr)}.pv-metodo summary{text-align:left}}
 .vd-monet small a{color:var(--brand)}
 .pv-data{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+
+/* ---------- Sem zoom no celular: toque sem atraso nem zoom duplo; campos com 16px (o iPhone dá zoom sozinho abaixo disso) */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:900px){input,select,textarea,[contenteditable]{font-size:16px!important}}

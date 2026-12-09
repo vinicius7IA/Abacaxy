@@ -2,7 +2,23 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <script>
+    /* Sem zoom de pinça nem de toque duplo no app (iPhone ignora user-scalable=no). */
+    (function () {
+      var bloq = function (e) { e.preventDefault(); };
+      document.addEventListener('gesturestart', bloq, { passive: false });
+      document.addEventListener('gesturechange', bloq, { passive: false });
+      document.addEventListener('gestureend', bloq, { passive: false });
+      document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+      var ultimo = 0;
+      document.addEventListener('touchend', function (e) {
+        var agora = Date.now();
+        if (agora - ultimo < 300 && !(e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) e.preventDefault();
+        ultimo = agora;
+      }, { passive: false });
+    })();
+  </script>
   <meta name="description" content="Abacaxy · o sistema operacional dos seus canais dark, conectado ao Muse.">
   <title>Abacaxy</title>
   <link rel="preload" href="/assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
