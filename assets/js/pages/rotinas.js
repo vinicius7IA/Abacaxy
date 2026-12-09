@@ -388,6 +388,88 @@
     if (w && Abacaxi.rotinaDia) { w.innerHTML = '<details class="card ag-extra"><summary><b>Reuniões, relatório da daily e POPs</b></summary>' + Abacaxi.rotinaDia.html() + '</details>'; Abacaxi.rotinaDia.bind(mount); }
   }
 
+  /* ======================= MARCOS (iguais para tudo) =======================
+     A mesma escada para inscritos, seguidores e faturamento de TODOS os canais:
+     100 → 1 mil → 10 mil → 50 mil → 100 mil → 500 mil → 1 milhão → 5 mi → 10 mi…
+     Números reais: inscritos/seguidores do painel, faturamento = receitas lançadas no Financeiro
+     com o canal. Sem dado = "não disponível"; nunca estimado. */
+  var ESCADAS = {
+    inscritos: [100, 1e3, 1e4, 5e4, 1e5, 5e5, 1e6, 2e6, 5e6, 1e7],
+    views: [1e3, 1e4, 5e4, 1e5, 5e5, 1e6, 1e7],
+    horas: [100, 500, 1e3, 4e3, 1e4, 5e4, 1e5],
+    faturamento: [100, 500, 1e3, 5e3, 1e4, 5e4, 1e5]
+  };
+  var DESTAQUE = { horas: 4e3 }; /* 4 mil horas = monetização */
+  function escadaAte(v, tipo) { return ESCADAS[tipo] || ESCADAS.inscritos; }
+  function curto(v, brl) {
+    var t = v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + (v === 1e6 ? ' milhão' : ' mi') : v >= 1e3 ? (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : String(v);
+    return (brl ? 'R$ ' : '') + t;
+  }
+  function serieCampo(c, campo) {
+    if (Abacaxi.previsao && campo === 'inscritos') return Abacaxi.previsao.serie(c, 'inscritos');
+    var mapa = {};
+    (c.historico || []).forEach(function (h) { if (h.data && h[campo] != null) mapa[String(h.data).slice(0, 10)] = Number(h[campo]); });
+    var m = c.metricas || {}; if (m.data && m[campo] != null) mapa[String(m.data).slice(0, 10)] = Number(m[campo]);
+    return Object.keys(mapa).sort().map(function (d) { return { d: d, v: mapa[d] }; });
+  }
+  /* data em que cada marco foi batido (primeira leitura >= marco) e previsão do próximo pelo ritmo real */
+  function quandoBateu(serie, alvo) { for (var i = 0; i < serie.length; i++) if (serie[i].v >= alvo) return serie[i].d; return null; }
+  function previsaoProx(serie, alvo) {
+    if (!Abacaxi.previsao || serie.length < 2) return null;
+    var r = Abacaxi.previsao.regressao(serie); if (!r || r.b <= 0) return null;
+    var ult = serie[serie.length - 1], t = new Date(ult.d + 'T12:00:00').getTime() + (alvo - ult.v) / r.b * 864e5;
+    return isFinite(t) ? t : null;
+  }
+  function trilha(rot, logo, atual, serie, brl, faltaMotivo, tipo) {
+    var esc_ = escadaAte(atual, tipo), tem = atual != null;
+    var bat = tem ? esc_.filter(function (m) { return atual >= m; }).length : 0, prox = esc_[bat];
+    var ant = bat ? esc_[bat - 1] : 0;
+    var pct = tem && prox ? Math.max(0, Math.min(100, (atual - ant) / (prox - ant) * 100)) : 0;
+    var pv = tem && prox ? previsaoProx(serie, prox) : null;
+    var fmtV = brl ? fmtBRL : tipo === 'horas' ? function (v) { return Abacaxi.utils.fmtHoras ? Abacaxi.utils.fmtHoras(v) : fmtInt(v) + ' h'; } : fmtInt;
+    return '<div class="mc-trilha' + (tem ? '' : ' mc-nd') + '"><div class="mc-t-h"><img src="' + logo + '" alt=""><b>' + rot + (brl ? ' <small>(R$)</small>' : '') + '</b>' +
+      '<span class="mc-atual">' + (tem ? fmtV(atual) : 'não disponível') + '</span>' +
+      (tem ? '<span class="mc-cont">' + bat + ' de ' + esc_.length + ' marcos</span>' : '') + '</div>' +
+      (!tem ? '' : '<ol class="mc-escada">' + esc_.map(function (m, i) {
+        var feito = tem && atual >= m, ag = tem && i === bat, d = feito ? quandoBateu(serie, m) : null;
+        return '<li class="' + (feito ? 'ok' : ag ? 'at' : '') + (DESTAQUE[tipo] === m ? ' mc-dest' : '') + '"' + (ag ? ' style="--pc:' + pct.toFixed(1) + '%"' : '') + ' title="' + esc(curto(m, brl)) + (DESTAQUE[tipo] === m ? ' · monetização' : '') + (d ? ' · batido em ' + esc(fmtDate(d)) : '') + '">' +
+          '<i>' + (feito ? '✓' : '') + '</i><span>' + curto(m, false).replace(' milhão', ' mi') + '</span></li>';
+      }).join('') + '</ol>') +
+      '<p class="mc-rodape">' + (!tem ? esc(faltaMotivo) : !prox ? 'Todos os marcos batidos.' :
+        'Próximo: <b>' + curto(prox, brl) + (DESTAQUE[tipo] === prox ? ' (monetização)' : '') + '</b> · faltam ' + (tipo === 'horas' ? fmtInt(Math.ceil(prox - atual)) + ' h' : fmtV(prox - atual)) + (pv ? ' · previsão ' + fmtDate(new Date(pv).toISOString().slice(0, 10)) : '')) + '</p></div>';
+  }
+  function marcosHtml() {
+    var canais = ((Abacaxi.data.canais || {}).canais || []);
+    var fin = (Abacaxi.financeiro || []).filter(function (f) { return f.tipo === 'receita' && f.status !== 'previsto'; });
+    var mesAtual = new Date().toISOString().slice(0, 7);
+    /* faturamento do MÊS atual por canal (receitas lançadas no Financeiro); sem lançamento no mês = R$ 0, sem nenhum lançamento nunca = não disponível */
+    function fatur(id) { var todas = fin.filter(function (f) { return f.canal_id === id; }), l = todas.filter(function (f) { return String(f.data || '').slice(0, 7) === mesAtual; }); return { v: todas.length ? l.reduce(function (s, f) { return s + Number(f.valor || 0); }, 0) : null, serie: serieFat(l) }; }
+    function serieFat(l) { var acc = 0; return l.slice().sort(function (a, b) { return a.data < b.data ? -1 : 1; }).map(function (f) { acc += Number(f.valor || 0); return { d: String(f.data).slice(0, 10), v: acc }; }); }
+    var tot = { insc: null, views: null, horas: null, ig: null, tt: null, fat: null }, conq = 0, total = 0;
+    var soma = function (k, v) { if (v != null) tot[k] = (tot[k] || 0) + Number(v); };
+    var cards = canais.map(function (c) {
+      var m = c.metricas || {}, f = fatur(c.id);
+      var ig = c.instagram ? m.instagram_seguidores : null, tt = c.tiktok ? m.tiktok_seguidores : null;
+      var hP = Abacaxi.previsao ? Abacaxi.previsao.horas(c) : null;
+      var hs = m.horas_exibicao != null ? Number(m.horas_exibicao) : hP && hP.atual != null ? Number(hP.atual) : null, vw = m.views_total != null ? Number(m.views_total) : null;
+      soma('insc', m.inscritos); soma('views', vw); soma('horas', hs); soma('ig', ig); soma('tt', tt); soma('fat', f.v);
+      [[m.inscritos, 'inscritos'], [vw, 'views'], [hs, 'horas'], [ig, 'inscritos'], [tt, 'inscritos'], [f.v, 'faturamento']].forEach(function (x) { if (x[0] != null) { var e = escadaAte(x[0], x[1]); total += e.length; conq += e.filter(function (y) { return x[0] >= y; }).length; } });
+      return '<article class="card mc-card"><header class="mc-cab">' + (c.logo_url ? '<img src="' + esc(c.logo_url) + '" alt="">' : '') + '<div><h3>' + esc(c.nome) + '</h3><small>' + esc(c.handle || '') + '</small></div></header>' +
+        trilha('Inscritos no YouTube', '/assets/img/marcas/youtube.webp', m.inscritos != null ? Number(m.inscritos) : null, serieCampo(c, 'inscritos'), false, m.nota_inscritos || 'O YouTube não mostra os inscritos deste canal.', 'inscritos') +
+        trilha('Visualizações', '/assets/img/marcas/youtube.webp', vw, serieCampo(c, 'views_total'), false, 'Sem leitura de visualizações ainda.', 'views') +
+        trilha('Horas de exibição', '/assets/img/marcas/youtube.webp', hs, serieCampo(c, 'horas_exibicao'), false, 'Horas: não disponível (sem leitura do YouTube Studio).', 'horas') +
+        trilha('Seguidores no Instagram', '/assets/img/marcas/instagram.webp', ig != null ? Number(ig) : null, serieCampo(c, 'instagram_seguidores'), false, c.instagram ? 'Sem leitura de seguidores ainda.' : 'Instagram não cadastrado neste canal.', 'inscritos') +
+        trilha('Seguidores no TikTok', '/assets/img/marcas/tiktok.webp', tt != null ? Number(tt) : null, serieCampo(c, 'tiktok_seguidores'), false, c.tiktok ? 'Sem leitura de seguidores ainda.' : 'TikTok não cadastrado neste canal.', 'inscritos') +
+        trilha('Faturamento do mês', '/assets/img/marcas/abacaxy-simbolo.png', f.v, f.serie, true, 'Nenhuma receita deste canal lançada no Financeiro.', 'faturamento') +
+        '</article>';
+    });
+    var kp = function (rot, v, brl) { return '<div class="card"><span class="kpi-label">' + rot + '</span><div class="kpi-value">' + (v == null ? '<small class="mc-ndv">não disponível</small>' : brl ? fmtBRL(v) : fmtInt(v)) + '</div></div>'; };
+    return '<div class="section mc"><div class="mc-head"><h2 class="section-title">Marcos</h2><p class="caption">A mesma escada para todos os canais. Inscritos e seguidores: 100 → 1 mil → 10 mil → 50 mil → 100 mil → 500 mil → 1 mi → 2 mi → 5 mi → 10 mi. Views: 1 mil → 10 mi. Horas: 100 → 100 mil (4 mil = monetização). Faturamento do mês: R$ 100 → R$ 100 mil, pelas receitas lançadas no Financeiro com o canal.</p></div>' +
+      '<div class="mc-kpis">' + '<div class="card mc-k-conq"><span class="kpi-label">Marcos batidos</span><div class="kpi-value">' + conq + ' <small>de ' + total + '</small></div></div>' +
+      kp('Inscritos', tot.insc) + kp('Visualizações', tot.views) + kp('Horas de exibição', tot.horas) + kp('Seguidores (IG + TikTok)', tot.ig == null && tot.tt == null ? null : (tot.ig || 0) + (tot.tt || 0)) + kp('Faturamento do mês', tot.fat, true) + '</div>' +
+      (cards.length ? '<div class="mc-grade">' + cards.join('') + '</div>' : '<div class="card"><p class="caption">Nenhum canal cadastrado.</p></div>') + '</div>';
+  }
+
   /* ======================= PAINEL DE METAS (Objetivos) ======================= */
   var GRUPO_NOME = { youtube: 'Canais do YouTube', instagram: 'Instagram', shopee: 'Shopee', planos: 'Planos a pagar' };
   function renderObjetivos(params, mount) {
@@ -404,7 +486,8 @@
     function pctTxt(v) { return v == null ? 'não disponível' : (v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v)) + '%'; }
     var grupos = {}; ms.forEach(function (m) { (grupos[m.grupo] = grupos[m.grupo] || []).push(m); });
     var anel = media == null ? 0 : media;
-    var html = '<div class="page-head"><h1 class="page-title">Objetivos</h1><p>As metas da empresa num painel só, com números reais. Sem dado, aparece "não disponível".</p></div>' +
+    var html = '<div class="page-head"><h1 class="page-title">Metas e marcos</h1><p>Os marcos de cada canal e as metas da empresa, com números reais. Sem dado, aparece "não disponível".</p></div>' + marcosHtml() +
+      '<h2 class="section-title mt-5">Metas da empresa</h2>' +
       '<div class="ob-topo"><div class="card ob-anel-card"><div class="ob-anel" style="--p:' + anel.toFixed(1) + '"><div><b>' + pctTxt(media) + '</b><small>progresso médio</small></div></div></div>' +
       '<div class="ob-kpis"><div class="card"><span class="kpi-label">Metas</span><div class="kpi-value">' + ms.length + '</div></div>' +
       '<div class="card"><span class="kpi-label">Concluídas</span><div class="kpi-value ag-v-ok">' + concl + '</div></div>' +
@@ -438,8 +521,8 @@
   Abacaxi.registerPage({
     id: 'objetivos',
     rota: '/objetivos',
-    titulo: 'Objetivos',
-    data: ['rotinas', 'metas', 'agentes', 'canais'],
+    titulo: 'Metas e marcos',
+    data: ['rotinas', 'metas', 'agentes', 'canais', 'metricas'],
     render: renderObjetivos
   });
 })();

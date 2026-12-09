@@ -633,5 +633,17 @@ html[data-tema="claro"] .bk-arq:hover { border-color:rgba(18,139,249,.55); }
 html[data-tema="claro"] .bk-arq.escuro { background:#f4f7fb; }
 html[data-tema="claro"] .bk-thumbs a:hover { border-color:rgba(18,139,249,.55); }
 html[data-tema="claro"] .bk-midia:hover>div { border-color:rgba(18,139,249,.55); }
+html[data-tema="claro"] .mc-k-conq { border-color:rgba(18,139,249,.35); background:linear-gradient(160deg, rgba(18,139,249,.10), transparent 60%), var(--surface-1, #ffffff); }
+html[data-tema="claro"] .mc-trilha { border-top:1px solid rgba(15,40,80,0.051); }
+html[data-tema="claro"] .mc-cont { background:rgba(18,139,249,.12); color:#128bf9; }
+html[data-tema="claro"] .mc-escada li::before { background:rgba(15,40,80,0.085); }
+html[data-tema="claro"] .mc-escada li.ok::before, html[data-tema="claro"] .mc-escada li.at::before { background:#128bf9; }
+html[data-tema="claro"] .mc-escada li.at::before { background:linear-gradient(90deg, #128bf9, rgba(15,40,80,0.085)); }
+html[data-tema="claro"] .mc-escada i { border:2px solid rgba(15,40,80,0.119); color:#0b1220; }
+html[data-tema="claro"] .mc-escada li.ok i { background:#128bf9; border-color:#128bf9; }
+html[data-tema="claro"] .mc-escada li.at i { background:conic-gradient(#128bf9 var(--pc), rgba(15,40,80,0.102) 0); box-shadow:0 0 0 4px rgba(18,139,249,.12); }
+html[data-tema="claro"] .mc-escada li.ok span { color:var(--text-primary, #0b1220); }
+html[data-tema="claro"] .mc-escada li.at span { color:#128bf9; }
+html[data-tema="claro"] .mc-rodape b { color:var(--text-primary, #0b1220); }
 /* ---- ajustes à mão (tema-claro-extra.css) ---- */
 

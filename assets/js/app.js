@@ -226,7 +226,7 @@
     { secao: 'Equipe' },
     { id: 'agentes', rota: '/agentes', label: 'Agentes', icon: 'agentes', mobile: true },
     { id: 'rotinas', rota: '/rotinas', label: 'Rotinas', icon: 'rotinas' },
-    { id: 'objetivos', rota: '/objetivos', label: 'Objetivos', icon: 'objetivos' },
+    { id: 'objetivos', rota: '/objetivos', label: 'Metas e marcos', icon: 'objetivos' },
     { secao: 'Financeiro' },
     { id: 'financeiro', rota: '/financeiro', label: 'Financeiro', icon: 'receita' },
     { id: 'receita', rota: '/receita', label: 'Monetização', icon: 'monet' },
