@@ -24,7 +24,7 @@
       }, function () { throw new Error('Sem conexão com o servidor.'); });
   }
   function guardar(t) { TOKEN = t || ''; try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {} }
-  function sair(silencio) { guardar(''); EST = null; clearTimeout(timer); $('#app').hidden = true; $('#topo-dir').hidden = true; $('#assist-btn').hidden = true; $('#assist').hidden = true; mostrarEntrada(true); if (!silencio) toast('Você saiu.'); }
+  function sair(silencio) { guardar(''); EST = null; clearTimeout(timer); $('#app').hidden = true; if (window.ABX_QUIZ) ABX_QUIZ.esconder(); $('#topo-dir').hidden = true; $('#assist-btn').hidden = true; $('#assist').hidden = true; mostrarEntrada(true); if (!silencio) toast('Você saiu.'); }
 
   // ---------- Entrada ----------
   // Não existe cadastro aberto: o comprador entra com o e-mail da compra + senha inicial e cria a própria senha.
@@ -64,7 +64,7 @@
   function iniciar() {
     $('#entrada').hidden = true;
     api('estado').then(function (e) {
-      EST = e; $('#app').hidden = false; $('#topo-dir').hidden = false; $('#assist-btn').hidden = false;
+      EST = e; $('#topo-dir').hidden = false; $('#assist-btn').hidden = false;
       $('#topo-nome').textContent = e.empresa.nome || '';
       lerHash(); render(true); agendar();
     }).catch(function (x) { if (TOKEN && x.message) toast(x.message); });
@@ -111,6 +111,10 @@
   var ERA_FEITO = {};
   function render(forcar) {
     if (!EST) return;
+    /* enquanto a conta não está montada, o cliente vê só o quiz (uma pergunta por vez) */
+    if (window.ABX_QUIZ && PASSO !== 'conta' && ABX_QUIZ.ativo(EST)) { $('#app').hidden = true; ABX_QUIZ.render(forcar); return; }
+    if (window.ABX_QUIZ) ABX_QUIZ.esconder();
+    $('#app').hidden = false;
     if (!PASSO || (PASSO !== 'conta' && passo(PASSO) && !passo(PASSO).liberado)) PASSO = passoPadrao();
     // o passo aberto acabou de ficar pronto sozinho (ex.: o agente do Muse entrou): segue para o próximo
     var atual = passo(PASSO);
@@ -165,7 +169,7 @@
         }).join('') + '</div></section>' +
         '<section class="cartao"><h2>Excluir conta</h2><p class="sub">Apaga a sua empresa, conexões, vídeos e histórico do Abacaxy e revoga o acesso ao YouTube. Vídeos já publicados no seu canal continuam lá. Não dá para desfazer.</p>' +
         '<form class="form" id="f-excluir"><label>Confirme seu e-mail<input name="email" type="email" required autocomplete="email"></label><label>Senha<input name="senha" type="password" required autocomplete="current-password"></label><button class="btn perigo" type="submit">Excluir minha conta</button><p class="msg"></p></form></section>' +
-        '<p><a href="/vendas.html">Conhecer o Abacaxy</a></p></div>';
+        '<p><a href="/vendas">Conhecer o Abacaxy</a></p></div>';
     },
     muse: function () {
       var m = conexao('muse'), ag = conexao('muse_agente');
@@ -378,5 +382,10 @@
     api('perguntar', { mensagens: hist }).then(function (j) { CHAT[CHAT.length - 1] = { role: 'assistant', content: j.resposta }; }, function (x) { CHAT[CHAT.length - 1] = { role: 'assistant', content: x.message }; }).then(pintarChat);
   };
 
+  window.ABX_CLI = {
+    est: function () { return EST; }, api: api, recarregar: recarregar, toast: toast,
+    link: function (j) { if (j !== undefined) LINK = j; return LINK; },
+    painel: function () { PASSO = null; SUJO = false; render(true); window.scrollTo(0, 0); }
+  };
   if (TOKEN) iniciar(); else mostrarEntrada(location.hash === '#esqueci' ? 'esqueci' : /entrar/.test(location.search));
 })();

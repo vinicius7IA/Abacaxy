@@ -96,23 +96,8 @@
     },
     {
       "source": "/entrar",
-      "destination": "/comecar.html"
-    },
-    {
-      "source": "/termos",
-      "destination": "/termos.html"
-    },
-    {
-      "source": "/privacidade",
-      "destination": "/privacidade.html"
-    },
-    {
-      "source": "/obrigado",
-      "destination": "/obrigado.html"
-    },
-    {
-      "source": "/vendas",
-      "destination": "/vendas.html"
+      "destination": "/comecar"
     }
-  ]
+  ],
+  "cleanUrls": true
 }

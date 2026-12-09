@@ -176,7 +176,7 @@
       var seg = '<div class="status-row"><span class="dot-live"></span>Login conferido no servidor, com limite de tentativas</div>' +
         '<div class="status-row"><span class="' + (eu && eu.por_email ? 'dot-live' : 'dot-off') + '"></span>' + (eu && eu.por_email ? 'Acesso individual por e-mail' : 'Ainda na senha única · crie o acesso por e-mail') + '</div>' +
         '<div class="status-row"><span class="dot-live"></span>Chaves e tokens só no servidor (Vercel)</div><p class="caption mt-2">' + canais.length + ' canais neste painel.</p>';
-      var links = '<p><a href="/vendas.html" target="_blank" rel="noopener">Página de vendas</a></p><p><a href="/entrar" target="_blank" rel="noopener">Área do cliente (entrada dos compradores)</a></p><p><a href="/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade" target="_blank" rel="noopener">Privacidade e LGPD</a></p>';
+      var links = '<p><a href="/vendas" target="_blank" rel="noopener">Página de vendas</a></p><p><a href="/entrar" target="_blank" rel="noopener">Área do cliente (entrada dos compradores)</a></p><p><a href="/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade" target="_blank" rel="noopener">Privacidade e LGPD</a></p>';
       mount.innerHTML = tela === 'conta'
         ? '<div class="page-bar"><h1 class="page-title">Conta</h1></div>' +
           '<div class="cfg-lista">' +

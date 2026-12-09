@@ -895,7 +895,7 @@
 
     /* depois de entrar (senha ou Face ID): dono abre o painel, cliente vai para a área dele */
     function concluir(j) {
-      if (j.tipo === 'cliente') { try { ROOT.localStorage.setItem('abacaxy_cliente', j.token); } catch (e) {} ROOT.location.href = j.destino || '/comecar.html'; return Promise.resolve(); }
+      if (j.tipo === 'cliente') { try { ROOT.localStorage.setItem('abacaxy_cliente', j.token); } catch (e) {} ROOT.location.href = j.destino || '/comecar'; return Promise.resolve(); }
       salvarToken(j.token);
       return carregarDoBackend().then(function () { if (erro) erro.textContent = ''; mostrarShell(); boot(); });
     }

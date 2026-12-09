@@ -47,7 +47,7 @@ function resumoParaAssistente(est) {
 // ---------- OAuth: volta do Google / Instagram ----------
 async function oauthVolta(req, res) {
   const q = req.query || {};
-  const fim = (hash) => { res.statusCode = 302; res.setHeader('Location', '/comecar.html#' + hash); res.setHeader('Cache-Control', 'no-store'); res.end(); };
+  const fim = (hash) => { res.statusCode = 302; res.setHeader('Location', '/comecar#' + hash); res.setHeader('Cache-Control', 'no-store'); res.end(); };
   const st = verify(String(q.state || ''), 'oauth');
   if (!st) return fim('erro=' + encodeURIComponent('A autorização expirou. Tente conectar de novo.'));
   if (q.error) return fim('erro=' + encodeURIComponent('Você não autorizou a conexão.'));

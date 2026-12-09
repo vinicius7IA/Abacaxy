@@ -46,11 +46,11 @@ module.exports = async (req, res) => {
       const dono = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email } });
       if (dono && conferirSenha(senha, dono.senha_hash)) return ok({ uid: dono.id, nome: dono.nome || 'Presidente', papel: dono.papel }, '/');
       const cli = dono ? null : await rpc('abacaxi_cli_conta_buscar', { p_email: email });
-      if (cli && conferirSenha(senha, cli.senha_hash)) return ok({ tipo: 'cliente', uid: cli.usuario_id, emp: cli.empresa_id, nome: cli.nome || '', ...(cli.trocar_senha ? { trocar: 1 } : {}) }, '/comecar.html');
+      if (cli && conferirSenha(senha, cli.senha_hash)) return ok({ tipo: 'cliente', uid: cli.usuario_id, emp: cli.empresa_id, nome: cli.nome || '', ...(cli.trocar_senha ? { trocar: 1 } : {}) }, '/comecar');
       // 1º acesso do comprador: e-mail liberado pelo dono + senha inicial (só na Vercel). Cria a conta e obriga trocar a senha.
       if (!dono && !cli && env('CLIENTE_SENHA_INICIAL') && safeEqual(senha, env('CLIENTE_SENHA_INICIAL'))) {
         const novo = await rpc('abacaxi_cli_primeiro_acesso', { p_payload: { email, senha_hash: hashSenha(senha) } });
-        if (novo && novo.usuario_id) return ok({ tipo: 'cliente', uid: novo.usuario_id, emp: novo.empresa_id, nome: novo.nome || '', trocar: 1 }, '/comecar.html');
+        if (novo && novo.usuario_id) return ok({ tipo: 'cliente', uid: novo.usuario_id, emp: novo.empresa_id, nome: novo.nome || '', trocar: 1 }, '/comecar');
         return falhou('email_nao_liberado');
       }
       if (!dono && !cli) conferirSenha(senha, ''); // mesmo tempo de resposta com ou sem conta
@@ -94,7 +94,7 @@ async function contaPorEmail(conta, email) {
     return d && d.id ? { payload: { uid: d.id, nome: d.nome || 'Presidente', papel: d.papel }, destino: '/' } : null;
   }
   const c = await rpc('abacaxi_cli_conta_buscar', { p_email: email });
-  return c && c.usuario_id ? { payload: { tipo: 'cliente', uid: c.usuario_id, emp: c.empresa_id, nome: c.nome || '', ...(c.trocar_senha ? { trocar: 1 } : {}) }, destino: '/comecar.html' } : null;
+  return c && c.usuario_id ? { payload: { tipo: 'cliente', uid: c.usuario_id, emp: c.empresa_id, nome: c.nome || '', ...(c.trocar_senha ? { trocar: 1 } : {}) }, destino: '/comecar' } : null;
 }
 // sessão atual (dono ou cliente) que pede para ativar/gerenciar o Face ID; o e-mail tem de ser o da própria conta
 async function sessaoComEmail(req, email) {
@@ -200,13 +200,13 @@ async function codigos(req, res, b, o, ok, falhou) {
     const c = await rpc('abacaxi_cli_conta_buscar', { p_email: t.e });
     if (!c || marcaHash(c.senha_hash) !== t.sh) return send(res, 400, { erro: 'codigo_expirado' });
     await rpc('abacaxi_cli_trocar_senha', { p_usuario: c.usuario_id, p_hash: hash });
-    return ok({ tipo: 'cliente', uid: c.usuario_id, emp: c.empresa_id, nome: c.nome || '' }, '/comecar.html');
+    return ok({ tipo: 'cliente', uid: c.usuario_id, emp: c.empresa_id, nome: c.nome || '' }, '/comecar');
   }
   if (t.f === 'cadastro') {
     const novo = await rpc('abacaxi_cli_primeiro_acesso', { p_payload: { email: t.e, senha_hash: hash } });
     if (!novo || !novo.usuario_id) return send(res, 400, { erro: 'codigo_expirado' }); // já criada: use "Esqueci a senha"
     await rpc('abacaxi_cli_trocar_senha', { p_usuario: novo.usuario_id, p_hash: hash }); // a senha já é dela: não pede troca
-    return ok({ tipo: 'cliente', uid: novo.usuario_id, emp: novo.empresa_id, nome: novo.nome || '', novo: 1 }, '/comecar.html');
+    return ok({ tipo: 'cliente', uid: novo.usuario_id, emp: novo.empresa_id, nome: novo.nome || '', novo: 1 }, '/comecar');
   }
   return falhou('codigo_invalido');
 }
