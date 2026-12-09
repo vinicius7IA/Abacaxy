@@ -1065,6 +1065,23 @@
     if (iniciado || !DOC) return;
     iniciado = true;
     var bs = DOC.getElementById('sair-btn'); if (bs) bs.addEventListener('click', sair);
+    /* tema claro (azul e branco) x escuro · fica guardado neste aparelho */
+    var bt = DOC.getElementById('tema-btn');
+    function marcarTema() {
+      var claro = DOC.documentElement.getAttribute('data-tema') === 'claro';
+      if (bt) { bt.setAttribute('aria-label', claro ? 'Tema escuro' : 'Tema claro'); bt.title = claro ? 'Tema escuro' : 'Tema claro'; }
+      var m = DOC.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', claro ? '#f4f7fb' : '#050605');
+    }
+    Abacaxi.trocarTema = function (claro) {
+      if (claro === undefined) claro = DOC.documentElement.getAttribute('data-tema') !== 'claro';
+      DOC.documentElement.classList.add('tema-trocando');
+      if (claro) DOC.documentElement.setAttribute('data-tema', 'claro'); else DOC.documentElement.removeAttribute('data-tema');
+      try { ROOT.localStorage.setItem('abacaxy_tema', claro ? 'claro' : 'escuro'); } catch (e) {}
+      marcarTema(); setTimeout(function () { DOC.documentElement.classList.remove('tema-trocando'); }, 400);
+      try { ROOT.dispatchEvent(new Event('hashchange')); } catch (e) {}
+    };
+    if (bt) bt.addEventListener('click', function () { Abacaxi.trocarTema(); });
+    marcarTema();
     var un = DOC.getElementById('u-nome'); var nm = nomeDaSessao(); if (un && nm) un.textContent = nm.split(' ')[0];
     var bm = DOC.getElementById('modo-admin');
     if (bm) bm.addEventListener('click', function () { try { ROOT.localStorage.setItem('abacaxy_modo', modoAdmin() ? 'usuario' : 'admin'); } catch (e) {} aplicarModo(true); });

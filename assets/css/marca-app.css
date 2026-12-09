@@ -1188,3 +1188,11 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 .lg-st .lg-aviso { margin: 6px 0 10px; padding: 12px 14px; border-radius: 12px; background: rgba(250,204,21,.09); border: 1px solid rgba(250,204,21,.28); color: #f5f1d8; font-size: 13.5px; line-height: 1.45; }
 .lg-st .lg-sub b { color: #fff; word-break: break-all; }
 .lg-st.folha-alta .st-txt { opacity: 0; pointer-events: none; transition: opacity .2s; }
+/* botão de tema (sol/lua) */
+.tema-btn .ic-lua { display: none; }
+html[data-tema="claro"] .tema-btn .ic-sol { display: none; }
+html[data-tema="claro"] .tema-btn .ic-lua { display: block; }
+html.tema-trocando *, html.tema-trocando *::before, html.tema-trocando *::after { transition: background-color .35s ease, color .35s ease, border-color .35s ease !important; }
+.user-card { grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 6px; }
+.user-card .tema-btn, .user-card .sair-btn { width: 32px; height: 32px; padding: 0; }
+body.sb-mini .user-card .tema-btn { display: none; }
