@@ -155,6 +155,15 @@
   function titulo(v) { return ((v.saidas || {}).seo || {}).titulo || v.tema; }
   function cab(n, t, sub) { return '<header><small>Passo ' + n + ' de 9</small><h1>' + t + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</header>'; }
   function conexao(t) { return (EST.conexoes || {})[t]; }
+  /* conexão antiga feita direto (OAuth/chave): continua aparecendo como era. O resto é pelo Muse. */
+  function nativa(c) { return !!(c && c.status === 'conectado' && !(c.conta && c.conta.via === 'muse')); }
+  function viaMuse(tipo, n, titulo, texto, c, pulou) {
+    var ok = c && c.status === 'conectado', conta = (c && c.conta) || {};
+    return '<div class="tela-passo">' + cab(n, titulo, texto) + '<section class="cartao">' +
+      (ok ? '<p><span class="etiqueta ok">conectado pelo Muse</span></p><p><b>' + esc(conta.nome || 'Conta conectada') + '</b>' + (conta.url ? '<br><a class="sub" href="' + esc(conta.url) + '" target="_blank" rel="noopener">' + esc(conta.url) + '</a>' : '') + '</p><div class="linha-btns"><button class="btn fantasma" data-desconectar="' + tipo + '" type="button">Desconectar</button></div>'
+        : ABX_QUIZ.blocoConexao(tipo) + (tipo === 'youtube' ? '' : '<div class="linha-btns">' + (pulou ? '<span class="etiqueta">você escolheu seguir sem</span><button class="btn fantasma" type="button" data-despular="' + tipo + '">Desfazer</button>' : '<button class="btn sec" type="button" data-pular="' + tipo + '">Seguir sem</button>') + '</div>')) +
+      '</section></div>';
+  }
   function opcoes(nome, mapa, atual, extra) {
     return '<div class="opcoes">' + Object.keys(mapa).map(function (k) { return '<label class="opcao"><input type="radio" name="' + nome + '" value="' + esc(k) + '"' + (k === atual ? ' checked' : '') + ' required><span>' + esc(typeof mapa[k] === 'string' ? mapa[k] : mapa[k].nome) + (extra && extra[k] ? '<small>' + esc(extra[k]) + '</small>' : '') + '</span></label>'; }).join('') + '</div>';
   }
@@ -188,12 +197,14 @@
     },
     youtube: function () {
       var y = conexao('youtube');
+      if (window.ABX_QUIZ && !nativa(y)) return viaMuse('youtube', 3, 'Conecte o seu canal do YouTube', 'O seu Muse conecta o canal com você. Ainda não tem canal? Ele ajuda a criar.', y);
       return '<div class="tela-passo">' + cab(3, 'Conecte o seu canal do YouTube', 'Você autoriza no próprio Google. O Abacaxy lê o que o canal já postou (para não repetir tema) e envia os vídeos como NÃO LISTADOS para você aprovar.') +
         '<section class="cartao">' + (y && y.status === 'conectado' ? contaCard(y.conta.foto, y.conta.titulo, [y.conta.handle, y.conta.inscritos == null ? 'inscritos ocultos' : fmt(y.conta.inscritos) + ' inscritos', fmt(y.conta.videos) + ' vídeos'].filter(Boolean).join(' · ')) + '<div class="linha-btns"><button class="btn fantasma" data-desconectar="youtube" type="button">Desconectar</button></div>'
           : (y && y.status === 'erro' ? '<div class="aviso erro">' + esc(y.erro) + '</div>' : '') + (EST.disponivel.youtube ? '<button class="btn" type="button" data-oauth="youtube_iniciar">Conectar com o Google</button><p class="sub" style="margin-top:12px">Permissões pedidas: ver o canal, enviar vídeos e mudar a visibilidade (para agendar só o que você aprovar).</p>' : '<div class="aviso">Não disponível: o Abacaxy ainda não ativou a conexão com o Google/YouTube. Assim que estiver ativa, este botão aparece aqui.</div>')) + '</section></div>';
     },
     instagram: function () {
       var g = conexao('instagram'), p = EST.empresa.perfil || {};
+      if (window.ABX_QUIZ && !nativa(g)) return viaMuse('instagram', 4, 'Conecte o Instagram', 'Para os Shorts aprovados também virarem Reels. O seu Muse faz a conexão com você.', g, p.pular_instagram);
       return '<div class="tela-passo">' + cab(4, 'Conecte o Instagram', 'Os Shorts aprovados também viram Reels no seu perfil. A conta precisa ser profissional (criador ou empresa).') +
         '<section class="cartao">' + (g && g.status === 'conectado' ? contaCard(g.conta.foto, '@' + g.conta.username, [g.conta.seguidores == null ? null : fmt(g.conta.seguidores) + ' seguidores', g.conta.posts == null ? null : fmt(g.conta.posts) + ' posts'].filter(Boolean).join(' · ')) + '<div class="linha-btns"><button class="btn fantasma" data-desconectar="instagram" type="button">Desconectar</button></div>'
           : (EST.disponivel.instagram ? '<button class="btn" type="button" data-oauth="instagram_iniciar">Conectar com o Instagram</button>' : '<div class="aviso">Não disponível: o Abacaxy ainda não ativou a conexão com o Instagram.</div>') +
@@ -201,6 +212,7 @@
     },
     shopee: function () {
       var s = conexao('shopee'), p = EST.empresa.perfil || {};
+      if (window.ABX_QUIZ && !nativa(s)) return viaMuse('shopee', 5, 'Conecte a Shopee (afiliados)', 'Para colocar links de afiliado nos vídeos. O seu Muse faz a conexão com você.', s, p.pular_shopee);
       return '<div class="tela-passo">' + cab(5, 'Conecte a Shopee (afiliados)', 'Com a Shopee conectada, a descrição de cada vídeo leva links de afiliado REAIS de produtos ligados ao tema. Sem a Shopee, a descrição vai sem links.') +
         '<section class="cartao">' + (s && s.status === 'conectado' ? '<p><span class="etiqueta ok">conectada</span></p><p class="sub">Palavra dos produtos: ' + esc(p.shopee_palavra || 'o tema de cada vídeo') + '</p><button class="btn fantasma" data-desconectar="shopee" type="button">Desconectar</button>'
           : '<p class="sub">Pegue o App ID e a Senha (Secret) no portal de afiliados da Shopee, na área de Open API. O Abacaxy testa antes de salvar e guarda tudo cifrado.</p>' +

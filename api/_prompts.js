@@ -152,6 +152,13 @@ function instrucaoAgente(etapa, perfil, video) {
     '. As imagens precisam acompanhar o que está sendo narrado em cada trecho do roteiro. Legendas grandes' + (video.formato === 'short' ? ' no centro da tela' : ' opcionais') + '. Sem marcas d\'água.' + regra;
   if (etapa === 'thumbnail') return 'Crie a thumbnail (PNG ou JPG, 1280x720, até 2 MB). Texto na imagem: "' + ((s.pauta || {}).thumbnail || {}).texto + '". Visual: ' + ((s.pauta || {}).thumbnail || {}).visual +
     '. Estilo: ' + estilo + '. Letras grandes e legíveis no celular.' + regra;
+  // Etapas de publicação: quando o YouTube/Instagram do cliente foi conectado pelo próprio Muse (sem login no Abacaxy)
+  const pub = ' Quando terminar, chame abacaxy_entregar_etapa com o link https do vídeo no YouTube (ou do Reels). Se não conseguir, chame abacaxy_etapa_falhou explicando o motivo. Nunca invente um link.';
+  if (etapa === 'upload') return 'Envie o vídeo (entradas.video_url) ao canal do YouTube do cliente como NÃO LISTADO, com o título, a descrição e as tags de entradas, e aplique a thumbnail (entradas.thumbnail_url).' +
+    (perfil.nicho === 'infantil' ? ' Marque como conteúdo para crianças.' : '') + ' Marque que o vídeo usa conteúdo gerado por IA. Não publique: o cliente aprova antes.' + pub;
+  if (etapa === 'agendamento') return 'O cliente aprovou. Agende o vídeo do YouTube (entradas.youtube_url) para ' + (video.publicar_em ? 'a data e hora de entradas.publicar_em (horário de Brasília)' : 'publicar agora') + '. Entregue o link do vídeo.' + pub;
+  if (etapa === 'postagem') return 'Confira no YouTube se o vídeo (entradas.youtube_url) já está PÚBLICO. Só entregue quando estiver público de verdade; se ainda estiver agendado, chame abacaxy_etapa_falhou dizendo o horário agendado.' + pub;
+  if (etapa === 'reels') return 'Poste este Short como Reels no Instagram do cliente (arquivo em entradas.video_url, legenda em entradas.legenda).' + pub;
   return '';
 }
 

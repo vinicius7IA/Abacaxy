@@ -280,6 +280,14 @@ async function gravar(emp, videoId, etapaId, mudar, saida, extra) {
 const evento = (emp, tipo, texto) => rpc('abacaxi_cli_evento', { p_empresa: emp, p_tipo: tipo, p_texto: String(texto).slice(0, 400) }).catch(() => {});
 const tituloDe = (v) => ((v.saidas || {}).seo || {}).titulo || v.tema;
 
+// Conexão feita pelo próprio Muse (sem login do Google/Instagram no Abacaxy): quem publica é o agente do Muse.
+const viaMuse = (estado, tipo) => { const c = (estado.conexoes || {})[tipo]; return !!(c && c.status === 'conectado' && (c.conta || {}).via === 'muse'); };
+function precisaAgente(estado, v, id) {
+  if (['upload', 'agendamento', 'postagem'].includes(id)) return viaMuse(estado, 'youtube');
+  if (id === 'reels') return v.formato === 'short' && viaMuse(estado, 'instagram');
+  return false;
+}
+
 // Avança a produção da empresa: roda no máximo UMA etapa do servidor por chamada (cabe no tempo da Vercel).
 async function avancar(emp) {
   const estado = await rpc('abacaxi_cli_estado', { p_empresa: emp });
@@ -287,6 +295,11 @@ async function avancar(emp) {
   for (const v of videos) {
     const et = pendente(v);
     if (!et) continue;
+    if (et.quem === 'servidor' && et.status === 'na_fila' && precisaAgente(estado, v, et.id)) {
+      await gravar(emp, v.id, et.id, { quem: 'agente', status: 'aguardando_agente' });
+      await evento(emp, 'etapa', et.nome + ': esperando o agente do Muse');
+      continue;
+    }
     if (et.quem === 'agente' || et.quem === 'cliente') {
       if (et.status === 'na_fila') await gravar(emp, v.id, et.id, { status: proximaStatus(et.id) });
       continue;
@@ -322,7 +335,21 @@ const ENTRADA = {
   audio: (s) => ({ roteiro: (s.roteiro || {}).texto }),
   video: (s) => ({ audio_url: (s.audio || {}).url, roteiro: (s.roteiro || {}).texto }),
   thumbnail: (s) => ({ texto_da_capa: ((s.pauta || {}).thumbnail || {}).texto, visual: ((s.pauta || {}).thumbnail || {}).visual, titulo: ((s.pauta || {}).titulos || [])[0] }),
+  upload: (s) => ({ video_url: (s.video || {}).url, thumbnail_url: (s.thumbnail || {}).url, titulo: (s.seo || {}).titulo, descricao: [(s.seo || {}).descricao, ((s.seo || {}).hashtags || []).join(' ')].filter(Boolean).join('\n\n'), tags: (s.seo || {}).tags }),
+  agendamento: (s, v) => ({ youtube_url: (s.youtube || {}).url, publicar_em: v.publicar_em || null }),
+  postagem: (s) => ({ youtube_url: (s.youtube || {}).url }),
+  reels: (s) => ({ video_url: (s.video || {}).url, legenda: [(s.seo || {}).titulo, ((s.seo || {}).hashtags || []).join(' ')].filter(Boolean).join('\n\n') }),
 };
+const ytIdDe = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{6,20})/); return m ? m[1] : null; };
+// O que o agente entrega vira a mesma saída que o servidor gravaria (o resto da produção lê daqui).
+function saidaDoAgente(id, url, a) {
+  const em = agora(), obs = a.obs ? String(a.obs).slice(0, 300) : null;
+  if (id === 'upload') { const vid = ytIdDe(url); if (!vid) throw err('Mande o link do vídeo no YouTube (youtu.be/… ou youtube.com/watch?v=…).'); return { youtube: { video_id: vid, url: 'https://youtu.be/' + vid, privacidade: 'não listado', enviado_em: em, via: 'muse', obs } }; }
+  if (id === 'agendamento') return { agendamento: { url, modo: 'agendado pelo agente do Muse', registrado_em: em, obs } };
+  if (id === 'postagem') { if (!ytIdDe(url)) throw err('Mande o link do vídeo no YouTube.'); return { postagem: { url, publicado_em: em, via: 'muse' } }; }
+  if (id === 'reels') return { reels: { url, publicado_em: em, via: 'muse' } };
+  return { [id]: { url, entregue_em: em, obs } };
+}
 function tarefasDoAgente(estado) {
   const perfil = estado.empresa.perfil || {};
   const out = [];
@@ -330,7 +357,7 @@ function tarefasDoAgente(estado) {
     const et = pendente(v);
     if (!et || et.quem !== 'agente' || !['aguardando_agente', 'fazendo', 'na_fila'].includes(et.status)) return;
     out.push({ video_id: v.id, etapa: et.id, status: et.status, tema: v.tema, formato: v.formato, tentativa_anterior_falhou: et.tentativas ? et.erro : null,
-      instrucao: instrucaoAgente(et.id, perfil, v) + ajustesDe(v, et.id), entradas: ENTRADA[et.id](v.saidas || {}) });
+      instrucao: instrucaoAgente(et.id, perfil, v) + ajustesDe(v, et.id), entradas: (ENTRADA[et.id] || (() => ({})))(v.saidas || {}, v) });
   });
   return out;
 }
@@ -344,7 +371,7 @@ async function agenteEtapa(emp, a, acao) {
   if (acao === 'entregar') {
     let u; try { u = new URL(String(a.url || '')); } catch (_) { throw err('Mande o link https do arquivo.'); }
     if (u.protocol !== 'https:') throw err('O link precisa começar com https://');
-    await gravar(emp, v.id, et.id, { status: 'pronto', fim: agora(), erro: null }, { [et.id]: { url: u.href, entregue_em: agora(), obs: a.obs ? String(a.obs).slice(0, 300) : null } });
+    await gravar(emp, v.id, et.id, { status: 'pronto', fim: agora(), erro: null }, saidaDoAgente(et.id, u.href, a));
     await evento(emp, 'etapa', et.nome + ' pronto (agente): ' + v.tema);
     return { ok: true, proxima: (ETAPAS[ETAPAS.findIndex((e) => e.id === et.id) + 1] || {}).id || null };
   }
@@ -355,4 +382,4 @@ async function agenteEtapa(emp, a, acao) {
   return { ok: true, travado: tent > 1, dica: tent > 1 ? 'A etapa ficou travada; o cliente vê o motivo.' : 'Tente de novo uma vez.' };
 }
 
-module.exports = { ETAPAS, FEITO, novasEtapas, pendente, chamarMuse, jsonDe, chaveMuse, googleAcesso, ytCanal, ytTitulos, shopee, ig, avancar, gravar, evento, tarefasDoAgente, agenteEtapa, err };
+module.exports = { ETAPAS, FEITO, viaMuse, novasEtapas, pendente, chamarMuse, jsonDe, chaveMuse, googleAcesso, ytCanal, ytTitulos, shopee, ig, avancar, gravar, evento, tarefasDoAgente, agenteEtapa, err };

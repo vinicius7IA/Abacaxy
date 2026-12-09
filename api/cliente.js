@@ -17,7 +17,8 @@ const hashMcp = (t) => crypto.createHash('sha256').update('abacaxy-mcp:' + t).di
 function passos(est) {
   const c = est.conexoes || {}, p = est.empresa.perfil || {};
   const ok = (t) => (c[t] || {}).status === 'conectado';
-  const primeiro = (est.videos || []).some((v) => (v.etapas || []).some((e) => e.id === 'aprovacao' && e.status === 'pronto'));
+  // 1º vídeo: conta quando entrou na produção (o Muse cria pela conversa ou o cliente escolhe o tema aqui)
+  const primeiro = (est.videos || []).length > 0;
   const lista = [
     { id: 'conta', nome: 'Criar a conta', feito: true },
     { id: 'muse', nome: 'Conectar o seu Muse', feito: ok('muse') && est.empresa.mcp_ligado && ok('muse_agente') },
@@ -86,15 +87,45 @@ async function oauthVolta(req, res) {
 
 // ---------- MCP do agente do Muse do cliente ----------
 const tx = (o) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o, null, 2) }] });
+const ETAPAS_AGENTE = ['audio', 'video', 'thumbnail', 'upload', 'agendamento', 'postagem', 'reels'];
+const NOME_CONEXAO = { youtube: 'YouTube', instagram: 'Instagram', shopee: 'Shopee afiliados' };
+// Cria um vídeo na produção (usado pela tela e pelo Muse do cliente)
+async function novoVideo(emp, e, tema, fmt) {
+  tema = String(tema || '').trim().slice(0, 300);
+  if (tema.length < 4) throw Object.assign(new Error(), { simples: 'Escolha um tema.' });
+  const perfil = e.empresa.perfil || {};
+  const formato = ['longo', 'short'].includes(fmt) ? fmt : (perfil.formato === 'short' ? 'short' : 'longo');
+  const abertos = (e.videos || []).filter((v) => PR.pendente(v) && !['agendamento', 'postagem', 'reels'].includes(PR.pendente(v).id)).length;
+  if (abertos >= 5) throw Object.assign(new Error(), { simples: 'Já há 5 vídeos em produção. Aprove ou termine algum antes.' });
+  const r = await rpc('abacaxi_cli_video_salvar', { p_empresa: emp, p_video: { tema, formato, etapas: PR.novasEtapas(), saidas: {} } });
+  await PR.evento(emp, 'video', 'Vídeo na fila: ' + tema);
+  return { id: r.id, tema, formato };
+}
 const FERRAMENTAS = [
   { name: 'abacaxy_minhas_tarefas', description: 'COMECE POR AQUI. Lista as etapas que esperam por você (áudio, vídeo, thumbnail) com a instrução exata e as entradas (roteiro, link do áudio, texto da capa). Faça uma de cada vez.', inputSchema: { type: 'object', properties: {} },
     run: async (emp) => { const est = await rpc('abacaxi_cli_estado', { p_empresa: emp }); const t = PR.tarefasDoAgente(est); return tx(t.length ? { tarefas: t } : { tarefas: [], aviso: 'Nada esperando por você agora.' }); } },
-  { name: 'abacaxy_comecar_etapa', description: 'Avise que começou uma etapa (o cliente vê "fazendo" na hora).', inputSchema: { type: 'object', required: ['video_id', 'etapa'], properties: { video_id: { type: 'string' }, etapa: { type: 'string', enum: ['audio', 'video', 'thumbnail'] } } },
+  { name: 'abacaxy_comecar_etapa', description: 'Avise que começou uma etapa (o cliente vê "fazendo" na hora).', inputSchema: { type: 'object', required: ['video_id', 'etapa'], properties: { video_id: { type: 'string' }, etapa: { type: 'string', enum: ETAPAS_AGENTE } } },
     run: async (emp, a) => tx(await PR.agenteEtapa(emp, a, 'comecar')) },
-  { name: 'abacaxy_entregar_etapa', description: 'Entrega o arquivo PRONTO de uma etapa: url = link https público do arquivo (MP3 do áudio, MP4 do vídeo, PNG/JPG da thumbnail). Só chame com o arquivo pronto de verdade.', inputSchema: { type: 'object', required: ['video_id', 'etapa', 'url'], properties: { video_id: { type: 'string' }, etapa: { type: 'string', enum: ['audio', 'video', 'thumbnail'] }, url: { type: 'string' }, obs: { type: 'string' } } },
+  { name: 'abacaxy_entregar_etapa', description: 'Entrega o arquivo PRONTO de uma etapa: url = link https público do arquivo (MP3 do áudio, MP4 do vídeo, PNG/JPG da thumbnail). Só chame com o arquivo pronto de verdade.', inputSchema: { type: 'object', required: ['video_id', 'etapa', 'url'], properties: { video_id: { type: 'string' }, etapa: { type: 'string', enum: ETAPAS_AGENTE }, url: { type: 'string' }, obs: { type: 'string' } } },
     run: async (emp, a) => tx(await PR.agenteEtapa(emp, a, 'entregar')) },
-  { name: 'abacaxy_etapa_falhou', description: 'Se não conseguiu fazer a etapa, explique o motivo em uma frase simples. Na 1ª falha a etapa volta para você tentar de novo; na 2ª fica travada e o cliente vê o motivo.', inputSchema: { type: 'object', required: ['video_id', 'etapa', 'motivo'], properties: { video_id: { type: 'string' }, etapa: { type: 'string', enum: ['audio', 'video', 'thumbnail'] }, motivo: { type: 'string' } } },
+  { name: 'abacaxy_etapa_falhou', description: 'Se não conseguiu fazer a etapa, explique o motivo em uma frase simples. Na 1ª falha a etapa volta para você tentar de novo; na 2ª fica travada e o cliente vê o motivo.', inputSchema: { type: 'object', required: ['video_id', 'etapa', 'motivo'], properties: { video_id: { type: 'string' }, etapa: { type: 'string', enum: ETAPAS_AGENTE }, motivo: { type: 'string' } } },
     run: async (emp, a) => tx(await PR.agenteEtapa(emp, a, 'falhou')) },
+  { name: 'abacaxy_meu_canal', description: 'Mostra o canal do cliente (nome, nicho, público, voz, formato), as conexões e o que falta no começo da conta. Use antes de conversar com o cliente sobre o canal ou o primeiro vídeo.', inputSchema: { type: 'object', properties: {} },
+    run: async (emp) => { const e = await rpc('abacaxi_cli_estado', { p_empresa: emp }); return tx(resumoParaAssistente(e)); } },
+  { name: 'abacaxy_registrar_conexao', description: 'Depois que VOCÊ conectou de verdade uma conta do cliente (YouTube, Instagram ou Shopee afiliados) e conseguiu acessá-la, registre aqui com o nome e o link da conta. Nunca registre uma conta que você não conseguiu acessar.', inputSchema: { type: 'object', required: ['tipo', 'conta'], properties: { tipo: { type: 'string', enum: Object.keys(NOME_CONEXAO) }, conta: { type: 'string', description: 'nome do canal, @usuário ou ID de afiliado' }, url: { type: 'string', description: 'link https da conta (canal ou perfil)' } } },
+    run: async (emp, a) => {
+      if (!NOME_CONEXAO[a.tipo]) throw Object.assign(new Error(), { simples: 'tipo inválido' });
+      const conta = String(a.conta || '').trim().slice(0, 120);
+      if (conta.length < 2) throw Object.assign(new Error(), { simples: 'Informe o nome da conta.' });
+      let url = null; if (a.url) { try { const u = new URL(String(a.url)); if (u.protocol === 'https:') url = u.href; } catch (_) {} }
+      await rpc('abacaxi_cli_conexao', { p_empresa: emp, p_payload: { tipo: a.tipo, status: 'conectado', conta: { via: 'muse', nome: conta, url, registrado_em: new Date().toISOString() }, erro: null } });
+      if (a.tipo === 'youtube') await rpc('abacaxi_cli_perfil', { p_empresa: emp, p_perfil: { canal_nome_youtube: conta } });
+      if (a.tipo !== 'youtube') await rpc('abacaxi_cli_perfil', { p_empresa: emp, p_perfil: { ['pular_' + a.tipo]: false } }).catch(() => {});
+      await PR.evento(emp, 'conexao', NOME_CONEXAO[a.tipo] + ' conectado pelo Muse: ' + conta);
+      return tx({ ok: true, aviso: NOME_CONEXAO[a.tipo] + ' registrado. A tela do cliente já mostra como conectado.' });
+    } },
+  { name: 'abacaxy_criar_video', description: 'Coloca um vídeo na produção do Abacaxy com o tema que você combinou com o cliente na conversa. A pesquisa, a pauta, o roteiro e o SEO começam sozinhos.', inputSchema: { type: 'object', required: ['tema'], properties: { tema: { type: 'string' }, formato: { type: 'string', enum: ['longo', 'short'] } } },
+    run: async (emp, a) => { const e = await rpc('abacaxi_cli_estado', { p_empresa: emp }); return tx({ ok: true, video: await novoVideo(emp, e, a.tema, a.formato) }); } },
 ];
 async function mcpCliente(req, res) {
   const o = origem(req);
@@ -114,7 +145,7 @@ async function mcpCliente(req, res) {
     if (method === 'initialize') {
       await rpc('abacaxi_cli_conexao', { p_empresa: emp, p_payload: { tipo: 'muse_agente', status: 'conectado', conta: { cliente: String(((params || {}).clientInfo || {}).name || 'agente').slice(0, 60), visto_em: new Date().toISOString() }, erro: null } }).catch(() => {});
       return ok({ protocolVersion: (params && params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'abacaxy-cliente', version: '1.0.0' },
-        instructions: 'Você é o agente de produção do Abacaxy deste cliente. Chame abacaxy_minhas_tarefas, faça UMA tarefa por vez seguindo a instrução, avise com abacaxy_comecar_etapa e entregue com abacaxy_entregar_etapa (link https do arquivo). Se falhar, use abacaxy_etapa_falhou. Nunca entregue arquivo falso nem diga que terminou sem terminar.' });
+        instructions: 'Você é o agente de produção do Abacaxy deste cliente. Para conhecer o canal use abacaxy_meu_canal; quando conectar uma conta do cliente de verdade, registre com abacaxy_registrar_conexao; para começar um vídeo combinado na conversa use abacaxy_criar_video. Na produção, chame abacaxy_minhas_tarefas, faça UMA tarefa por vez seguindo a instrução, avise com abacaxy_comecar_etapa e entregue com abacaxy_entregar_etapa (link https do arquivo). Se falhar, use abacaxy_etapa_falhou. Nunca entregue arquivo falso nem diga que terminou sem terminar.' });
     }
     if (method === 'ping') return ok({});
     if (method === 'tools/list') return ok({ tools: FERRAMENTAS.map(({ run, ...f }) => f) });
@@ -236,17 +267,9 @@ async function acao(req, res, s, b) {
     }
     case 'video_criar': {
       const e = await est();
-      const ps = passos(e);
-      if (!ps.find((x) => x.id === 'video').liberado) return send(res, 400, { erro: 'Termine os passos anteriores primeiro.' });
-      const tema = String(b.tema || '').trim().slice(0, 300);
-      if (tema.length < 4) return send(res, 400, { erro: 'Escolha um tema.' });
-      const perfil = e.empresa.perfil || {};
-      const formato = ['longo', 'short'].includes(b.formato) ? b.formato : (perfil.formato === 'short' ? 'short' : 'longo');
-      const abertos = (e.videos || []).filter((v) => PR.pendente(v) && !['agendamento', 'postagem', 'reels'].includes(PR.pendente(v).id)).length;
-      if (abertos >= 5) return send(res, 400, { erro: 'Já há 5 vídeos em produção. Aprove ou termine algum antes.' });
-      const r = await rpc('abacaxi_cli_video_salvar', { p_empresa: emp, p_video: { tema, formato, etapas: PR.novasEtapas(), saidas: {} } });
-      await PR.evento(emp, 'video', 'Vídeo na fila: ' + tema);
-      return send(res, 200, { id: r.id });
+      if (!passos(e).find((x) => x.id === 'video').liberado) return send(res, 400, { erro: 'Termine os passos anteriores primeiro.' });
+      try { return send(res, 200, await novoVideo(emp, e, b.tema, b.formato)); }
+      catch (x) { if (x.simples) return send(res, 400, { erro: x.simples }); throw x; }
     }
     case 'tentar_de_novo': {
       const e = await est();
