@@ -1,10 +1,11 @@
-/* lives.js · #/lives · Lives no TikTok e na Shopee: agenda, produtos, roteiro e resultado.
+/* lives.js · #/lives · Lives no YouTube, TikTok e Shopee: agenda, produtos, roteiro e resultado.
    Só aparece o que você cadastra. Nada de número inventado: o resultado é preenchido depois da live. */
 (function () {
   'use strict';
   var A = window.Abacaxi; if (!A) return;
   var esc = A.utils.escapeHtml;
   var PLAT = {
+    youtube: { nome: 'YouTube Live', logo: '/assets/img/marcas/youtube.webp', cor: '#FF0000', nota: 'Lives nos seus canais · as que você cadastrar aparecem aqui', btn: ['Ver canais', '#/canais'] },
     tiktok: { nome: 'TikTok LIVE', logo: '/assets/img/marcas/tiktok.webp', cor: '#25F4EE' },
     shopee: { nome: 'Shopee Live', logo: '/assets/img/marcas/shopee.webp', cor: '#EE4D2D' }
   };
@@ -12,7 +13,7 @@
   var filtro = 'todas';
   var CAMPOS = [
     { k: 'titulo', rot: 'Título da live', obrig: true, dica: 'Ex.: Achadinhos de cozinha até R$ 50' },
-    { k: 'plataforma', rot: 'Onde', tipo: 'select', op: [['tiktok', 'TikTok LIVE'], ['shopee', 'Shopee Live']], meia: true },
+    { k: 'plataforma', rot: 'Onde', tipo: 'select', op: [['youtube', 'YouTube Live'], ['tiktok', 'TikTok LIVE'], ['shopee', 'Shopee Live']], meia: true },
     { k: 'quando', rot: 'Data e hora', tipo: 'datetime-local', obrig: true, meia: true },
     { k: 'duracao', rot: 'Duração (minutos)', tipo: 'number', meia: true, dica: '60' },
     { k: 'status', rot: 'Situação', tipo: 'select', op: [['agendada', 'Agendada'], ['aovivo', 'Ao vivo agora'], ['feita', 'Feita'], ['cancelada', 'Cancelada']], meia: true },
@@ -38,12 +39,12 @@
       (st === 'feita' ? '<span>' + (d.espectadores != null ? esc(d.espectadores) + ' espectadores · ' : '') + brl(d.vendas) + '</span>' : '') + '</span></button>';
   }
   function render(params, mount) {
-    mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Lives</h1><p class="caption">TikTok e Shopee: agende, organize os produtos e registre o resultado.</p></div><button type="button" class="btn btn-primary btn-sm" data-nova>+ Agendar live</button></div>' +
+    mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Lives</h1><p class="caption">YouTube, TikTok e Shopee: agende, organize os produtos e registre o resultado.</p></div><button type="button" class="btn btn-primary btn-sm" data-nova>+ Agendar live</button></div>' +
       '<div class="lv-plats">' + Object.keys(PLAT).map(function (k) {
         var p = PLAT[k];
-        return '<div class="lv-plat-card"><img src="' + p.logo + '" alt="" width="36" height="36"><div><b>' + p.nome + '</b><small>Conta não conectada · as lives que você cadastrar aparecem aqui</small></div><a class="btn btn-ghost btn-sm" href="#/integracoes">Conectar</a></div>';
+        return '<div class="lv-plat-card"><img src="' + p.logo + '" alt="" width="36" height="36"><div><b>' + p.nome + '</b><small>' + (p.nota || 'Conta não conectada · as lives que você cadastrar aparecem aqui') + '</small></div><a class="btn btn-ghost btn-sm" href="' + (p.btn ? p.btn[1] : '#/integracoes') + '">' + (p.btn ? p.btn[0] : 'Conectar') + '</a></div>';
       }).join('') + '</div>' +
-      '<div class="tabs mt-4" role="tablist">' + [['todas', 'Todas'], ['tiktok', 'TikTok'], ['shopee', 'Shopee']].map(function (t) { return '<button type="button" role="tab" data-f="' + t[0] + '" aria-selected="' + (filtro === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="tabs mt-4" role="tablist">' + [['todas', 'Todas'], ['youtube', 'YouTube'], ['tiktok', 'TikTok'], ['shopee', 'Shopee']].map(function (t) { return '<button type="button" role="tab" data-f="' + t[0] + '" aria-selected="' + (filtro === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="lv-corpo mt-4"><p class="caption">Carregando…</p></div><dialog class="dlg" id="lv-dlg"></dialog>';
     var dlg = mount.querySelector('#lv-dlg'), corpo = mount.querySelector('.lv-corpo'), itens = [];
     function pintar() {
@@ -60,7 +61,7 @@
     }
     function carregar(forcar) { A.itens.listar('live', forcar).then(function (l) { itens = l; pintar(); }).catch(function (e) { corpo.innerHTML = '<p class="caption">Não consegui carregar as lives (' + esc(e.message) + ').</p>'; }); }
     function abrir(it) {
-      var v = it ? Object.assign({}, it.dados) : { plataforma: filtro === 'shopee' ? 'shopee' : 'tiktok', status: 'agendada', duracao: 60 };
+      var v = it ? Object.assign({}, it.dados) : { plataforma: filtro === 'todas' ? 'youtube' : filtro, status: 'agendada', duracao: 60 };
       A.itens.formulario(dlg, it ? 'Editar live' : 'Agendar live', 'Lives', CAMPOS, v,
         function (d) { return A.itens.salvar('live', d, it && it.id).then(function () { carregar(true); }); },
         it ? function () { return A.itens.remover('live', it.id).then(function () { carregar(true); }); } : null);

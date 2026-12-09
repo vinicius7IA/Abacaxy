@@ -763,12 +763,15 @@ body.nav-open .fab-chat{display:none}
 .lp-esteira{container-type:inline-size}
 @media (prefers-reduced-motion:reduce){.lp-esteira img,.lp-trilho{animation:none}.lp-esteira img{display:none}}
 .tb-ico{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}
-/* Quadro sem arrastar para o lado: colunas quebram em linhas, cada uma rola por dentro */
-.tb-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px;overflow:visible;scroll-snap-type:none;margin:0;padding:0 0 16px;min-height:0;align-items:start}
-.tb-list{flex:none;min-width:0;max-height:460px}
-.tb-list.rec{max-height:none}
-.tb-fase{overflow:hidden;text-overflow:ellipsis}
-@media (max-width:760px){.tb-board{grid-template-columns:minmax(0,1fr);margin:0;padding:0 0 16px}.tb-list{max-height:380px}}
+/* Quadro no computador: colunas lado a lado (estilo Trello), cada uma rola por dentro.
+   Rola para o lado com a roda do mouse ou arrastando o fundo. No celular vira uma coluna só. */
+.tb-board{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:none;margin:0;padding:0 0 14px;min-height:0;align-items:flex-start;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}
+.tb-list{flex:0 0 264px;min-width:0;max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px)}
+.tb-list.vazia:not(.rec){flex-basis:180px}
+.tb-list.rec{flex-basis:48px;max-height:none}
+.tb-fase{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:1700px){.tb-list{flex-basis:288px}}
+@media (max-width:760px){.tb-board{display:grid;grid-template-columns:minmax(0,1fr);overflow:visible;margin:0;padding:0 0 16px}.tb-list,.tb-list.vazia:not(.rec){max-height:380px}}
 
 /* ---------- Previsor de monetização */
 .pv{margin:4px 0 18px}
