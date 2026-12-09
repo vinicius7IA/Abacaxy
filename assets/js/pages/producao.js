@@ -30,7 +30,7 @@
     var h = 0; String(id || '').split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
     return PALETA_EXTRA[h % PALETA_EXTRA.length];
   }
-  var FORMATO = { longo: 'Longo', short: 'Short', reel: 'Reel', trailer: 'Trailer' };
+  var FORMATO = { longo: 'Vídeo longo', short: 'Short', reel: 'Reel', carrossel: 'Carrossel', post: 'Post', story: 'Story', trailer: 'Trailer' };
   var TONS = ['#6b705c', '#2f4156', '#8b6f5a', '#4a5a52', '#5b6470', '#7a5c4a', '#3b4252'];
   var LOCAL_KEY = 'abacaxy_fluxo_local';
   var filtros = { busca: '', canal: '', formato: '', membro: '', atrasados: false };
@@ -45,6 +45,27 @@
       '<button type="button" role="tab" data-modo="linha" aria-selected="' + (MODO === 'linha') + '">Linha de produção</button>' +
       '<button type="button" role="tab" data-modo="agenda" aria-selected="' + (MODO === 'agenda') + '">Agenda</button></div>';
   }
+  /* filtros de canal e formato: os mesmos no Quadro, na Linha de produção e na Agenda */
+  function passaBase(ep) {
+    if (filtros.canal && ep.canal_id !== filtros.canal) return false;
+    if (filtros.formato && (ep.formato || 'longo') !== filtros.formato) return false;
+    return true;
+  }
+  function barraFiltros() {
+    var todos = (A.data.episodios && A.data.episodios.episodios) || [];
+    var canais = (A.data.canais && A.data.canais.canais) || [];
+    var nCanal = {}, nFmt = {};
+    todos.forEach(function (e) { nCanal[e.canal_id] = (nCanal[e.canal_id] || 0) + 1; if (!filtros.canal || e.canal_id === filtros.canal) { var f = e.formato || 'longo'; nFmt[f] = (nFmt[f] || 0) + 1; } });
+    var ativo = filtros.canal || filtros.formato;
+    return '<div class="pf-bar" role="group" aria-label="Filtrar produção">' +
+      '<label class="pf' + (filtros.canal ? ' on' : '') + '"><span>Canal</span><select data-pf="canal"><option value="">Todos os canais</option>' + canais.map(function (c) { return '<option value="' + esc(c.id) + '"' + (filtros.canal === c.id ? ' selected' : '') + '>' + esc(c.nome) + ' (' + (nCanal[c.id] || 0) + ')</option>'; }).join('') + '</select></label>' +
+      '<label class="pf' + (filtros.formato ? ' on' : '') + '"><span>Formato</span><select data-pf="formato"><option value="">Todos os formatos</option>' + Object.keys(FORMATO).map(function (f) { return '<option value="' + f + '"' + (filtros.formato === f ? ' selected' : '') + '>' + FORMATO[f] + ' (' + (nFmt[f] || 0) + ')</option>'; }).join('') + '</select></label>' +
+      (ativo ? '<button type="button" class="pf-limpar" data-pf-limpar>Limpar</button>' : '') + '</div>';
+  }
+  function ligarFiltros(params, mount, depois) {
+    mount.querySelectorAll('[data-pf]').forEach(function (el) { el.onchange = function () { filtros[el.getAttribute('data-pf')] = el.value; (depois || function () { render(params, mount); })(); }; });
+    var l = mount.querySelector('[data-pf-limpar]'); if (l) l.onclick = function () { filtros.canal = ''; filtros.formato = ''; (depois || function () { render(params, mount); })(); };
+  }
   function ligarModo(params, mount) {
     mount.querySelectorAll('[data-modo]').forEach(function (b) {
       b.onclick = function () { var m = b.getAttribute('data-modo'); if (m === MODO) return; MODO = m; localStorage.setItem('abacaxy_prod_modo', m); QUADRO = null; render(params, mount); };
@@ -52,21 +73,22 @@
   }
   function renderLinha(params, mount) {
     mount.innerHTML =
-      '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() + '</div></div>' +
+      '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() + '</div></div>' + barraFiltros() +
       '<div class="tb-linha" id="tb-linha"></div><dialog id="ag-dlg" class="dlg ag-dlg"></dialog>';
-    ligarModo(params, mount);
+    ligarModo(params, mount); ligarFiltros(params, mount);
     var box = mount.querySelector('#tb-linha'), d = mount.querySelector('#ag-dlg');
-    function redesenhar() { if (!A.linha) { box.innerHTML = '<p class="tb-dim">Linha de produção não disponível.</p>'; return; } box.innerHTML = A.linha.html(); A.linha.ligar(box, d, redesenhar); }
+    function redesenhar() { if (!A.linha) { box.innerHTML = '<p class="tb-dim">Linha de produção não disponível.</p>'; return; } box.innerHTML = A.linha.html(passaBase); A.linha.ligar(box, d, redesenhar); }
     redesenhar();
     QUADRO = { mount: mount, recarregar: function () { if (d.open) return; redesenhar(); } };
   }
   function renderAgenda(params, mount) {
-    mount.innerHTML = '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() + '</div></div><div class="ag" id="ag-box"></div>';
-    ligarModo(params, mount);
+    mount.innerHTML = '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() + '</div></div>' + barraFiltros() + '<div class="ag" id="ag-box"></div>';
+    ligarModo(params, mount); ligarFiltros(params, mount);
     var box = mount.querySelector('#ag-box');
     if (!A.agendaProd) { box.innerHTML = '<p class="tb-dim">Agenda não disponível.</p>'; return; }
     var o = {
-      eps: function () { return (A.data.episodios && A.data.episodios.episodios) || []; },
+      eps: function () { return ((A.data.episodios && A.data.episodios.episodios) || []).filter(passaBase); },
+      filtrado: !!(filtros.canal || filtros.formato),
       canais: function () { return (A.data.canais && A.data.canais.canais) || []; },
       cor: corDe, nome: function (id) { return CURTO[id] || nomeCanal(id); }, capa: capaDe,
       etapa: function (n) { return LABEL[n]; },
@@ -124,7 +146,7 @@
     if (filtros.busca && ((ep.titulo || '') + ' ' + (ep.autor || '') + ' ep' + ep.numero + ' ' + nomeCanal(ep.canal_id)).toLowerCase().indexOf(filtros.busca.toLowerCase()) < 0) return false;
     return true;
   }
-  function filtrosAtivos() { return ['canal', 'formato', 'membro'].filter(function (k) { return filtros[k]; }).length + (filtros.atrasados ? 1 : 0) + (filtros.busca ? 1 : 0); }
+  function filtrosAtivos() { return ['membro'].filter(function (k) { return filtros[k]; }).length + (filtros.atrasados ? 1 : 0) + (filtros.busca ? 1 : 0); }
 
   /* ---------------------------------------------------------------- cartão */
   function cartaoHTML(ep) {
@@ -278,10 +300,8 @@
       '<input class="input" id="tb-busca" type="search" placeholder="Buscar cartões  ( / )" value="' + esc(filtros.busca) + '" aria-label="Buscar">' +
       '<button type="button" class="btn btn-secondary btn-sm" id="tb-compacto" aria-pressed="' + compacto + '" title="' + (compacto ? 'Mostrar as capas nos cartões' : 'Esconder as capas (cabem mais cartões na tela)') + '">Capas</button>' +
       '<button type="button" class="btn btn-secondary btn-sm tb-fbtn" id="tb-fbtn" aria-expanded="false">' + IC.filtro + 'Filtros<span class="tb-fn" id="tb-fn"></span></button>' +
-      '<button type="button" class="btn btn-secondary btn-sm" id="tb-auto">' + IC.robo + 'Automação</button></div></div>' +
+      '<button type="button" class="btn btn-secondary btn-sm" id="tb-auto">' + IC.robo + 'Automação</button></div></div>' + barraFiltros() +
       '<div class="tb-fpanel" id="tb-fpanel" hidden>' +
-      '<label><span>Canal</span><select class="select" data-f="canal"><option value="">Todos</option>' + canais.map(function (c) { return '<option value="' + esc(c.id) + '"' + (filtros.canal === c.id ? ' selected' : '') + '>' + esc(c.nome) + '</option>'; }).join('') + '</select></label>' +
-      '<label><span>Formato</span><select class="select" data-f="formato"><option value="">Todos</option>' + Object.keys(FORMATO).map(function (f) { return '<option value="' + f + '"' + (filtros.formato === f ? ' selected' : '') + '>' + FORMATO[f] + '</option>'; }).join('') + '</select></label>' +
       '<label><span>Membro</span><select class="select" data-f="membro"><option value="">Todos</option>' + Object.keys(membros).map(function (k) { return '<option value="' + esc(k) + '"' + (filtros.membro === k ? ' selected' : '') + '>' + esc(membros[k].nome) + '</option>'; }).join('') + '</select></label>' +
       '<label class="tb-chk"><input type="checkbox" data-f="atrasados"' + (filtros.atrasados ? ' checked' : '') + '> Só atrasados ou travados</label>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="tb-limpar">Limpar filtros</button></div>' +
@@ -289,7 +309,7 @@
       '<div class="tb-board" id="tb-board"></div>' +
       '<dialog id="tb-dlg" class="dlg tb-dlg"></dialog><dialog id="tb-dlg2" class="dlg"></dialog><div class="toast" id="tb-toast" hidden></div>';
 
-    ligarModo(params, mount);
+    ligarModo(params, mount); ligarFiltros(params, mount);
     var board = mount.querySelector('#tb-board'), dlg = mount.querySelector('#tb-dlg'), dlg2 = mount.querySelector('#tb-dlg2');
     function posLista(l) { return l.getBoundingClientRect().left - board.getBoundingClientRect().left + board.scrollLeft; }
     function achar(id) { for (var i = 0; i < eps.length; i++) if (eps[i].id === id) return eps[i]; return null; }

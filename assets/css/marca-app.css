@@ -1002,3 +1002,19 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 .upd-ok.sai{opacity:0;transform:translate(-50%,10px)}
 @media (max-width:760px){.upd-aviso,.upd-ok{bottom:calc(18px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){.upd-anel::before,.upd-anel img,.upd-aviso i{animation:none}}
+
+/* ---------- Produção: filtros de canal e formato (todas as visões) */
+.pf-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 12px}
+.pf{position:relative;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 30px 0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;transition:border-color .15s,background .15s}
+.pf:hover{border-color:rgba(255,255,255,.22)}
+.pf::after{content:"";position:absolute;right:12px;top:50%;width:6px;height:6px;border-right:1.6px solid var(--text-3);border-bottom:1.6px solid var(--text-3);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.pf span{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.pf select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--text);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;outline:none;max-width:220px;padding:0}
+.pf select option{background:#14181d;color:#fff}
+.pf.on{border-color:rgba(212,245,60,.5);background:rgba(212,245,60,.08)}
+.pf.on select{color:var(--brand)}
+.pf:focus-within{outline:2px solid var(--brand);outline-offset:1px}
+.pf-limpar{all:unset;font-size:12.5px;font-weight:600;color:var(--text-2);padding:7px 10px;border-radius:999px;cursor:pointer}
+.pf-limpar:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.tb-lbl.f-carrossel{--c:#f59e0b}.tb-lbl.f-post{--c:#10b981}.tb-lbl.f-story{--c:#ec4899}
+@media (max-width:760px){.pf-bar{display:grid;grid-template-columns:1fr 1fr}.pf{min-width:0}.pf select{max-width:none;width:100%;font-size:16px}.pf span{display:none}.pf-limpar{grid-column:1/-1;justify-self:start}}

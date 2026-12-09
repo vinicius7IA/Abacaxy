@@ -67,8 +67,8 @@
       return '<img src="' + esc(thumbDe(e)) + '" alt="" loading="lazy" style="--atraso:' + (-(dur / vivos.length) * i).toFixed(2) + 's">';
     }).join('') + '</div>';
   }
-  function html() {
-    var lista = eps();
+  function html(filtro) {
+    var lista = filtro ? eps().filter(filtro) : eps();
     var rev = lista.filter(function (e) { return e.etapa === 8; });
     var ag = lista.filter(function (e) { return e.etapa === 10; }).sort(function (a, b) { return String(a.agendado_para || '9').localeCompare(String(b.agendado_para || '9')); });
     var apr = lista.filter(function (e) { return e.etapa === 9; });

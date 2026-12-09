@@ -9,7 +9,7 @@
   var MES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   var SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   var TIPO = { publicado: 'Publicado', agendado: 'Agendado', prazo: 'Prazo' };
-  var EST = { vista: localStorage.getItem('abacaxy_agenda_vista') || 'mes', ref: new Date(), canal: '' };
+  var EST = { vista: localStorage.getItem('abacaxy_agenda_vista') || 'mes', ref: new Date() };
   var HORA_INI = 6, HORA_FIM = 24, ALT_H = 44;
 
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -24,7 +24,6 @@
   function eventos(eps) {
     var out = [];
     eps.forEach(function (ep) {
-      if (EST.canal && ep.canal_id !== EST.canal) return;
       var ag = ep.agendado_para ? new Date(ep.agendado_para) : null;
       if (ag && isNaN(ag)) ag = null;
       if (ep.etapa >= 11) {
@@ -121,13 +120,11 @@
     else if (EST.vista === 'ano') corpo = vistaAno(m);
     else if (EST.vista === 'dia') corpo = vistaHoras(m, o, [new Date(r.getFullYear(), r.getMonth(), r.getDate())]);
     else { var s = inicioSemana(r), dias = []; for (var i = 0; i < 7; i++) dias.push(somaDias(s, i)); corpo = celular() ? vistaLista(m, o, dias) : vistaHoras(m, o, dias); }
-    var canais = o.canais();
     box.innerHTML = '<div class="ag-bar"><div class="ag-nav"><button type="button" class="btn btn-secondary btn-sm" data-hoje>Hoje</button>' +
       '<button type="button" class="ag-seta" data-pass="-1" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="ag-seta" data-pass="1" aria-label="Próximo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>' +
       '<h2 class="ag-tit">' + esc(cap(titulo())) + '</h2></div><div class="ag-ctl">' +
-      '<select class="select ag-canal" aria-label="Canal"><option value="">Todos os canais</option>' + canais.map(function (c) { return '<option value="' + esc(c.id) + '"' + (EST.canal === c.id ? ' selected' : '') + '>' + esc(c.nome) + '</option>'; }).join('') + '</select>' +
       '<div class="ag-vistas" role="tablist">' + [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']].map(function (v) { return '<button type="button" role="tab" data-vista="' + v[0] + '" aria-selected="' + (EST.vista === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div></div></div>' +
-      '<div class="ag-leg"><span class="t-publicado">Publicado</span><span class="t-agendado">Agendado</span><span class="t-prazo">Prazo de produção</span><span class="ag-leg-n">' + evs.length + ' vídeos com data' + (EST.canal ? ' neste canal' : '') + '</span></div>' +
+      '<div class="ag-leg"><span class="t-publicado">Publicado</span><span class="t-agendado">Agendado</span><span class="t-prazo">Prazo de produção</span><span class="ag-leg-n">' + evs.length + ' conteúdos com data' + (o.filtrado ? ' no filtro' : '') + '</span></div>' +
       '<div class="ag-corpo">' + corpo + '</div><dialog class="dlg ag-pop" id="ag-pop"></dialog>';
     var hc = box.querySelector('.ag-hcorpo');
     if (hc) { var alvo = evs.filter(function (e) { return e.hora != null; })[0]; hc.scrollTop = Math.max(0, (8 - HORA_INI) * ALT_H - 8); if (EST.vista === 'dia') { var h0 = (m[iso(r)] || []).filter(function (e) { return e.hora != null; })[0]; if (h0) hc.scrollTop = Math.max(0, (h0.hora / 60 - HORA_INI - 1) * ALT_H); } void alvo; }
@@ -148,7 +145,6 @@
       };
     });
     box.querySelectorAll('[data-vista]').forEach(function (b) { b.onclick = function () { EST.vista = b.getAttribute('data-vista'); mudar(); }; });
-    box.querySelector('.ag-canal').onchange = function (e) { EST.canal = e.target.value; mudar(); };
     var pop = box.querySelector('#ag-pop');
     box.querySelector('.ag-corpo').addEventListener('click', function (ev) {
       var e = ev.target.closest('[data-ev]');
