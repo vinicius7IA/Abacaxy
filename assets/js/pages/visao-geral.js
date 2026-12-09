@@ -1,8 +1,8 @@
 /* ==========================================================================
    visao-geral.js · Dashboard principal do Abacaxy. Rota: #/visao-geral
    Dados: metricas, metas, canais, episodios (Supabase via /api/data ou JSON).
-   REGRA DE OURO: nenhum número inventado. Só 1 snapshot real existe (06/12/2026):
-   gráficos mostram o ponto real + a meta; ausência de dado vira estado vazio.
+   REGRA DE OURO: nenhum número inventado. Dado que não existe aparece como
+   "não disponível"; série diária só onde há checagens guardadas.
    ========================================================================== */
 (function () {
   'use strict';
@@ -11,119 +11,248 @@
   var U = ROOT.Abacaxi.utils;
   var esc = U.escapeHtml;
   var ROTULO_CURTO = { dobra: 'Dobra', 'prima-rica': 'Prima Rica', 'infantil-cristao': 'Bíblia Kids', 'professor-historia': 'Prof. História' };
-  var periodo = { tipo: '30' };
-  var custom = { inicio: '', fim: '' };
 
   function D() { return ROOT.Abacaxi.data; }
-  function metaPorId(id) { var m = (D().metas && D().metas.metas) || []; for (var i = 0; i < m.length; i++) if (m[i].id === id) return m[i]; return null; }
   function snaps() { return (D().metricas && D().metricas.snapshots) || []; }
   function ultimo() { var s = snaps(); return s.length ? s[s.length - 1] : null; }
-  function pctDe(m) {
-    var keys = ['alvo_inscritos', 'alvo_seguidores', 'alvo_vendas_brl', 'alvo_views', 'alvo_horas'];
-    for (var i = 0; i < keys.length; i++) {
-      if (m[keys[i]] != null && m.atual) {
-        var a = m.atual[keys[i].replace('alvo_', '')];
-        if (a == null) return null;
-        return Math.min(100, a / m[keys[i]] * 100);
-      }
-    }
-    return null;
-  }
-  function saudacao() { var h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
+  /* ---------------------------------------------------------------- painel (dashboard) */
+  /* Cor por canal: segue o canal (nunca a posição), ordem fixa validada para fundo escuro. */
+  var COR_CANAL = ['#338ced', '#e76624', '#00a888', '#d28e05'];
+  var ICP = {
+    voce: '<svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>',
+    travado: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+    bloqueio: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+  };
+  var vd = { canal: 'todos', dias: '30', serie: 'inscritos' };
 
-  function kpi(label, valor, sub, opts) {
-    opts = opts || {};
-    var prog = opts.pct != null
-      ? '<div class="progress" title="' + esc(U.fmtPct(opts.pct, opts.pct < 1 ? 2 : 1)) + ' da meta"><i style="width:' + Math.max(opts.pct, 0.6).toFixed(2) + '%"></i></div>'
-      : '';
-    return '<div class="card kpi-card"><div class="kpi-label">' + esc(label) + '</div>' +
-      '<div class="kpi-value num">' + valor + '</div>' +
-      (opts.chip ? '<div class="mt-2">' + opts.chip + '</div>' : '') +
-      '<div class="kpi-sub">' + sub + '</div>' + prog +
-      (opts.fonte ? '<p class="source-line">' + esc(opts.fonte) + '</p>' : '') + '</div>';
+  function corDe(canais, id) { for (var i = 0; i < canais.length; i++) if (canais[i].id === id) return COR_CANAL[i % COR_CANAL.length]; return '#8a8f86'; }
+  function nomeCurto(c) { return ROTULO_CURTO[c.slug] || c.nome; }
+  function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function somaDias(iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+  function dataPub(e) { return String(e.data_publicacao || '').slice(0, 10); }
+  function noPeriodo(iso) {
+    if (!iso) return false;
+    if (vd.dias === 'tudo') return true;
+    return iso >= somaDias(hojeISO(), -(Number(vd.dias) - 1));
   }
+  function dm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+  function nd(v, f) { return v == null ? '<span class="vd-nd">não disponível</span>' : (f || U.fmtInt)(v); }
 
-  function chartCard(titulo, subtitulo, corpo, rodape, extra) {
-    return '<div class="card chart-card"><div class="card-head"><div><h3 class="card-title">' + esc(titulo) + '</h3>' +
-      (subtitulo ? '<p class="caption">' + esc(subtitulo) + '</p>' : '') + '</div>' + (extra || '') + '</div>' + corpo +
-      (rodape ? '<p class="source-line">' + esc(rodape) + '</p>' : '') + '</div>';
+  function wrap(svg, aria, tabela) {
+    return '<div class="chart-wrap vd-wrap" role="img" aria-label="' + esc(aria) + '">' + svg + '<div class="chart-tooltip" hidden></div></div>' +
+      (tabela ? '<details class="vd-tab"><summary>Ver em tabela</summary>' + tabela + '</details>' : '');
   }
-
-  function pipeline() {
-    var eps = (D().episodios && D().episodios.episodios) || [];
-    var mapa = {}, ordem = [];
-    eps.forEach(function (e) { var k = e.etapa; if (!mapa[k]) { mapa[k] = { n: 0, label: e.etapa_label }; ordem.push(k); } mapa[k].n++; });
-    ordem.sort(function (a, b) { return a - b; });
-    var max = Math.max.apply(null, ordem.map(function (k) { return mapa[k].n; }).concat([1]));
-    if (!ordem.length) return '<div class="empty-state"><h3>Sem vídeos cadastrados</h3><p>Os episódios aparecem aqui assim que entrarem na produção.</p></div>';
-    return '<div class="hbars">' + ordem.map(function (k) {
-      return '<div class="hbar"><div class="hbar-top"><span class="hbar-label">' + k + '. ' + esc(mapa[k].label) + '</span><span class="hbar-pct num">' + mapa[k].n + '</span></div>' +
-        '<div class="hbar-track"><div class="hbar-fill" style="width:' + (mapa[k].n / max * 100).toFixed(1) + '%"></div></div></div>';
-    }).join('') + '</div>';
+  function card(cls, titulo, sub, corpo, extra) {
+    return '<section class="card vd-card ' + (cls || '') + '"><header class="vd-ch"><div><h3>' + esc(titulo) + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (extra || '') + '</header>' + corpo + '</section>';
+  }
+  function vazio(t, d) { return '<div class="vd-vazio"><b>' + esc(t) + '</b>' + (d ? '<span>' + esc(d) + '</span>' : '') + '</div>'; }
+  function legenda(itens) {
+    return '<ul class="vd-leg">' + itens.map(function (i) { return '<li><i style="background:' + i.cor + '"></i>' + esc(i.nome) + (i.valor != null ? ' <b class="num">' + i.valor + '</b>' : '') + '</li>'; }).join('') + '</ul>';
   }
 
-  function atencao() {
-    var itens = [];
-    ((D().canais && D().canais.canais) || []).forEach(function (c) {
-      (c.bloqueadores || []).forEach(function (b) { itens.push({ t: c.nome, d: b, danger: false }); });
-    });
-    ((D().episodios && D().episodios.episodios) || []).forEach(function (e) {
-      if (e.travado) itens.push({ t: 'Ep' + e.numero + ' · ' + e.titulo, d: e.travado_motivo || 'Travado', danger: true });
-    });
-    if (!itens.length) return '<div class="empty-state"><h3>Nada travado</h3><p>Sem pendências registradas.</p></div>';
-    return '<div class="attn-list">' + itens.slice(0, 4).map(function (i) {
-      return '<div class="attn' + (i.danger ? ' danger' : '') + '"><div class="ico"></div><div><b>' + esc(i.t) + '</b><span>' + esc(i.d) + '</span></div></div>';
-    }).join('') + '</div>' + (itens.length > 4 ? '<p class="caption mt-2">+ ' + (itens.length - 4) + ' pendências · <a href="#/canais">ver canais</a></p>' : '');
+  /* Linha (uma série, um eixo) a partir dos snapshots diários. */
+  function linha(pts, campo, rotulo, fonte) {
+    var W = 520, H = 190, L = 40, R = 14, T = 14, B = 26;
+    var vals = pts.map(function (p) { return p.v; });
+    var max = Math.max.apply(null, vals.concat([1]));
+    var passo = Math.pow(10, Math.floor(Math.log10(max)));
+    var topo = Math.ceil(max * 1.1 / passo) * passo;
+    var x = function (i) { return pts.length < 2 ? (L + W - R) / 2 : L + (W - L - R) * i / (pts.length - 1); };
+    var y = function (v) { return T + (H - T - B) * (1 - v / topo); };
+    var g = '';
+    [0, .5, 1].forEach(function (f) { var v = topo * f; g += '<line class="vd-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="vd-ax" x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + C().fmtCurto(v) + '</text>'; });
+    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1); }).join(' ');
+    var area = pts.length > 1 ? '<path class="vd-area" d="' + d + ' L' + x(pts.length - 1) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + 'Z"/>' : '';
+    var pontos = pts.map(function (p, i) {
+      return '<g class="vd-pt" tabindex="0" data-tt-data="' + esc(U.fmtDate(p.d)) + '" data-tt-valor="' + esc(U.fmtInt(p.v) + ' ' + rotulo) + '" data-tt-fonte="' + esc(fonte) + '"><rect x="' + (x(i) - 18) + '" y="' + T + '" width="36" height="' + (H - T - B) + '" fill="transparent"/><circle cx="' + x(i) + '" cy="' + y(p.v) + '" r="4"/></g>' +
+        '<text class="vd-ax" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + dm(p.d) + '</text>';
+    }).join('');
+    var ultimo = pts[pts.length - 1];
+    var rot = '<text class="vd-lbl" x="' + Math.min(x(pts.length - 1), W - R - 4) + '" y="' + (y(ultimo.v) - 10) + '" text-anchor="end">' + U.fmtInt(ultimo.v) + '</text>';
+    return '<svg class="vd-svg" viewBox="0 0 ' + W + ' ' + H + '">' + g + area + '<path class="vd-line" d="' + d + '"/>' + pontos + rot + '</svg>';
   }
 
-  function graficos(mount, comMetricas) {
-    var box = mount.querySelector('#vg-graficos');
-    var C = ROOT.AbacaxiCharts;
-    if (!box || !C) return;
-    var p = periodo.tipo === 'custom' ? { tipo: 'custom', inicio: custom.inicio || null, fim: custom.fim || null } : { tipo: periodo.tipo };
-    var f = U.filtrarSnapshots(snaps(), p);
-    var pts = f.pontos;
-    var fonte = pts.length ? pts[pts.length - 1].fonte : '';
-    var vazio = '<div class="empty-state"><h3>Sem snapshots neste período</h3><p>A série histórica começa em 06/12/2026 e cresce a cada checagem diária.</p></div>';
-    var mMonet = metaPorId('monetizacao-dobra'), mViews = null;
+  /* Barras empilhadas por dia (segmento = canal). */
+  function empilhadas(dias, series, canais) {
+    var W = 520, H = 190, L = 28, R = 8, T = 12, B = 26;
+    var tot = dias.map(function (d) { return series.reduce(function (s, c) { return s + (c.porDia[d] || 0); }, 0); });
+    var max = Math.max.apply(null, tot.concat([1]));
+    var topo = Math.max(2, Math.ceil(max / 2) * 2);
+    var bw = (W - L - R) / dias.length;
+    var barra = Math.max(4, Math.min(34, bw - 6));
+    var y = function (v) { return T + (H - T - B) * (1 - v / topo); };
+    var g = '';
+    [0, topo / 2, topo].forEach(function (v) { g += '<line class="vd-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="vd-ax" x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '</text>'; });
+    var cada = Math.ceil(dias.length / 9);
+    var barras = dias.map(function (d, i) {
+      var cx = L + bw * i + bw / 2, acc = 0, seg = '';
+      var vivos = series.filter(function (c) { return c.porDia[d]; });
+      vivos.forEach(function (c, k) {
+        var v = c.porDia[d], y0 = y(acc), y1 = y(acc + v);
+        var h = Math.max(1, y0 - y1 - (k < vivos.length - 1 ? 2 : 0));
+        var topoSeg = k === vivos.length - 1;
+        seg += '<path fill="' + c.cor + '" d="' + caminhoBarra(cx - barra / 2, y0 - h, barra, h, topoSeg ? 3 : 0) + '"/>';
+        acc += v;
+      });
+      var tt = vivos.map(function (c) { return c.nome + ': ' + c.porDia[d]; }).join(' · ') || 'nenhum vídeo';
+      return '<g class="vd-bar" tabindex="0" data-tt-data="' + esc(U.fmtDate(d)) + '" data-tt-valor="' + esc(tot[i] + (tot[i] === 1 ? ' vídeo publicado' : ' vídeos publicados') + (vivos.length ? ' · ' + tt : '')) + '"><rect x="' + (cx - bw / 2) + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" fill="transparent"/>' + seg + '</g>' +
+        ((i % cada === 0 && (dias.length - 1 - i >= cada || i === dias.length - 1)) || i === dias.length - 1 ? '<text class="vd-ax" x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle">' + dm(d) + '</text>' : '');
+    }).join('');
+    return '<svg class="vd-svg" viewBox="0 0 ' + W + ' ' + H + '">' + g + barras + '</svg>';
+  }
+  function caminhoBarra(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h);
+    if (!r) return 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + (-w) + 'Z';
+    return 'M' + x + ' ' + (y + h) + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) + 'V' + (y + h) + 'Z';
+  }
+
+  /* Rosca (parte de um todo), com 2px de separação entre fatias. */
+  function rosca(itens, centro, centroSub) {
+    var tot = itens.reduce(function (s, i) { return s + i.v; }, 0);
+    var R0 = 54, R1 = 38, cx = 64, cy = 64, a = -Math.PI / 2, gap = itens.filter(function (i) { return i.v; }).length > 1 ? 0.035 : 0;
+    var arcos = itens.filter(function (i) { return i.v > 0; }).map(function (i) {
+      var ang = i.v / tot * Math.PI * 2, a0 = a + gap / 2, a1 = a + ang - gap / 2; a += ang;
+      if (ang >= Math.PI * 2 - 0.001) return '<g tabindex="0" data-tt-data="' + esc(i.nome) + '" data-tt-valor="' + esc(i.txt) + '"' + (i.fonte ? ' data-tt-fonte="' + esc(i.fonte) + '"' : '') + '><circle cx="' + cx + '" cy="' + cy + '" r="' + ((R0 + R1) / 2) + '" fill="none" stroke="' + i.cor + '" stroke-width="' + (R0 - R1) + '"/></g>';
+      var big = a1 - a0 > Math.PI ? 1 : 0;
+      var p = function (r, t) { return (cx + r * Math.cos(t)).toFixed(2) + ' ' + (cy + r * Math.sin(t)).toFixed(2); };
+      return '<path tabindex="0" fill="' + i.cor + '" data-tt-data="' + esc(i.nome) + '" data-tt-valor="' + esc(i.txt) + '"' + (i.fonte ? ' data-tt-fonte="' + esc(i.fonte) + '"' : '') + ' d="M' + p(R0, a0) + ' A' + R0 + ' ' + R0 + ' 0 ' + big + ' 1 ' + p(R0, a1) + ' L' + p(R1, a1) + ' A' + R1 + ' ' + R1 + ' 0 ' + big + ' 0 ' + p(R1, a0) + 'Z"/>';
+    }).join('');
+    return '<svg class="vd-rosca" viewBox="0 0 128 128">' + (tot ? arcos : '<circle cx="64" cy="64" r="46" fill="none" class="vd-rosca-vazia" stroke-width="16"/>') +
+      '<text x="64" y="64" text-anchor="middle" class="vd-rosca-n">' + esc(centro) + '</text><text x="64" y="80" text-anchor="middle" class="vd-rosca-s">' + esc(centroSub) + '</text></svg>';
+  }
+
+  function C() { return ROOT.AbacaxiCharts; }
+
+  function painel(mount) {
+    var box = mount.querySelector('#vd-painel');
+    if (!box) return;
     var canais = (D().canais && D().canais.canais) || [];
-    var barras = function (campo) {
-      return canais.map(function (c) { return { rotulo: c.nome, rotuloCurto: ROTULO_CURTO[c.slug] || c.nome, valor: c.metricas ? c.metricas[campo] : null, fonte: c.metricas ? c.metricas.fonte : '', nota: 'não criado' }; });
+    var epsTodos = (D().episodios && D().episodios.episodios) || [];
+    var sel = canais.filter(function (c) { return vd.canal === 'todos' || c.id === vd.canal; });
+    var ids = sel.map(function (c) { return c.id; });
+    var eps = epsTodos.filter(function (e) { return ids.indexOf(e.canal_id) !== -1; });
+    var um = vd.canal !== 'todos' ? sel[0] : null;
+
+    /* números */
+    var soma = function (campo) { var t = null; sel.forEach(function (c) { var v = c.metricas && c.metricas[campo]; if (v != null) t = (t || 0) + Number(v); }); return t; };
+    var inscritos = soma('inscritos'), views = soma('views_total');
+    var semInscr = sel.filter(function (c) { return !c.metricas || c.metricas.inscritos == null; }).length;
+    var publicados = eps.filter(function (e) { return e.etapa === 11; });
+    var pubPer = publicados.filter(function (e) { return noPeriodo(dataPub(e)); }).length;
+    var producao = eps.filter(function (e) { return e.etapa >= 1 && e.etapa <= 7; }).length;
+    var revisao = eps.filter(function (e) { return e.etapa === 8; }).length;
+    var monet = sel.filter(function (c) { return c.monetizado === true; }).length;
+    var af = (D().afiliados && D().afiliados.plataformas) || [];
+    var vendas = null, comissoes = null, links = 0;
+    af.forEach(function (p) { if (p.vendas_brl != null) vendas = (vendas || 0) + Number(p.vendas_brl); if (p.comissoes_brl != null) comissoes = (comissoes || 0) + Number(p.comissoes_brl); links += Number(p.links_ativos || 0); });
+    var fin = (ROOT.Abacaxi.financeiro || []);
+    var sn = snaps();
+    var dobraSerie = !um || um.slug === 'dobra';
+    var delta = function (campo) {
+      if (!dobraSerie || sn.length < 2 || um == null && canais.length > 1) return '';
+      var a = sn[sn.length - 2].youtube[campo], b = sn[sn.length - 1].youtube[campo];
+      if (a == null || b == null) return '';
+      var dlt = b - a; return '<em class="' + (dlt > 0 ? 'up' : dlt < 0 ? 'down' : '') + '">' + (dlt > 0 ? '+' : '') + U.fmtInt(dlt) + ' desde ' + dm(sn[sn.length - 2].data) + '</em>';
     };
-    var itensMetas = ((D().metas && D().metas.metas) || []).map(function (m) {
-      var pc = pctDe(m); return pc == null ? null : { rotulo: m.titulo, pct: pc, texto: m.alvo, fonte: m.fonte };
-    }).filter(Boolean).slice(0, 6);
+    var tile = function (rot, val, sub, extra) { return '<div class="vd-kpi"><span>' + esc(rot) + '</span><b class="num">' + val + '</b><small>' + (sub || '') + '</small>' + (extra || '') + '</div>'; };
+    var kpis = '<div class="vd-kpis">' +
+      tile('Inscritos', nd(inscritos), (semInscr ? semInscr + (semInscr > 1 ? ' canais ocultam' : ' canal oculta') + ' o número' : 'no YouTube'), delta('inscritos')) +
+      tile('Visualizações', nd(views), 'soma dos vídeos públicos', delta('views_total')) +
+      tile('Publicados', U.fmtInt(publicados.length), pubPer + ' no período') +
+      tile('Em produção', U.fmtInt(producao), revisao ? '<a href="#/producao">' + revisao + ' esperando você</a>' : 'nenhum esperando você') +
+      tile('Monetizados', monet + ' de ' + sel.length, 'meta: 1.000 inscritos + 4.000 h') +
+      tile('Vendas afiliados', nd(vendas, U.fmtBRL), links ? links + ' links ativos' : 'sem links ativos') +
+      tile('Comissões', nd(comissoes, U.fmtBRL), 'Shopee e outras') +
+      '</div>';
 
-    var nomesM = (comMetricas || []).map(function (c) { return c.nome; }).join(', ');
-    var h = '<div class="toolbar"><div><h2 class="section-title">Desempenho' + (nomesM ? ' · ' + esc(nomesM) : '') + '</h2><p class="caption">Só canais que já estão no ar têm números. Checagem diária · não é tempo real.</p></div><div id="vg-filtro"></div></div>';
-    if (periodo.tipo === 'custom') {
-      h += '<div class="card mb-4"><div class="toolbar" style="margin:0"><div class="field"><label for="vg-inicio">De</label><input id="vg-inicio" class="input" type="date" value="' + esc(custom.inicio) + '"></div>' +
-        '<div class="field"><label for="vg-fim">Até</label><input id="vg-fim" class="input" type="date" value="' + esc(custom.fim) + '"></div>' +
-        '<button class="btn btn-secondary" type="button" id="vg-aplicar">Aplicar</button></div></div>';
+    /* crescimento (série diária) */
+    var cresc;
+    if (!dobraSerie) cresc = vazio('Série diária não disponível para este canal', 'Hoje só a Dobra da Página tem checagem diária guardada.');
+    else {
+      var pts = sn.filter(function (s) { return noPeriodo(s.data); }).map(function (s) { return { d: s.data, v: s.youtube[vd.serie === 'views' ? 'views_total' : 'inscritos'] }; }).filter(function (p) { return p.v != null; });
+      cresc = pts.length ? wrap(linha(pts, vd.serie, vd.serie === 'views' ? 'visualizações' : 'inscritos', 'YouTube · página pública'), 'Crescimento de ' + vd.serie,
+        '<table class="vd-t"><tr><th>Data</th><th>' + (vd.serie === 'views' ? 'Visualizações' : 'Inscritos') + '</th></tr>' + pts.map(function (p) { return '<tr><td>' + U.fmtDate(p.d) + '</td><td class="num">' + U.fmtInt(p.v) + '</td></tr>'; }).join('') + '</table>')
+        : vazio('Sem checagens neste período');
     }
-    var ult = pts.length ? pts[pts.length - 1] : null;
-    var semOrigem = ult && ult.youtube && ult.youtube.views_sem_origem_identificada;
-    var shp = (ult && ult.shopee) || {};
-    h += '<div class="grid grid-2 mb-4" style="margin-bottom:14px">' +
-      chartCard('Inscritos no YouTube', 'Crescimento até a meta de monetização (1.000)',
-        pts.length ? C.serieTemporal({ pontos: pts.map(function (s) { return { data: s.data, valor: s.youtube.inscritos, fonte: s.fonte }; }), meta: 1000, metaLabel: 'Monetização · 1.000', cor: '#A3E635', formato: U.fmtInt, serieLabel: 'Inscritos', ariaLabel: 'Inscritos no YouTube' }) : vazio,
-        (pts.length === 1 ? 'Só há 1 medição (' + U.fmtDate(pts[0].data) + ') · a linha aparece a partir da 2ª checagem. ' : '') + (fonte ? 'Fonte: ' + fonte : '')) +
-      chartCard('Visualizações', 'Total acumulado',
-        pts.length ? C.serieTemporal({ pontos: pts.map(function (s) { return { data: s.data, valor: s.youtube.views_total, fonte: s.fonte }; }), meta: mViews ? mViews.alvo_views : null, metaLabel: 'Meta', cor: '#FFD23F', formato: U.fmtInt, serieLabel: 'Views', ariaLabel: 'Visualizações' }) : vazio,
-        semOrigem != null && ult.youtube.views_total != null ? U.fmtInt(semOrigem) + ' das ' + U.fmtInt(ult.youtube.views_total) + ' views não têm origem identificada (YouTube Studio).' : '') + '</div>';
+    var togSerie = '<div class="vd-seg" role="group" aria-label="Série">' + [['inscritos', 'Inscritos'], ['views', 'Views']].map(function (o) { return '<button type="button" data-serie="' + o[0] + '" aria-pressed="' + (vd.serie === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
 
-    h += '<div class="grid grid-2">' +
-      chartCard('Receita de afiliados', 'Shopee · vendas por checagem',
-        pts.length ? C.barrasVerticais({ itens: pts.map(function (s) { return { rotulo: U.fmtDate(s.data), rotuloCurto: U.fmtDate(s.data).slice(0, 5), valor: s.shopee.vendas_brl, fonte: s.fonte }; }), formato: U.fmtBRL, cor: '#A3E635', ariaLabel: 'Receita Shopee' }) : vazio,
-        (shp.links_ativos != null ? U.fmtInt(shp.links_ativos) + ' links ativos · ' : '') + (shp.vendas_brl != null ? U.fmtBRL(shp.vendas_brl) + ' em vendas · ' + U.fmtBRL(shp.comissoes_brl) + ' de comissão.' : 'vendas: não disponível.')) +
-      chartCard('Metas × resultado', 'Progresso real sobre cada objetivo', itensMetas.length ? C.barrasHorizontaisPct({ itens: itensMetas, ariaLabel: 'Metas e resultado' }) : '<div class="empty-state"><h3>Sem metas com progresso medido</h3></div>', 'Prazos e ritmo em Objetivos.') + '</div>';
+    /* publicações por dia */
+    var datas = publicados.map(dataPub).filter(noPeriodo).sort();
+    var dias = [];
+    if (datas.length) { var ini = datas[0]; for (var d = ini; d <= hojeISO(); d = somaDias(d, 1)) dias.push(d); if (dias.length > 60) dias = dias.slice(-60); }
+    var series = sel.map(function (c) { var pd = {}; publicados.forEach(function (e) { if (e.canal_id === c.id) { var k = dataPub(e); if (k) pd[k] = (pd[k] || 0) + 1; } }); return { nome: nomeCurto(c), cor: corDe(canais, c.id), porDia: pd }; });
+    var pubCorpo = datas.length ? wrap(empilhadas(dias, series, canais), 'Vídeos publicados por dia',
+      '<table class="vd-t"><tr><th>Dia</th>' + series.map(function (s) { return '<th>' + esc(s.nome) + '</th>'; }).join('') + '</tr>' + dias.filter(function (d) { return series.some(function (s) { return s.porDia[d]; }); }).map(function (d) { return '<tr><td>' + dm(d) + '</td>' + series.map(function (s) { return '<td class="num">' + (s.porDia[d] || 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>') +
+      (series.length > 1 ? legenda(series.map(function (s) { return { nome: s.nome, cor: s.cor }; })) : '')
+      : vazio('Nenhum vídeo publicado neste período');
 
+    /* rosca: views por canal */
+    var vItens = sel.map(function (c) { var v = c.metricas && c.metricas.views_total; return { nome: c.nome, curto: nomeCurto(c), v: v == null ? 0 : Number(v), nd: v == null, cor: corDe(canais, c.id), txt: v == null ? 'não disponível' : U.fmtInt(v) + ' visualizações', fonte: c.metricas && c.metricas.fonte }; });
+    var vTot = vItens.reduce(function (s, i) { return s + i.v; }, 0);
+    var roscaViews = '<div class="vd-rosca-box">' + wrap(rosca(vItens, C().fmtCurto(vTot), 'views'), 'Visualizações por canal') +
+      legenda(vItens.map(function (i) { return { nome: i.curto, cor: i.cor, valor: i.nd ? '—' : (vTot ? Math.round(i.v / vTot * 100) + '%' : '0%') }; })) + '</div>';
+
+    /* rosca: fila de produção (ordinal → uma cor só, clara → escura) */
+    var fases = [
+      { nome: 'Produzindo', f: function (e) { return e.etapa >= 1 && e.etapa <= 7; }, cor: '#a9cdf5' },
+      { nome: 'Sua revisão', f: function (e) { return e.etapa === 8; }, cor: '#6aa9ee' },
+      { nome: 'Prontos/agendados', f: function (e) { return e.etapa === 9 || e.etapa === 10; }, cor: '#338ced' },
+      { nome: 'Publicados', f: function (e) { return e.etapa === 11; }, cor: '#1c5fae' }
+    ].map(function (x) { var n = eps.filter(x.f).length; return { nome: x.nome, curto: x.nome, v: n, cor: x.cor, txt: n + (n === 1 ? ' vídeo' : ' vídeos') }; });
+    var roscaFila = '<div class="vd-rosca-box">' + wrap(rosca(fases, String(eps.length), 'vídeos'), 'Vídeos por fase') +
+      legenda(fases.map(function (i) { return { nome: i.nome, cor: i.cor, valor: i.v }; })) + '</div>';
+
+    /* monetização por canal */
+    var monetCorpo = '<ul class="vd-monet">' + sel.map(function (c) {
+      var m = c.metricas || {}, ins = m.inscritos, pct = ins == null ? null : Math.min(100, ins / 10);
+      return '<li><div class="vd-monet-top">' + logoCanal(c, 'vd-ico') + '<b>' + esc(nomeCurto(c)) + '</b><span class="num">' + (c.monetizado === true ? 'monetizado' : ins == null ? 'inscritos: não disponível' : U.fmtInt(ins) + ' / 1.000') + '</span></div>' +
+        '<div class="vd-trilho"><i style="width:' + (c.monetizado === true ? 100 : pct == null ? 0 : Math.max(1, pct)).toFixed(1) + '%;background:' + corDe(canais, c.id) + '"></i></div>' +
+        '<small>Horas de exibição: ' + (m.horas_exibicao == null ? 'não disponível (só no YouTube Studio)' : U.fmtInt(m.horas_exibicao) + ' / 4.000') + '</small></li>';
+    }).join('') + '</ul>';
+
+    /* top vídeos */
+    var top = eps.filter(function (e) { return e.metricas && e.metricas.views != null; }).sort(function (a, b) { return b.metricas.views - a.metricas.views; }).slice(0, 8);
+    var maxV = top.length ? top[0].metricas.views || 1 : 1;
+    var topCorpo = top.length ? '<ol class="vd-top">' + top.map(function (e) {
+      var c = canais.filter(function (x) { return x.id === e.canal_id; })[0] || {};
+      return '<li><span class="vd-top-t" title="' + esc(e.titulo) + '"><i style="background:' + corDe(canais, e.canal_id) + '"></i>' + esc(e.titulo) + '</span><span class="vd-top-b"><i style="width:' + Math.max(2, e.metricas.views / maxV * 100).toFixed(1) + '%"></i></span><b class="num">' + U.fmtInt(e.metricas.views) + '</b>' + (c.nome ? '<small>' + esc(nomeCurto(c)) + '</small>' : '') + '</li>';
+    }).join('') + '</ol>' : vazio('Sem visualizações por vídeo', 'Aparecem depois da checagem diária do YouTube.');
+
+    /* vendas e comissões */
+    var entradas = fin.filter(function (l) { return (l.tipo === 'entrada' || l.tipo === 'receita') && l.status !== 'cancelado'; });
+    var vendasCorpo = '<ul class="vd-af">' + af.map(function (p) {
+      return '<li><b>' + esc(p.nome) + '</b><span>' + (p.status === 'ativo' ? 'ativo' : esc(p.status || '—')) + '</span><span class="num">Vendas ' + nd(p.vendas_brl, U.fmtBRL) + '</span><span class="num">Comissão ' + nd(p.comissoes_brl, U.fmtBRL) + '</span></li>';
+    }).join('') + '</ul>' +
+      '<p class="vd-nota">' + (entradas.length ? entradas.length + ' entradas lançadas no Financeiro · ' + U.fmtBRL(entradas.reduce(function (s, l) { return s + Number(l.valor || l.valor_brl || 0); }, 0)) : 'Nenhuma entrada lançada no Financeiro ainda.') + ' <a href="#/financeiro">Financeiro →</a></p>';
+
+    /* mapa (sem dado de país → não inventa) */
+    var mapa = '<div class="vd-mapa"><svg viewBox="0 0 120 60" aria-hidden="true"><ellipse cx="60" cy="30" rx="56" ry="27"/><path d="M4 30h112M60 3v54M18 14c28 8 56 8 84 0M18 46c28-8 56-8 84 0M60 3c-18 14-18 40 0 54M60 3c18 14 18 40 0 54"/></svg>' +
+      '<div><b>País e cidade da audiência: não disponível</b><span>O YouTube só mostra isso no Studio. Aparece aqui quando o YouTube Analytics for conectado em Integrações.</span><a href="#/integracoes">Integrações →</a></div></div>';
+
+    var h = kpis +
+      '<div class="vd-g2">' +
+        card('', 'Crescimento', dobraSerie ? 'Checagem diária · Dobra da Página' : '', cresc, dobraSerie ? togSerie : '') +
+        card('', 'Publicações por dia', 'Vídeos que foram ao ar', pubCorpo) +
+      '</div><div class="vd-g3">' +
+        card('', 'Visualizações por canal', 'Participação no total', roscaViews) +
+        card('', 'Fila de produção', 'Vídeos por fase', roscaFila) +
+        card('', 'Rumo à monetização', '1.000 inscritos e 4.000 h', monetCorpo) +
+      '</div><div class="vd-g2">' +
+        card('', 'Vídeos mais vistos', 'Top 8 por visualizações', topCorpo) +
+        card('', 'Vendas e comissões', 'Afiliados e Financeiro', vendasCorpo + mapa) +
+      '</div>';
     box.innerHTML = h;
-    var slot = box.querySelector('#vg-filtro');
-    if (slot) { var flt = U.criarFiltroPeriodo(function (np) { periodo.tipo = np.tipo; graficos(mount, comMetricas); }, periodo.tipo); if (flt) slot.appendChild(flt); }
-    var ap = box.querySelector('#vg-aplicar');
-    if (ap) ap.addEventListener('click', function () { custom.inicio = box.querySelector('#vg-inicio').value; custom.fim = box.querySelector('#vg-fim').value; graficos(mount, comMetricas); });
-    C.bindTooltips(box);
+    box.querySelectorAll('[data-serie]').forEach(function (b) { b.addEventListener('click', function () { vd.serie = b.getAttribute('data-serie'); painel(mount); }); });
+    C().bindTooltips(box);
+  }
+
+  function filtros(canais) {
+    return '<div class="vd-filtros"><div class="vd-canais" role="group" aria-label="Filtrar por canal">' +
+      '<button type="button" class="vd-cf vd-cf-todos" data-canal="todos" aria-pressed="' + (vd.canal === 'todos') + '">Todos</button>' +
+      canais.map(function (c, i) {
+        return '<button type="button" class="vd-cf" data-canal="' + esc(c.id) + '" aria-pressed="' + (vd.canal === c.id) + '" title="' + esc(c.nome) + '" aria-label="' + esc(c.nome) + '" style="--c:' + COR_CANAL[i % 4] + '">' + logoCanal(c, 'vd-ico') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="vd-seg" role="group" aria-label="Período">' + [['7', '7 dias'], ['30', '30 dias'], ['tudo', 'Tudo']].map(function (o) { return '<button type="button" data-dias="' + o[0] + '" aria-pressed="' + (vd.dias === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
   }
 
   /* ---------------------------------------------------------------- visão por canal */
@@ -138,12 +267,6 @@
     if (c.status === 'no_ar') return 2;
     if (c.status === 'em_criacao' || c.status === 'ep1_pronto' || c.status === 'canal_criado') return 1;
     return 0;
-  }
-  function nomeUsuario() {
-    try {
-      var t = String((ROOT.Abacaxi.token && ROOT.Abacaxi.token()) || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
-      return t ? (JSON.parse(decodeURIComponent(escape(atob(t)))).nome || '') : '';
-    } catch (e) { return ''; }
   }
   function prodDoCanal(id) {
     var eps = ((D().episodios && D().episodios.episodios) || []).filter(function (e) { return e.canal_id === id; });
@@ -210,44 +333,11 @@
     p.soltos.forEach(function (s) { itens.push({ tipo: 'bloqueio', titulo: s.canal.nome, texto: s.texto, link: '#/canais/' + s.canal.slug, acao: 'Abrir canal' }); });
     if (!itens.length) return '<div class="card vg-ok"><strong>Tudo em dia.</strong> Nenhuma aprovação pendente, nada travado e nenhum bloqueio registrado.</div>';
     return '<div class="vg-precisa">' + itens.map(function (it) {
-      return '<div class="vg-p vg-p-' + it.tipo + '"><span class="vg-p-ico" aria-hidden="true">' + (it.tipo === 'voce' ? '✋' : it.tipo === 'travado' ? '⛔' : '🔒') + '</span>' +
+      return '<div class="vg-p vg-p-' + it.tipo + '"><span class="vg-p-ico" aria-hidden="true">' + ICP[it.tipo] + '</span>' +
         '<div class="vg-p-txt"><b>' + esc(it.titulo) + '</b><span>' + esc(it.texto) + '</span>' +
         (it.canaisLogos ? '<span class="vg-p-logos">' + it.canaisLogos.map(function (c) { return logoCanal(c, 'vg-mini-logo'); }).join('') + '</span>' : '') + '</div>' +
         (it.link ? '<a class="btn btn-sm ' + (it.tipo === 'voce' ? 'btn-primary' : 'btn-secondary') + '" href="' + it.link + '">' + esc(it.acao) + '</a>' : '') + '</div>';
     }).join('') + '</div>';
-  }
-
-  function cartaoCanal(c) {
-    var f = faseDe(c), pr = prodDoCanal(c.id), m = c.metricas || null;
-    var estagios = '<ol class="vg-fases" aria-label="Fase do canal: ' + esc(FASES[f].rotulo) + '">' + FASES.map(function (x, i) {
-      return '<li class="' + (i < f ? 'feito' : i === f ? 'atual' : '') + '"><span></span>' + esc(x.rotulo) + '</li>';
-    }).join('') + '</ol>';
-    var semVideos = c.status === 'canal_criado' && !pr.publicados;
-    var numeros = semVideos
-      ? '<div class="vg-nao-existe">Canal criado no YouTube, ainda sem vídeos publicados.</div>'
-      : m
-      ? '<div class="vg-nums"><div><b class="num">' + (m.inscritos == null ? '—' : U.fmtInt(m.inscritos)) + '</b><span>inscritos</span></div><div><b class="num">' + (m.views_total == null ? '—' : U.fmtInt(m.views_total)) + '</b><span>views</span></div><div><b class="num">' + U.fmtInt(pr.publicados) + '</b><span>publicados</span></div></div>' +
-        (m.inscritos != null && c.monetizado !== true ? '<div class="vg-monet"><div class="vg-monet-top"><span>Rumo à monetização</span><span class="num">' + U.fmtInt(m.inscritos) + ' / 1.000 inscritos</span></div><div class="progress"><i style="width:' + Math.max(0.8, Math.min(100, m.inscritos / 10)).toFixed(1) + '%"></i></div></div>' : '')
-      : '<div class="vg-nao-existe">Ainda não existe no YouTube · sem inscritos nem views para mostrar.</div>';
-    var prod = pr.total
-      ? '<div class="vg-prod">' +
-          '<span title="Em produção (etapas 1–7)"><b class="num">' + pr.producao + '</b> produzindo</span>' +
-          '<span class="' + (pr.revisao ? 'alerta' : '') + '" title="Esperando sua aprovação"><b class="num">' + pr.revisao + '</b> p/ revisar</span>' +
-          '<span title="Aprovados, prontos para subir ou agendados"><b class="num">' + pr.prontos + '</b> prontos</span>' +
-          '<span title="Já publicados"><b class="num">' + pr.publicados + '</b> no ar</span></div>'
-      : '<div class="vg-prod vazio">Nenhum vídeo na fila de produção ainda.</div>';
-    var bloq = (c.bloqueadores || [])[0];
-    return '<article class="vg-canal">' +
-      '<a class="vg-canal-capa" href="#/canais/' + esc(c.slug) + '" aria-label="Abrir ' + esc(c.nome) + '"' + (c.banner_url ? ' style="background-image:url(\'' + esc(c.banner_url) + '\')"' : '') + '></a>' +
-      '<div class="vg-canal-corpo">' +
-        '<div class="vg-canal-id">' + logoCanal(c, 'vg-logo') + '<div><h3><a href="#/canais/' + esc(c.slug) + '">' + esc(c.nome) + '</a></h3><p>' + esc(c.descricao_curta || c.plataforma || '') + '</p></div>' +
-        '<span class="vg-status s-' + esc(c.status) + '">' + esc(c.status_label || c.status) + '</span></div>' +
-        estagios + numeros + prod +
-        (bloq ? '<p class="vg-linha vg-bloq"><b>Bloqueio:</b> ' + esc(bloq) + ((c.bloqueadores || []).length > 1 ? ' <em>(+' + (c.bloqueadores.length - 1) + ')</em>' : '') + '</p>' : '') +
-        (c.proximo_passo ? '<p class="vg-linha vg-prox"><b>Próximo passo:</b> ' + esc(c.proximo_passo) + '</p>' : '') +
-        '<div class="vg-canal-pe">' + (c.url ? '<a class="btn btn-ghost btn-sm" href="' + esc(c.url) + '" target="_blank" rel="noopener">Ver no YouTube ↗</a>' : '<span class="caption">Canal ainda não criado</span>') +
-        '<a class="btn btn-secondary btn-sm" href="#/canais/' + esc(c.slug) + '">Detalhes →</a></div>' +
-      '</div></article>';
   }
 
   function tabelaComparativa(canais) {
@@ -287,43 +377,31 @@
   function render(params, mount) {
     var canais = (D().canais && D().canais.canais) || [];
     var eps = (D().episodios && D().episodios.episodios) || [];
-    var noAr = canais.filter(function (c) { return c.status === 'no_ar'; });
-    var monet = canais.filter(function (c) { return c.monetizado === true; }).length;
-    var revisao = eps.filter(function (e) { return e.etapa === 8; }).length;
-    var prontos = eps.filter(function (e) { return e.etapa === 9 || e.etapa === 10; }).length;
-    var publicados = eps.filter(function (e) { return e.etapa === 11; }).length;
     var s = ultimo();
-    var nome = nomeUsuario();
+    if (vd.canal !== 'todos' && !canais.some(function (c) { return c.id === vd.canal; })) vd.canal = 'todos';
 
-    var frase = [];
-    frase.push('<b>' + noAr.length + ' de ' + canais.length + '</b> canais no ar');
-    frase.push('<b>' + monet + '</b> monetizado' + (monet === 1 ? '' : 's'));
-    frase.push('<b>' + publicados + '</b> vídeo' + (publicados === 1 ? '' : 's') + ' publicado' + (publicados === 1 ? '' : 's'));
-    frase.push('<b>' + prontos + '</b> pronto' + (prontos === 1 ? '' : 's') + ' para subir');
-
-    var html = '<div class="hero vg-hero"><div><h1>' + saudacao() + (nome ? ', ' + esc(nome.split(' ')[0]) : '') + '. <em>' +
-      (revisao ? revisao + (revisao > 1 ? ' vídeos esperam você.' : ' vídeo espera você.') : 'Sua operação em um só lugar.') + '</em></h1>' +
-      '<p class="vg-frase">' + frase.join(' · ') + '.</p>' +
-      '<div class="mt-4" style="display:flex;gap:10px;flex-wrap:wrap">' +
-        (revisao ? '<a class="btn btn-primary" href="#/producao">Revisar ' + revisao + ' vídeo' + (revisao > 1 ? 's' : '') + '</a>' : '<a class="btn btn-primary" href="#/producao">Abrir produção</a>') +
-        '<a class="btn btn-secondary" href="#/chat">Perguntar ao Caxy</a></div></div>' +
-      '<video class="caxy-vid hero-vid" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-trabalhando.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-trabalhando.mp4" type="video/mp4"></video></div>';
-
+    var html = '<div class="vd-topo"><div><h1>Visão geral</h1><p>' + (s ? 'Números da checagem de ' + esc(U.fmtDate(s.data)) : 'Checagem: não disponível') + ' · não é tempo real</p></div>' + filtros(canais) + '</div>';
+    html += '<div id="vd-painel"></div>';
     html += '<section class="section"><div class="vg-sec-tit"><h2 class="section-title">Precisa de você agora</h2></div>' + blocoPrecisa(canais, eps) + '</section>';
-
-    html += '<section class="section"><div class="vg-sec-tit"><h2 class="section-title">Seus ' + canais.length + ' canais</h2><a class="card-action" href="#/canais">Ver todos →</a></div>' +
-      '<div class="vg-canais">' + canais.map(cartaoCanal).join('') + '</div></section>';
-
     html += '<section class="section">' + tabelaComparativa(canais) + '</section>';
     html += '<section class="section layout-2 vg-duas">' + proximas(canais, eps) + ultimasAtividades() + '</section>';
 
-    var comMetricas = canais.filter(function (c) { return c.metricas && c.metricas.inscritos != null; });
-    html += '<div id="vg-graficos" class="section"></div>';
-    html += '<p class="caption vg-rodape">Números de ' + (s ? 'checagem de ' + esc(U.fmtDate(s.data)) : 'checagem: não disponível') +
-      ' · Métricas existem para ' + comMetricas.length + ' de ' + canais.length + ' canais (' + esc(comMetricas.map(function (c) { return c.nome; }).join(', ') || 'nenhum') + ').</p>';
-
     mount.innerHTML = html;
-    graficos(mount, comMetricas);
+    mount.querySelectorAll('[data-canal]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        vd.canal = b.getAttribute('data-canal');
+        mount.querySelectorAll('[data-canal]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        painel(mount);
+      });
+    });
+    mount.querySelectorAll('[data-dias]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        vd.dias = b.getAttribute('data-dias');
+        mount.querySelectorAll('[data-dias]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        painel(mount);
+      });
+    });
+    painel(mount);
   }
 
   ROOT.Abacaxi.registerPage({ id: 'visao-geral', rota: '/visao-geral', titulo: 'Visão geral', data: ['metricas', 'metas', 'canais', 'episodios'], render: render });
