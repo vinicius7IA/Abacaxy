@@ -19,7 +19,7 @@
 
   /* O que cada ferramenta faz e como se conecta (dono e cliente). Sem chaves nem tokens na tela. */
   var FERR = [
-    { id: 'muse', nome: 'Muse', logo: '/assets/img/marcas/muse-logo.webp', faz: 'Os agentes que pesquisam, escrevem, narram, editam e fazem a thumbnail de cada vídeo.',
+    { id: 'muse', nome: 'Muse', logo: '/assets/img/marcas/muse-logo.svg', faz: 'Os agentes que pesquisam, escrevem, narram, editam e fazem a thumbnail de cada vídeo.',
       dono: ['No Muse, abra Conectores e adicione um conector MCP.', 'Endereço: <code>' + esc(URL_MCP) + '</code>', 'Token: o mesmo guardado na Vercel como INGEST_TOKEN. Por segurança ele não aparece aqui.', 'Peça a um agente: “veja a minha rotina no Abacaxy”. A primeira chamada deixa este cartão verde.'],
       cliente: ['Na área do cliente, passo 2, cole a chave de API da conta do Muse. O Abacaxy testa antes de salvar.', 'No Muse, adicione um conector MCP com o endereço e o token que aparecem nesse passo (cada empresa tem o seu).', 'Peça ao agente: “verifique as minhas tarefas no Abacaxy”. Quando ele entrar, o passo fica verde sozinho.'] },
     { id: 'youtube', nome: 'YouTube', logo: '/assets/img/marcas/youtube-logo.webp', faz: 'Lê inscritos, views e vídeos públicos de cada canal. Para clientes, também envia os vídeos como não listados.',
