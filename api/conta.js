@@ -13,8 +13,10 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
   const s = await sessaoDono(req);
   if (!s) return send(res, 401, { erro: 'nao_autenticado' });
-  if (!(await dentroDoLimite('conta:' + origem(req), 20, 600))) return send(res, 429, { erro: 'muitos_pedidos' });
   const b = req.body && typeof req.body === 'object' ? req.body : {};
+  // senha e criação de acesso: limite curto (contra adivinhação); o resto (ex.: 'eu', chamado ao abrir o app) só contra abuso
+  const sensivel = b.acao === 'trocar_senha' || b.acao === 'criar_acesso';
+  if (!(await dentroDoLimite(sensivel ? 'conta:' + origem(req) : 'contag:' + (s.uid || origem(req)), sensivel ? 20 : 240, sensivel ? 600 : 60))) return send(res, 429, { erro: 'muitos_pedidos' });
   try {
     // notificações no celular (Web Push): a chave pública vai para o navegador; a privada fica só na Vercel
     if (b.acao === 'push_chave') return send(res, 200, { configurado: pushConfigurado(), chave: env('VAPID_PUBLIC_KEY') || null, tipos: TIPOS_PUSH });

@@ -43,6 +43,11 @@ module.exports = async (req, res) => {
   try {
     if (email) {
       if (!emailValido(email)) return falhou();
+      // Limite também por conta: quem tenta de vários endereços (rede de robôs) não passa de 10 tentativas por e-mail a cada 15 min.
+      if (!(await dentroDoLimite('logine:' + hmac('login:' + email).slice(0, 24), 10, 900))) {
+        res.setHeader('Retry-After', '900');
+        return send(res, 429, { erro: 'muitas_tentativas', espera_s: 900 });
+      }
       const dono = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email } });
       if (dono && conferirSenha(senha, dono.senha_hash)) return ok({ uid: dono.id, nome: dono.nome || 'Presidente', papel: dono.papel }, '/');
       const cli = dono ? null : await rpc('abacaxi_cli_conta_buscar', { p_email: email });
