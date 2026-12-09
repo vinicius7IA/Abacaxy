@@ -652,7 +652,7 @@
   function checarBackend() {
     if (!ROOT.fetch || location.protocol === 'file:') return Promise.resolve(false);
     var ctl = ROOT.AbortController ? new AbortController() : null;
-    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
     return fetch('/api/health', ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.ok ? r.json() : false; })
       .then(function (h) { clearTimeout(t); return h && h.config && h.config.auth && h.banco === 'ok' ? h : false; })
       .catch(function () { clearTimeout(t); return false; });

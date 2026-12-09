@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
   const cfg = { supabase: !!env('SUPABASE_URL') && !!env('SUPABASE_ANON_KEY') && !!env('ABACAXI_API_KEY'), auth: !!env('SESSION_SECRET'), ingest: !!env('INGEST_TOKEN') };
   let banco = 'nao_configurado';
   if (cfg.supabase) {
-    try { const { rpc } = require('./_lib'); await rpc('abacaxi_read', {}); banco = 'ok'; } catch (e) { banco = 'erro'; }
+    try { const { rpc } = require('./_lib'); await rpc('abacaxi_versao', {}); banco = 'ok'; /* consulta leve: só confere que o banco responde */ } catch (e) { banco = 'erro'; }
   }
   send(res, 200, { ok: banco === 'ok', config: cfg, banco, versao, hora: new Date().toISOString() });
 };
