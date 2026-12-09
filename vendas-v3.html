@@ -143,10 +143,10 @@ section{padding:110px 0;position:relative}
 .tl.on{opacity:1}
 @keyframes tl-anda{to{stroke-dashoffset:-30}}
 .tn{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;background:none;border:0;color:var(--t);font:inherit;cursor:pointer}
-.tn img{width:clamp(88px,27%,136px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.12);filter:grayscale(.6) brightness(.75);transition:all .5s var(--ease)}
+.tn img,.tn video{width:clamp(88px,27%,136px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.12);filter:grayscale(.6) brightness(.75);transition:all .5s var(--ease)}
 .tn span{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:var(--t2);transition:color .4s}
 .tn i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.08);font-size:11px}
-.tn.on img{border-color:var(--verde);filter:none;transform:scale(1.08);box-shadow:0 0 0 6px rgba(163,230,53,.12),0 18px 50px -10px rgba(163,230,53,.45)}
+.tn.on img,.tn.on video{border-color:var(--verde);filter:none;transform:scale(1.08);box-shadow:0 0 0 6px rgba(163,230,53,.12),0 18px 50px -10px rgba(163,230,53,.45)}
 .tn.on span{color:var(--t)}.tn.on i{background:var(--degrade);color:#0b1204}
 .tc{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);display:grid;justify-items:center;text-align:center;gap:2px;width:120px}
 .tc img{width:46px;height:auto;margin-bottom:6px;animation:tc-pulsa 2.4s ease-in-out infinite}
@@ -550,7 +550,7 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
   <div class="cab centro">
     <span class="selo-m rv">A Tríade Abacaxy</span>
     <h2 class="rv d1"><span>Produz. Aparece.</span><em>Lucra. E repete.</em></h2>
-    <p class="lead rv d2">Canais e perfis dark que rodam sozinhos. A IA produz em massa, o conteúdo chega em quem compra e você ganha de mais de um jeito.</p>
+    <p class="lead rv d2">Canais e perfis dark que rodam sozinhos. O seu Muse produz em massa, o conteúdo chega em quem compra e você ganha de mais de um jeito.</p>
   </div>
 
   <div class="tri" id="tri">
@@ -562,14 +562,14 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
         <path class="tl tl2" d="M276 300 Q200 340 124 300" marker-end="url(#tm)"/>
         <path class="tl tl3" d="M78 236 Q70 120 162 78" marker-end="url(#tm)"/>
       </svg>
-      <button type="button" class="tn on" data-t="0" style="--x:50%;--y:13%"><img src="/assets/img/inst/noite.webp" alt="Pessoa editando vídeo à noite" loading="lazy"><span><i>1</i>Produz</span></button>
+      <button type="button" class="tn on" data-t="0" style="--x:50%;--y:13%"><video autoplay muted loop playsinline preload="none" poster="/assets/img/marcas/muse-jolly-trabalhando.webp" aria-label="O Muse trabalhando"><source src="/assets/img/marcas/muse-jolly-trabalhando.mp4" type="video/mp4"></video><span><i>1</i>Muse produz</span></button>
       <button type="button" class="tn" data-t="1" style="--x:84%;--y:80%"><img src="/assets/img/inst/sofa.webp" alt="Pessoa assistindo vídeo no notebook" loading="lazy"><span><i>2</i>Aparece</span></button>
       <button type="button" class="tn" data-t="2" style="--x:16%;--y:80%"><img src="/assets/img/inst/celular.webp" alt="Pessoa comemorando no celular" loading="lazy"><span><i>3</i>Lucra</span></button>
       <div class="tc"><img src="/assets/img/marcas/abacaxy-simbolo.png" alt="Abacaxy"><b>Você aprova</b><small>o Abacaxy organiza</small></div>
     </div>
 
     <div class="tri-l">
-      <article class="tp on rv" data-t="0"><span class="n">1</span><div><h3>A IA produz em massa</h3><p>O seu Muse faz um vídeo atrás do outro, sem você gravar nada.</p>
+      <article class="tp on rv" data-t="0"><span class="n">1</span><div><h3>O Muse produz em massa</h3><p>O seu Muse faz um vídeo atrás do outro, sem você gravar nada.</p>
         <div class="chips"><span>Tema</span><span>Pesquisa</span><span>Roteiro</span><span>Narração</span><span>Edição</span><span>Legenda</span><span>Capa</span><span>Tags</span></div></div></article>
       <article class="tp rv d1" data-t="1"><span class="n">2</span><div><h3>Aparece para quem compra</h3><p>Você aprova e os vídeos vão para onde o público do nicho já está, no formato de cada rede.</p>
         <div class="lgs"><img src="/assets/img/marcas/youtube.svg" alt="YouTube" loading="lazy"><img src="/assets/img/marcas/tiktok.svg" alt="TikTok" loading="lazy"><img src="/assets/img/marcas/instagram.svg" alt="Instagram" loading="lazy"><img src="/assets/img/marcas/facebook.svg" alt="Facebook" loading="lazy"></div></div></article>
@@ -582,7 +582,7 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
     <h3 class="flx-t rv">Do nicho ao dinheiro, passo a passo</h3>
     <ol class="fl rv d1">
       <li><figure><img src="/assets/img/inst/tablet.webp" alt="" loading="lazy"></figure><b>Você escolhe o nicho</b><small>Uma vez só, no começo</small></li>
-      <li><figure class="ct"><img src="/assets/img/inst/muse-laptop.webp" alt="" loading="lazy"></figure><b>O Muse produz</b><small>Do tema às tags</small></li>
+      <li><figure><img src="/assets/img/marcas/muse-jolly-trabalhando.webp" alt="" loading="lazy"></figure><b>O Muse produz</b><small>Do tema às tags</small></li>
       <li><figure class="th"><img src="/assets/img/vendas/dobra/t5.webp" alt="" loading="lazy"></figure><b>Vídeo pronto</b><small>Com capa e legenda</small></li>
       <li class="voce"><figure class="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></figure><b>Você aprova</b><small>Nada vai ao ar sem você</small></li>
       <li><figure class="lg4"><img src="/assets/img/marcas/youtube.svg" alt=""><img src="/assets/img/marcas/tiktok.svg" alt=""><img src="/assets/img/marcas/instagram.svg" alt=""><img src="/assets/img/marcas/facebook.svg" alt=""></figure><b>Vai ao ar</b><small>No horário certo</small></li>
