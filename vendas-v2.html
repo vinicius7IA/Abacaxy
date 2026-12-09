@@ -531,10 +531,15 @@ footer a{color:var(--t2)}
   .tv-d .tv-curva{background:linear-gradient(90deg,rgba(0,0,0,.25),transparent 12%,transparent 78%,rgba(0,0,0,.55)),linear-gradient(245deg,rgba(255,255,255,.1),transparent 34%)}
 }
 @media (prefers-reduced-motion:reduce){.tv-slides img{animation:none}.tv-slides img[style*="--i:0"]{opacity:1}.tv-selo i{animation:none}}
+.barra{position:relative;z-index:5;background:linear-gradient(90deg,#03060d,#0a2550 50%,#03060d);border-bottom:1px solid rgba(18,139,249,.28);text-align:center;font-size:13px;font-weight:600;padding:10px 16px;color:#e3eefc;letter-spacing:-.005em}
+.barra b{color:#5fb4ff;font-weight:700}
+.js .barra{animation:abx-desce 1s cubic-bezier(.2,.8,.2,1) both}
+@media (max-width:380px){.barra{font-size:12px;padding:9px 10px}}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
+<div class="barra"><b>Aulão ao vivo</b> no Google Meet · Terça, 15/12, às 9h</div>
 
 <div class="curva" aria-hidden="true"></div>
 
