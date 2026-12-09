@@ -162,6 +162,13 @@ section{padding:110px 0;position:relative}
 .pag{display:flex;align-items:center;gap:10px;margin-top:18px;color:var(--t3);font-size:12.5px;flex-wrap:wrap}
 .pag img{height:18px;width:auto;opacity:.85}
 
+.wa-ic{width:22px;height:22px;border-radius:6px;flex:none}
+.nav .wa-ic{width:18px;height:18px}
+.preco{flex-direction:column;align-items:flex-start;gap:0}
+.vagas{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:8px 14px;border-radius:999px;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.35);color:#fde68a;font-weight:700;font-size:14px}
+.vagas span{width:8px;height:8px;border-radius:50%;background:var(--amarelo);box-shadow:0 0 0 0 rgba(250,204,21,.6);animation:pulso 1.6s ease-out infinite}
+@keyframes pulso{to{box-shadow:0 0 0 10px rgba(250,204,21,0)}}
+.nota-wa{color:var(--t3);font-size:13px;margin-top:14px}
 /* dúvidas */
 .faq{max-width:860px;margin:44px auto 0;display:grid;gap:10px}
 .faq details{border-radius:18px;background:var(--vidro);border:1px solid var(--borda);padding:0 22px;transition:border-color .2s}
@@ -231,7 +238,7 @@ footer .legais a:hover{color:var(--t)}
 <header class="nav" id="nav"><div class="w">
   <a class="logo" href="#topo" aria-label="Abacaxy"><img src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy" width="1334" height="363"></a>
   <nav aria-label="Seções"><a href="#plataforma">Plataforma</a><a href="#como-funciona">Como funciona</a><a href="#canais">Canais</a><a href="#controle">Controle</a><a href="#duvidas">Dúvidas</a></nav>
-  <div class="acoes"><a class="btn sec" href="/comecar">Já sou cliente</a><a class="btn" href="#comecar">Começar</a></div>
+  <div class="acoes"><a class="btn sec" href="/comecar">Já sou cliente</a><a class="btn" href="https://wa.me/5571993357290?text=Oi%2C%20Vin%C3%ADcius%21%20Vim%20pela%20p%C3%A1gina%20do%20Abacaxy%20e%20quero%20saber%20da%20implementa%C3%A7%C3%A3o." target="_blank" rel="noopener" data-wa><img class="wa-ic" src="/assets/img/marcas/whatsapp.webp" alt="" width="22" height="22">Falar no WhatsApp</a></div>
 </div></header>
 
 <main id="topo">
@@ -241,7 +248,7 @@ footer .legais a:hover{color:var(--t)}
     <span class="kick rv">Abacaxy · plataforma para canais no automático</span>
     <h1 class="rv d1">O seu Muse produzindo os seus canais. <em>Você só aprova.</em></h1>
     <p class="lead rv d2">O Abacaxy organiza tudo o que um canal precisa numa linha de produção só: pesquisa, roteiro, narração, edição, thumbnail e SEO. Os agentes do seu Muse fazem cada etapa, e nenhum vídeo vai ao ar sem a sua aprovação.</p>
-    <div class="hero-cta rv d3"><a class="btn" href="#comecar">Quero começar</a><a class="btn sec" href="#plataforma">Ver a plataforma</a></div>
+    <div class="hero-cta rv d3"><a class="btn" href="https://wa.me/5571993357290?text=Oi%2C%20Vin%C3%ADcius%21%20Vim%20pela%20p%C3%A1gina%20do%20Abacaxy%20e%20quero%20saber%20da%20implementa%C3%A7%C3%A3o." target="_blank" rel="noopener" data-wa><img class="wa-ic" src="/assets/img/marcas/whatsapp.webp" alt="" width="22" height="22">Quero a implementação</a><a class="btn sec" href="#plataforma">Ver a plataforma</a></div>
     <div class="selos rv d3"><span>Canais sem rosto</span><span>Sua própria conta do Muse</span><span>Você aprova antes de publicar</span></div>
   </div>
 </section>
@@ -367,20 +374,21 @@ footer .legais a:hover{color:var(--t)}
 
 <section id="comecar" style="padding-top:0"><div class="w">
   <div class="comecar rv">
-    <div class="c-foto"><img src="/assets/img/inst/chamada.webp" alt="Aula ao vivo pelo computador" loading="lazy"></div>
+    <div class="c-foto"><img src="/assets/img/inst/chamada.webp" alt="Conversa de implementação pelo computador" loading="lazy"></div>
     <div class="c-txt">
-      <span class="kick">Como começar</span>
-      <h2>Conheça a plataforma <em>no aulão ao vivo.</em></h2>
-      <p class="lead">A porta de entrada do Abacaxy é o aulão. Ao vivo no Google Meet, terça, 15/12, às 9h, você vê a plataforma funcionando, e a gente conecta o seu Muse ao YouTube junto.</p>
-      <div class="preco"><b>R$ 47</b><small>à vista ou em até 12x no cartão</small></div>
+      <span class="kick">Implementação</span>
+      <h2>A gente implementa <em>o Abacaxy com você.</em></h2>
+      <p class="lead">Você não precisa configurar nada sozinho. Na implementação, a gente coloca a plataforma para rodar nos seus canais, junto com você. O valor depende de quantos canais e do que você precisa.</p>
+      <div class="preco"><small>a partir de</small><b>R$ 497</b></div>
+      <p class="vagas"><span></span>Apenas 10 vagas nesse valor</p>
       <ul>
-        <li>Aulão ao vivo no Google Meet, cerca de 2 horas</li>
-        <li>Entrada no grupo privado, no WhatsApp</li>
-        <li>Muse + YouTube na prática</li>
-        <li>Apresentação da plataforma Abacaxy</li>
+        <li>Conexão do seu Muse com a plataforma</li>
+        <li>Configuração do seu canal: nicho, voz e formato</li>
+        <li>Primeiro vídeo colocado na produção</li>
+        <li>Atendimento direto comigo pelo WhatsApp</li>
       </ul>
-      <a class="btn" href="https://pay.hub.la/yVhhAvypwyOuF07yeUwK" data-checkout>Garantir minha vaga no aulão</a>
-      <div class="pag"><span>Pix ou cartão</span><img src="/assets/img/marcas/pix.png" alt="Pix"><img src="/assets/img/marcas/visa.png" alt="Visa"><img src="/assets/img/marcas/mastercard.png" alt="Mastercard"><img src="/assets/img/marcas/hipercard.png" alt="Hipercard"></div>
+      <a class="btn" href="https://wa.me/5571993357290?text=Oi%2C%20Vin%C3%ADcius%21%20Vim%20pela%20p%C3%A1gina%20do%20Abacaxy%20e%20quero%20saber%20da%20implementa%C3%A7%C3%A3o." target="_blank" rel="noopener" data-wa><img class="wa-ic" src="/assets/img/marcas/whatsapp.webp" alt="" width="22" height="22">Falar comigo no WhatsApp</a>
+      <p class="nota-wa">Você fala direto comigo, o Vinícius. A gente vê o seu caso e eu te passo o valor certo.</p>
     </div>
   </div>
 </div></section>
@@ -391,11 +399,12 @@ footer .legais a:hover{color:var(--t)}
     <details class="rv"><summary>O que é o Abacaxy?</summary><p>Uma plataforma que organiza a produção dos seus canais no YouTube. Os agentes do seu Muse fazem cada etapa do vídeo e você acompanha tudo e aprova antes de publicar.</p></details>
     <details class="rv"><summary>Preciso aparecer ou gravar a minha voz?</summary><p>Não. São canais sem rosto: a narração e a edição são feitas pelos agentes do seu Muse.</p></details>
     <details class="rv"><summary>Preciso saber escrever prompt?</summary><p>Não. A plataforma entrega os prompts prontos. Você só copia e cola no Muse quando ela pedir.</p></details>
-    <details class="rv"><summary>Preciso ter o Muse?</summary><p>Sim. Tudo roda na sua própria conta do Muse. No aulão a gente conecta junto.</p></details>
+    <details class="rv"><summary>Preciso ter o Muse?</summary><p>Sim. Tudo roda na sua própria conta do Muse. Na implementação a gente conecta junto.</p></details>
     <details class="rv"><summary>A plataforma posta sem eu ver?</summary><p>Não. Todo vídeo sobe primeiro como não listado e só é publicado depois que você aprova.</p></details>
     <details class="rv"><summary>Posso ter mais de um canal?</summary><p>Sim. A plataforma organiza vários canais ao mesmo tempo, cada um com o seu nicho, voz e formato.</p></details>
     <details class="rv"><summary>Vocês garantem inscritos, views ou dinheiro?</summary><p>Não. Ninguém pode garantir isso. A plataforma organiza e automatiza a produção; o resultado de cada canal depende de vários fatores.</p></details>
-    <details class="rv"><summary>Como eu começo?</summary><p>Pelo aulão ao vivo, por R$ 47. Lá você conhece a plataforma funcionando e decide se quer usar.</p></details>
+    <details class="rv"><summary>Como eu começo?</summary><p>Pela implementação. Me chama no WhatsApp, a gente vê o seu caso e coloca a plataforma para rodar nos seus canais. A partir de R$ 497, com 10 vagas nesse valor.</p></details>
+    <details class="rv"><summary>Quanto custa a implementação?</summary><p>A partir de R$ 497. O valor final depende de quantos canais e do que você precisa. Apenas 10 vagas nesse valor.</p></details>
   </div>
 </div></section>
 
@@ -404,8 +413,8 @@ footer .legais a:hover{color:var(--t)}
   <div class="w">
     <span class="kick rv">Abacaxy</span>
     <h2 class="rv d1">Seus canais trabalhando. <em>Você decidindo.</em></h2>
-    <p class="lead rv d2">Aulão ao vivo no Google Meet · terça, 15/12, às 9h · R$ 47</p>
-    <a class="btn rv d3" href="https://pay.hub.la/yVhhAvypwyOuF07yeUwK" data-checkout>Garantir minha vaga</a>
+    <p class="lead rv d2">Implementação a partir de R$ 497 · apenas 10 vagas nesse valor</p>
+    <a class="btn rv d3" href="https://wa.me/5571993357290?text=Oi%2C%20Vin%C3%ADcius%21%20Vim%20pela%20p%C3%A1gina%20do%20Abacaxy%20e%20quero%20saber%20da%20implementa%C3%A7%C3%A3o." target="_blank" rel="noopener" data-wa><img class="wa-ic" src="/assets/img/marcas/whatsapp.webp" alt="" width="22" height="22">Falar no WhatsApp</a>
   </div>
 </section>
 </main>
@@ -413,7 +422,7 @@ footer .legais a:hover{color:var(--t)}
 <footer><div class="w">
   <span class="marca"><img src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy" width="1334" height="363"></span>
   <span class="legais"><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade e LGPD</a> · <a href="/privacidade#cookies">Cookies</a> · <a href="/comecar">Área do cliente</a></span>
-  <span>Muse, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. Shopee é uma marca da Sea Limited. Pix é uma marca do Banco Central do Brasil. Visa, Mastercard e Hipercard são marcas dos seus donos. O Abacaxy é uma ferramenta independente, que se conecta às suas contas com a sua autorização. Fotos ilustrativas de banco de imagens (Pexels).</span>
+  <span>Muse, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. Shopee é uma marca da Sea Limited. O Abacaxy é uma ferramenta independente, que se conecta às suas contas com a sua autorização. Fotos ilustrativas de banco de imagens (Pexels).</span>
 </div></footer>
 
 <script>
