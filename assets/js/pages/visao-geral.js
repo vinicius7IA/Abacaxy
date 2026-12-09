@@ -123,6 +123,12 @@
 
   function C() { return ROOT.AbacaxiCharts; }
 
+  function prevTxt(c) {
+    var P = ROOT.Abacaxi.previsao; if (!P) return '';
+    var r = P.calcular(c, 1000);
+    if (r.ok) { var d = new Date(r.data); return 'Previsão: 1.000 inscritos em ' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() + ' · <a href="#/receita">ver previsor</a>'; }
+    return 'Previsão: ' + esc(r.motivo || 'não disponível');
+  }
   function painel(mount) {
     var box = mount.querySelector('#vd-painel');
     if (!box) return;
@@ -207,7 +213,7 @@
       var m = c.metricas || {}, ins = m.inscritos, pct = ins == null ? null : Math.min(100, ins / 10);
       return '<li><div class="vd-monet-top">' + logoCanal(c, 'vd-ico') + '<b>' + esc(nomeCurto(c)) + '</b><span class="num">' + (c.monetizado === true ? 'monetizado' : ins == null ? 'inscritos: não disponível' : U.fmtInt(ins) + ' / 1.000') + '</span></div>' +
         '<div class="vd-trilho"><i style="width:' + (c.monetizado === true ? 100 : pct == null ? 0 : Math.max(1, pct)).toFixed(1) + '%;background:' + corDe(canais, c.id) + '"></i></div>' +
-        '<small>Horas de exibição: ' + (m.horas_exibicao == null ? 'não disponível (só no YouTube Studio)' : U.fmtInt(m.horas_exibicao) + ' / 4.000') + '</small></li>';
+        '<small>' + prevTxt(c) + '</small></li>';
     }).join('') + '</ul>';
 
     /* top vídeos */
@@ -236,7 +242,7 @@
       '</div><div class="vd-g3">' +
         card('', 'Visualizações por canal', 'Participação no total', roscaViews) +
         card('', 'Fila de produção', 'Vídeos por fase', roscaFila) +
-        card('', 'Rumo à monetização', '1.000 inscritos e 4.000 h', monetCorpo) +
+        card('', 'Rumo à monetização', '1.000 inscritos e 4.000 h · previsão pelo ritmo real', monetCorpo) +
       '</div><div class="vd-g2">' +
         card('', 'Vídeos mais vistos', 'Top 8 por visualizações', topCorpo) +
         card('', 'Vendas e comissões', 'Afiliados e Financeiro', vendasCorpo + mapa) +

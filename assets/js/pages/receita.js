@@ -7,6 +7,46 @@
   var U = A.utils, esc = U.escapeHtml;
   function snap() { var s = (A.data.metricas && A.data.metricas.snapshots) || []; return s[s.length - 1] || null; }
 
+
+  /* ---- Previsor de monetização (motor em assets/js/previsao.js) */
+  function fmtData(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
+  function grafico(r) {
+    var P = A.previsao, pts = r.pontos, reg = P.regressao(pts); if (!reg) return '';
+    var W = 260, H = 70, L = 4, R = 4, T = 8, B = 14, DIA = 864e5;
+    var t0 = reg.t0, ultD = (new Date(pts[pts.length - 1].d + 'T12:00:00').getTime() - t0) / DIA, fim = ultD + 14;
+    var yMax = Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([reg.a + reg.b * fim])) * 1.15 || 1;
+    var x = function (d) { return L + (W - L - R) * d / fim; }, y = function (v) { return T + (H - T - B) * (1 - v / yMax); };
+    var pontos = pts.map(function (p) { var d = (new Date(p.d + 'T12:00:00').getTime() - t0) / DIA; return '<circle cx="' + x(d).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="3.2"><title>' + p.d.split('-').reverse().join('/') + ': ' + p.v + ' inscritos</title></circle>'; }).join('');
+    return '<svg class="pv-graf" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Checagens reais de inscritos e tendência">' +
+      '<line class="pv-base" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '"/>' +
+      '<line class="pv-reta" x1="' + x(0) + '" y1="' + y(reg.a) + '" x2="' + x(ultD) + '" y2="' + y(reg.a + reg.b * ultD) + '"/>' +
+      '<line class="pv-proj" x1="' + x(ultD) + '" y1="' + y(reg.a + reg.b * ultD) + '" x2="' + x(fim) + '" y2="' + y(reg.a + reg.b * fim) + '"/>' +
+      pontos + '<text x="' + (W - R) + '" y="' + (H - 2) + '" text-anchor="end">+14 dias</text></svg>';
+  }
+  function previsorHTML(canais) {
+    var P = A.previsao; if (!P) return '';
+    var cards = canais.map(function (c) {
+      var r = P.calcular(c, 1000), h = P.horas(c);
+      var logo = c.logo_url ? '<img class="pv-logo" src="' + esc(c.logo_url) + '" alt="" loading="lazy">' : '<span class="pv-logo">' + esc((c.nome || '?').charAt(0)) + '</span>';
+      var topo = '<header class="pv-top">' + logo + '<div><b>' + esc(c.nome) + '</b><small>' + (r.atual != null ? U.fmtInt(r.atual) + ' / 1.000 inscritos' : 'inscritos: não disponível') + '</small></div>' +
+        '</header>';
+      var corpo;
+      if (r.monetizado) corpo = '<div class="pv-ok">Canal monetizado.</div>';
+      else if (!r.ok) corpo = '<div class="pv-sem"><b>Sem previsão</b><span>' + esc(r.motivo) + '</span></div>';
+      else corpo =
+        '<div class="pv-data"><div><small>1.000 inscritos previstos para</small><b>' + fmtData(r.data) + '</b></div><span class="pv-conf c-' + (r.confianca === 'média' ? 'media' : r.confianca) + '" title="Baseada em ' + r.n + ' checagens">confiança ' + r.confianca + '</span></div>' +
+        '<div class="pv-cont" data-contador="' + Math.round(r.data) + '"></div>' +
+        '<p class="pv-faixa">Faixa: ' + fmtData(r.dataOtimista) + (r.dataPessimista ? ' a ' + fmtData(r.dataPessimista) : ' (ritmo recente parado: sem limite final)') + '</p>' +
+        grafico(r) +
+        '<ul class="pv-nums"><li><b class="num">' + r.ritmo.toFixed(1).replace('.', ',') + '</b><span>inscritos/dia (reta)</span></li><li><b class="num">' + r.ritmoUltimo.toFixed(1).replace('.', ',') + '</b><span>último intervalo</span></li><li><b class="num">' + U.fmtInt(r.falta) + '</b><span>faltam</span></li><li><b class="num">' + r.n + '</b><span>checagens</span></li></ul>';
+      var horas = '<p class="pv-horas">' + (h.ok ? 'Horas: ' + U.fmtInt(h.atual) + ' / 4.000 · previstas para ' + fmtData(h.data) : (h.atual != null ? 'Horas: ' + String(h.atual).replace('.', ',') + ' / 4.000 · ' : '') + esc(h.motivo)) + '</p>';
+      return '<article class="pv-card">' + topo + corpo + horas + '</article>';
+    }).join('');
+    return '<section class="pv"><div class="pv-cab"><div><h2>Previsor de monetização</h2><p>Quando cada canal chega a 1.000 inscritos, no ritmo real das checagens diárias.</p></div>' +
+      '<details class="pv-metodo"><summary>Método</summary><p><b>Regressão linear por mínimos quadrados</b> sobre as checagens diárias reais de inscritos de cada canal. A inclinação da reta é o ritmo (inscritos por dia); a data é quando a reta cruza 1.000. A faixa usa dois ritmos reais: o da reta e o do último intervalo entre checagens. Confiança: baixa com menos de 7 dias de dados, média até 13, alta com 14 ou mais. A monetização também exige 4.000 horas de exibição: elas só entram quando houver 2 ou mais leituras do YouTube Studio. Sem dado, não há previsão.</p></details></div>' +
+      '<div class="pv-grade">' + cards + '</div></section>';
+  }
+
   function render(params, mount) {
     var s = snap(), yt = s ? s.youtube : {}, sh = s ? s.shopee : {};
     var metas = (A.data.metas && A.data.metas.metas) || [];
@@ -24,6 +64,7 @@
 
     mount.innerHTML =
       '<div class="page-bar"><h1 class="page-title">Monetização dos canais</h1><div class="bar-filters"><a class="btn btn-secondary btn-sm" href="#/afiliados">Ver afiliados →</a></div></div>' +
+      previsorHTML(canais) +
       '<div class="kpi-grid">' +
       '<div class="card kpi-card"><div class="kpi-label">Receita total</div><div class="kpi-value num">' + U.fmtBRL((receitaCanal || 0) + (afiliado || 0)) + '</div><div class="kpi-sub">canais (monetização) + afiliados</div></div>' +
       '<div class="card kpi-card"><div class="kpi-label">Monetização dos canais</div><div class="kpi-value kpi-texto" style="display:flex;align-items:center;gap:10px"><span class="lock">' + lock + '</span> Bloqueada</div><div class="kpi-sub">Desbloqueia quando o YouTube aprovar a monetização</div></div>' +
@@ -41,6 +82,7 @@
         var criado = c.status === 'no_ar';
         return '<tr><td><b>' + esc(c.nome) + '</b></td><td>' + esc(c.plataforma) + '</td><td>' + (criado ? '<span class="badge badge-warning">Em preparação</span>' : '<span class="badge badge-neutral">' + esc(c.status_label) + '</span>') + '</td><td class="secondary">' + (criado ? 'bloqueada' : '—') + '</td><td>' + (criado ? U.fmtBRL(afiliado) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="source-line">Receita de monetização exige YouTube Analytics conectado (Integrações). Até lá aparece “bloqueada”, nunca um valor estimado.</p></div>';
+    if (A.previsao) A.previsao.ligarContadores(mount);
   }
   A.registerPage({ id: 'receita', rota: '/receita', titulo: 'Monetização', data: ['metricas', 'metas', 'canais', 'afiliados'], render: render });
 })();
