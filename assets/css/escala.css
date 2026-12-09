@@ -1,0 +1,55 @@
+/* GERADO por scripts/escala.py — não edite à mão. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+html { zoom: 0.9; }
+.content { min-height: calc(100vh / 0.9); }
+.sidebar { height: calc(100vh / 0.9); }
+.sidebar { height: calc(100dvh / 0.9); }
+.chat-wrap { height: calc(calc(100vh / 0.9) - 220px); }
+.login-gate { min-height: calc(100vh / 0.9); }
+.login-gate { min-height: calc(100dvh / 0.9); }
+dialog.dlg { max-height: calc(86vh / 0.9); }
+.tb-list { max-height: calc(calc(100vh / 0.9) - 210px); }
+.cx { height: calc(calc(100dvh / 0.9) - 48px); }
+@media (max-width: 767px) {
+.cx { height: calc(calc(100dvh / 0.9) - 150px); }
+}
+.tb-player.vertical { max-height: calc(70vh / 0.9); }
+.sl-vista { max-height: calc(42vh / 0.9); }
+.esc-hb { height: clamp(420px, calc(72vh / 0.9), 760px); }
+@media (max-width: 760px) {
+.esc-hb { height: calc(64vh / 0.9); }
+}
+.meet { height: calc(calc(100dvh / 0.9) - 120px); }
+.meet.cheia { height: calc(100dvh / 0.9); }
+@media (max-width: 760px) {
+.meet { height: calc(calc(100dvh / 0.9) - 170px); }
+}
+@media (max-width: 760px) {
+.meet.cheia { height: calc(100dvh / 0.9); }
+}
+@media (min-width: 768px) {
+dialog.tb-dlg { max-height: calc(calc(100vh / 0.9) - 48px); }
+}
+@media (max-width:760px) {
+.meet:not(.cheia) { min-height: calc(calc(100dvh / 0.9) - 170px); }
+}
+body[data-rota="chat"] .cx { height: calc(100vh / 0.9); }
+@media (max-width:767px) {
+body[data-rota="chat"] .cx { height: calc(calc(100dvh / 0.9) - 61px); }
+}
+.tb-list { max-height: calc(calc(100vh / 0.9) - 250px); }
+.tb-list { max-height: calc(calc(100dvh / 0.9) - 250px); }
+@media (max-width:760px) {
+.tb-list { max-height: calc(calc(100vh / 0.9) - 150px); }
+}
+@media (max-width:760px) {
+.tb-list { max-height: calc(calc(100dvh / 0.9) - 150px); }
+}
+.ag-hcorpo { max-height: min(560px,calc(calc(100dvh / 0.9) - 330px)); }
+@media (max-width:760px) {
+.ag-hcorpo { max-height: calc(calc(100dvh / 0.9) - 380px); }
+}
+@media (max-width: 899px) {
+.lg-st .st-palco { --st-livre: max(150px, calc(calc(100svh / 0.9) - var(--lg-folha-h, 270px) - 250px)); }
+}
+}
