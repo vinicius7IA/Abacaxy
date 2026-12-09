@@ -507,8 +507,8 @@ footer a{color:var(--t2)}
 .tv-c{order:-1}
 .tv-caixa{width:100%;padding:7px;border-radius:20px;background:linear-gradient(160deg,#252a34,#090b10 60%);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 60px -30px rgba(18,139,249,.55),0 0 0 1px rgba(0,0,0,.6) inset}
 .tv-tela{position:relative;aspect-ratio:16/9;border-radius:14px/22px;overflow:hidden;background:#000}
-.tv-slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:tvTroca 12s infinite;animation-delay:calc(var(--i)*4s)}
-@keyframes tvTroca{0%{opacity:0;transform:scale(1.07)}5%{opacity:1}33%{opacity:1}38%{opacity:0;transform:scale(1)}100%{opacity:0}}
+.tv-slides>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:tvTroca 12s infinite;animation-delay:calc(var(--i)*3s)}
+@keyframes tvTroca{0%{opacity:0;transform:scale(1.06)}4%{opacity:1}25%{opacity:1}29%{opacity:0;transform:scale(1)}100%{opacity:0}}
 .tv-hud{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:9px;padding:22px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.82));z-index:2}
 .tv-logo{width:30px;height:30px;border-radius:50%;border:2px solid #fff;flex:none;object-fit:cover}
 .tv-hud div{min-width:0}
@@ -530,11 +530,33 @@ footer a{color:var(--t2)}
   .tv-e .tv-curva{background:linear-gradient(90deg,rgba(0,0,0,.55),transparent 22%,transparent 88%,rgba(0,0,0,.25)),linear-gradient(115deg,rgba(255,255,255,.1),transparent 34%)}
   .tv-d .tv-curva{background:linear-gradient(90deg,rgba(0,0,0,.25),transparent 12%,transparent 78%,rgba(0,0,0,.55)),linear-gradient(245deg,rgba(255,255,255,.1),transparent 34%)}
 }
-@media (prefers-reduced-motion:reduce){.tv-slides img{animation:none}.tv-slides img[style*="--i:0"]{opacity:1}.tv-selo i{animation:none}}
+@media (prefers-reduced-motion:reduce){.tv-slides>*{animation:none}.tv-slides>[style*="--i:0"]{opacity:1}.tv-selo i{animation:none}}
 .barra{position:relative;z-index:5;background:linear-gradient(90deg,#03060d,#0a2550 50%,#03060d);border-bottom:1px solid rgba(18,139,249,.28);text-align:center;font-size:13px;font-weight:600;padding:10px 16px;color:#e3eefc;letter-spacing:-.005em}
 .barra b{color:#5fb4ff;font-weight:700}
 .js .barra{animation:abx-desce 1s cubic-bezier(.2,.8,.2,1) both}
 @media (max-width:380px){.barra{font-size:12px;padding:9px 10px}}
+
+.tv-perfil{display:grid;place-items:center;background:#0b1020 center/cover no-repeat}
+.tv-perfil::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.15),rgba(0,0,0,.65))}
+.tv-perfil img{position:relative;width:34%;max-width:150px;aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 14px 34px -8px rgba(0,0,0,.8)}
+.v-canais .lojas .app{border-radius:50%}
+#abacaxy{position:relative;overflow-x:clip}
+.abx-tela{margin:30px auto 0;max-width:980px}
+.abx-moldura{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#05070c;box-shadow:0 40px 90px -40px rgba(18,139,249,.6),0 0 0 6px rgba(255,255,255,.03)}
+.abx-barra{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#0d111a;border-bottom:1px solid rgba(255,255,255,.08)}
+.abx-barra i{width:9px;height:9px;border-radius:50%;background:#2a3140}
+.abx-barra span{margin-left:10px;font-size:11px;color:#8b95a7;padding:3px 10px;border-radius:999px;background:#151b27}
+.abx-slides{position:relative;aspect-ratio:16/10}
+.abx-slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top left;animation:abxTroca 10s infinite}
+.abx-slides img+img{animation-delay:-5s}
+@keyframes abxTroca{0%,45%{opacity:1}50%,95%{opacity:0}100%{opacity:1}}
+.abx-tela figcaption{text-align:center;font-size:12px;color:var(--t2);margin-top:10px}
+.abx-lista{list-style:none;margin:22px auto 0;padding:0;max-width:980px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.abx-lista li{padding:12px 14px;border-radius:16px;background:var(--vidro);border:1px solid var(--borda)}
+.abx-lista b{display:block;font-size:14px}
+.abx-lista span{display:block;font-size:12.5px;color:var(--t2);margin-top:2px}
+@media (min-width:900px){.abx-lista{grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce){.abx-slides img{animation:none}.abx-slides img+img{display:none}}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -553,7 +575,7 @@ footer a{color:var(--t2)}
     <p class="sub">A maioria usa o Muse como um chat. <b>Eu uso como uma equipe</b> que produz e publica os meus canais no YouTube. No aulão eu te mostro como.</p>
     <div class="compra">
       <a class="btn" href="https://pay.hub.la/yVhhAvypwyOuF07yeUwK" data-checkout>Clique aqui para se inscrever</a>
-      <p class="preco"><b>R$ 47</b> · aulão ao vivo no Meet, terça 15/12 às 9h</p>
+      <p class="preco"><b>R$ 47</b> à vista ou <b>10x de R$ 5,57</b> · aulão ao vivo no Meet, terça 15/12 às 9h</p>
       <div class="bandeiras" aria-label="Formas de pagamento: Pix, Visa, Mastercard e Hipercard">
         <span class="pix"><img src="/assets/img/marcas/pix.png" alt="Pix" width="400" height="142"></span>
         <span><img src="/assets/img/marcas/visa.png" alt="Visa" width="240" height="78"></span>
@@ -580,13 +602,98 @@ footer a{color:var(--t2)}
       <h2>A maioria pede um texto. <span class="cinza">Eu monto</span> <span class="grad">uma equipe.</span></h2>
       <p class="sub">Do jeito comum, o Muse responde e para. Do meu jeito, ele trabalha todo dia nos meus canais.</p>
     </div>
-    <ol class="hist">
-      <li class="rv"><span class="hist-n">1</span><div><h3>Comecei pelo meu canal</h3><p>O Dobra da Página começou quando o Muse lançou. Em 48 horas, o Muse produziu mais de 50 vídeos para mim.</p></div></li>
-      <li class="rv"><span class="hist-n">2</span><div><h3>Parei de pedir tudo de uma vez</h3><p>Quebrei o vídeo em etapas: pauta, roteiro, capa, thumbnail, descrição, áudio, montagem, revisão e publicação. Cada etapa é um pedido certo.</p></div></li>
-      <li class="rv"><span class="hist-n">3</span><div><h3>Dei um cargo para cada agente</h3><p>No Muse, cada agente tem uma função e uma rotina: quem traz o tema, quem escreve, quem narra, quem edita, quem publica.</p></div></li>
-      <li class="rv"><span class="hist-n">4</span><div><h3>Deixei a decisão comigo</h3><p>Nenhum vídeo vai ao ar sem eu aprovar. Ele sobe como não listado, eu assisto e decido.</p></div></li>
-      <li class="rv forte"><span class="hist-n">5</span><div><h3>Repeti em outro canal</h3><p>Com o mesmo jeito de usar o Muse, abri o Durma com a Bíblia (Kids), num nicho completamente diferente.</p></div></li>
-    </ol>
+    <div class="modulos">
+      <article class="vidro mod forte rv">
+        <div class="vis v-conexoes">
+          <img class="app a1" src="/assets/img/marcas/youtube.webp" alt="YouTube" width="160" height="160">
+          <img class="app a2" src="/assets/img/vendas/dobra/logo.webp" alt="Dobra da Página" width="160" height="160">
+          <img class="app muse" src="/assets/img/marcas/muse.webp" alt="Muse da Meta" width="160" height="160">
+          <img class="app a3" src="/assets/img/marcas/instagram.webp" alt="Instagram" width="160" height="160">
+          <img class="app a4" src="/assets/img/marcas/shopee.webp" alt="Shopee" width="160" height="160">
+        </div>
+        <span class="num">PASSO 01</span>
+        <h3>Comecei pelo <span class="cinza">meu canal</span></h3>
+        <p>O Dobra da Página começou quando o Muse lançou. Em 48 horas, o Muse produziu mais de 50 vídeos para mim.</p>
+      </article>
+      <article class="vidro mod rv">
+        <div class="vis">
+          <div class="etapas">
+            <span class="et ok">Pauta</span><span class="et ok">Roteiro</span><span class="et ok">Capa</span><span class="et ok">Thumbnail</span>
+            <span class="et faz">Descrição</span><span class="et">Áudio</span><span class="et">Montagem</span><span class="et">Revisão</span><span class="et">Publicação</span>
+          </div>
+        </div>
+        <span class="num">PASSO 02</span>
+        <h3>Parei de pedir <span class="cinza">tudo de uma vez</span></h3>
+        <p>Quebrei o vídeo em etapas. Cada etapa é um pedido certo, e uma só começa quando a anterior fica pronta.</p>
+      </article>
+      <article class="vidro mod rv">
+        <div class="vis">
+          <div class="chips">
+            <span class="chip on">Pauta</span><span class="chip">Roteiro</span><span class="chip">Narração</span>
+            <span class="chip">Edição</span><span class="chip">Capa</span><span class="chip">Publicação</span>
+          </div>
+        </div>
+        <span class="num">PASSO 03</span>
+        <h3>Dei um cargo <span class="cinza">para cada agente</span></h3>
+        <p>No Muse, cada agente tem uma função e uma rotina: quem traz o tema, quem escreve, quem narra, quem edita, quem publica.</p>
+      </article>
+      <article class="vidro mod rv">
+        <div class="vis"><div class="chave" role="img" aria-label="Botão de aprovar"></div></div>
+        <span class="num">PASSO 04</span>
+        <h3>Deixei a decisão <span class="cinza">comigo</span></h3>
+        <p>Nenhum vídeo vai ao ar sem eu aprovar. Ele sobe como não listado, eu assisto e decido.</p>
+      </article>
+      <article class="vidro mod rv">
+        <div class="vis v-canais">
+          <div class="lojas">
+            <img class="app l1" src="/assets/img/vendas/prima/logo.webp" alt="A Prima Rica" width="160" height="160">
+            <img class="app l2" src="/assets/img/vendas/dobra/logo.webp" alt="Dobra da Página" width="160" height="160">
+            <img class="app l3" src="/assets/img/vendas/durma/logo.webp" alt="Durma com a Bíblia (Kids)" width="160" height="160">
+          </div>
+        </div>
+        <span class="num">PASSO 05</span>
+        <h3>Repeti <span class="cinza">em outros canais</span></h3>
+        <p>Com o mesmo jeito de usar o Muse, abri o Durma com a Bíblia (Kids) e A Prima Rica, em nichos completamente diferentes.</p>
+      </article>
+      <article class="vidro mod rv">
+        <div class="vis v-equipe">
+          <video class="cx-vid cx-esc" autoplay muted loop playsinline preload="metadata" poster="/assets/video/caxy/caxy-trabalhando.webp" aria-label="Caxy trabalhando no computador"><source src="/assets/video/caxy/caxy-trabalhando.mp4" type="video/mp4"></video>
+          <span class="balao b1"><i></i>Roteiro pronto</span>
+          <span class="balao b2"><i></i>Editando o vídeo<span class="dig" aria-hidden="true"><b></b><b></b><b></b></span></span>
+          <span class="balao b3"><img src="/assets/img/marcas/youtube.webp" alt="" width="160" height="160">Publicado no YouTube</span>
+        </div>
+        <span class="num">PASSO 06</span>
+        <h3>Criei um app <span class="cinza">para o Muse tocar tudo</span></h3>
+        <p>Chamei de Abacaxy. É onde o Muse toca a produção dos meus canais e eu acompanho cada vídeo, do tema até o ar.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="abacaxy">
+  <div class="brilho"></div>
+  <div class="w">
+    <div class="cab rv">
+      <span class="etq">O app que eu criei</span>
+      <h2>O Muse trabalha. <span class="cinza">O</span> <span class="grad">Abacaxy</span> <span class="cinza">organiza tudo.</span></h2>
+      <p class="sub">Criei o Abacaxy para o Muse tocar os meus canais num lugar só: cada vídeo em cada etapa, a fila do que eu preciso aprovar, os agentes trabalhando e os números de cada canal.</p>
+    </div>
+    <figure class="abx-tela rv">
+      <div class="abx-moldura">
+        <div class="abx-barra" aria-hidden="true"><i></i><i></i><i></i><span>abacaxy.vercel.app</span></div>
+        <div class="abx-slides">
+          <img src="/assets/img/vendas/app-vg.webp" alt="Tela do Abacaxy: visão geral com os números dos canais" width="1440" height="900" loading="lazy">
+          <img src="/assets/img/vendas/app-linha.webp" alt="Tela do Abacaxy: quadro de produção com os vídeos em cada etapa" width="1440" height="900" loading="lazy">
+        </div>
+      </div>
+      <figcaption>Telas reais do Abacaxy rodando os meus canais.</figcaption>
+    </figure>
+    <ul class="abx-lista rv">
+      <li><b>Produção</b><span>Cada vídeo em cada etapa, do tema ao ar.</span></li>
+      <li><b>Aprovação</b><span>Assisto e aprovo com um toque.</span></li>
+      <li><b>Equipe</b><span>Os agentes do Muse com cargo e rotina.</span></li>
+      <li><b>Números</b><span>Inscritos, views e previsão de monetização.</span></li>
+    </ul>
   </div>
 </section>
 
@@ -603,7 +710,7 @@ footer a{color:var(--t2)}
       <h2>Meus canais rodando <span class="cinza">100% no</span> automático</h2>
       <p class="p">O Dobra da Página começou quando o Muse lançou. <b>Em 48 horas, o Muse produziu mais de 50 vídeos para mim.</b> Hoje sai vídeo novo todo dia às 9h, feito pela mesma máquina que eu vou te ensinar a montar.</p>
     </div>
-    <div class="tvs"><figure class="tv tv-e rv"><div class="tv-caixa"><div class="tv-tela"><div class="tv-slides"><img src="/assets/img/vendas/prima/t1.webp" alt="Capa: Como o dinheiro funciona" width="640" height="360" loading="lazy" style="--i:0"><img src="/assets/img/vendas/prima/t2.webp" alt="Capa: Ativo ou Passivo" width="640" height="360" loading="lazy" style="--i:1"><img src="/assets/img/vendas/prima/t3.webp" alt="Capa: Reserva de Emergência" width="640" height="360" loading="lazy" style="--i:2"></div><div class="tv-hud"><img class="tv-logo" src="/assets/img/vendas/prima/logo.webp" alt="" width="160" height="160" loading="lazy"><div><b>A Prima Rica</b><small>@aprimaricafinancas</small></div></div><span class="tv-selo"><i></i>No ar desde 07/12</span><span class="tv-curva" aria-hidden="true"></span></div></div><figcaption><b>A Prima Rica</b><span>Finanças para mulheres em vídeos curtos e diretos.</span></figcaption></figure><figure class="tv tv-c rv"><div class="tv-caixa"><div class="tv-tela"><div class="tv-slides"><img src="/assets/img/vendas/dobra/t5.webp" alt="Capa: Hábitos Atômicos" width="640" height="360" loading="lazy" style="--i:0"><img src="/assets/img/vendas/dobra/t4.webp" alt="Capa: Pai Rico, Pai Pobre" width="640" height="360" loading="lazy" style="--i:1"><img src="/assets/img/vendas/dobra/t7.webp" alt="Capa: O Homem Mais Rico da Babilônia" width="640" height="360" loading="lazy" style="--i:2"></div><div class="tv-hud"><img class="tv-logo" src="/assets/img/vendas/dobra/logo.webp" alt="" width="160" height="160" loading="lazy"><div><b>Dobra da Página</b><small>@dobradapagina</small></div></div><span class="tv-selo"><i></i>No automático</span><span class="tv-curva" aria-hidden="true"></span></div></div><figcaption><b>Dobra da Página</b><span>Um livro por dia, resumido em conversa. Todo dia às 9h.</span></figcaption></figure><figure class="tv tv-d rv"><div class="tv-caixa"><div class="tv-tela"><div class="tv-slides"><img src="/assets/img/vendas/durma/t4.webp" alt="Capa: Davi e Golias" width="640" height="360" loading="lazy" style="--i:0"><img src="/assets/img/vendas/durma/t1.webp" alt="Capa: Jonas e o Grande Peixe" width="640" height="360" loading="lazy" style="--i:1"><img src="/assets/img/vendas/durma/t5.webp" alt="Capa: A Arca de Noé" width="640" height="360" loading="lazy" style="--i:2"></div><div class="tv-hud"><img class="tv-logo" src="/assets/img/vendas/durma/logo.webp" alt="" width="160" height="160" loading="lazy"><div><b>Durma com a Bíblia (Kids)</b><small>@durmacomabibliaoficial</small></div></div><span class="tv-selo"><i></i>No automático</span><span class="tv-curva" aria-hidden="true"></span></div></div><figcaption><b>Durma com a Bíblia (Kids)</b><span>Histórias da Bíblia para as crianças dormirem em paz.</span></figcaption></figure></div>
+    <div class="tvs"><figure class="tv tv-e rv"><div class="tv-caixa"><div class="tv-tela"><div class="tv-slides"><div class="tv-perfil" style="--i:0;background-image:url(/assets/img/vendas/prima/banner.webp)"><img src="/assets/img/vendas/prima/logo.webp" alt="Foto do canal A Prima Rica" width="160" height="160" loading="lazy"></div><img src="/assets/img/vendas/prima/t1.webp" alt="Capa: Como o dinheiro funciona" width="640" height="360" loading="lazy" style="--i:1"><img src="/assets/img/vendas/prima/t2.webp" alt="Capa: Ativo ou Passivo" width="640" height="360" loading="lazy" style="--i:2"><img src="/assets/img/vendas/prima/t3.webp" alt="Capa: Reserva de Emergência" width="640" height="360" loading="lazy" style="--i:3"></div><div class="tv-hud"><img class="tv-logo" src="/assets/img/vendas/prima/logo.webp" alt="" width="160" height="160" loading="lazy"><div><b>A Prima Rica</b><small>@aprimaricafinancas</small></div></div><span class="tv-selo"><i></i>No ar desde 07/12</span><span class="tv-curva" aria-hidden="true"></span></div></div><figcaption><b>A Prima Rica</b><span>Finanças para mulheres em vídeos curtos e diretos.</span></figcaption></figure><figure class="tv tv-c rv"><div class="tv-caixa"><div class="tv-tela"><div class="tv-slides"><div class="tv-perfil" style="--i:0;background-image:url(/assets/img/vendas/dobra/banner.webp)"><img src="/assets/img/vendas/dobra/logo.webp" alt="Foto do canal Dobra da Página" width="160" height="160" loading="lazy"></div><img src="/assets/img/vendas/dobra/t5.webp" alt="Capa: Hábitos Atômicos" width="640" height="360" loading="lazy" style="--i:1"><img src="/assets/img/vendas/dobra/t4.webp" alt="Capa: Pai Rico, Pai Pobre" width="640" height="360" loading="lazy" style="--i:2"><img src="/assets/img/vendas/dobra/t7.webp" alt="Capa: O Homem Mais Rico da Babilônia" width="640" height="360" loading="lazy" style="--i:3"></div><div class="tv-hud"><img class="tv-logo" src="/assets/img/vendas/dobra/logo.webp" alt="" width="160" height="160" loading="lazy"><div><b>Dobra da Página</b><small>@dobradapagina</small></div></div><span class="tv-selo"><i></i>No automático</span><span class="tv-curva" aria-hidden="true"></span></div></div><figcaption><b>Dobra da Página</b><span>Um livro por dia, resumido em conversa. Todo dia às 9h.</span></figcaption></figure><figure class="tv tv-d rv"><div class="tv-caixa"><div class="tv-tela"><div class="tv-slides"><div class="tv-perfil" style="--i:0;background-image:url(/assets/img/vendas/durma/banner.webp)"><img src="/assets/img/vendas/durma/logo.webp" alt="Foto do canal Durma com a Bíblia (Kids)" width="160" height="160" loading="lazy"></div><img src="/assets/img/vendas/durma/t4.webp" alt="Capa: Davi e Golias" width="640" height="360" loading="lazy" style="--i:1"><img src="/assets/img/vendas/durma/t1.webp" alt="Capa: Jonas e o Grande Peixe" width="640" height="360" loading="lazy" style="--i:2"><img src="/assets/img/vendas/durma/t5.webp" alt="Capa: A Arca de Noé" width="640" height="360" loading="lazy" style="--i:3"></div><div class="tv-hud"><img class="tv-logo" src="/assets/img/vendas/durma/logo.webp" alt="" width="160" height="160" loading="lazy"><div><b>Durma com a Bíblia (Kids)</b><small>@durmacomabibliaoficial</small></div></div><span class="tv-selo"><i></i>No automático</span><span class="tv-curva" aria-hidden="true"></span></div></div><figcaption><b>Durma com a Bíblia (Kids)</b><span>Histórias da Bíblia para as crianças dormirem em paz.</span></figcaption></figure></div>
 
   </div>
 </section>
@@ -717,7 +824,7 @@ footer a{color:var(--t2)}
     <div class="contagem rv" id="contagem" aria-label="Tempo até o aulão"><div><b data-c="d">–</b><small>dias</small></div><div><b data-c="h">–</b><small>horas</small></div><div><b data-c="m">–</b><small>min</small></div><div><b data-c="s">–</b><small>seg</small></div></div>
     <div class="compra rv">
       <a class="btn" href="https://pay.hub.la/yVhhAvypwyOuF07yeUwK" data-checkout>Clique aqui para se inscrever</a>
-      <p class="preco"><b>R$ 47</b> à vista ou em até 12x no cartão</p>
+      <p class="preco"><b>R$ 47</b> à vista ou <b>10x de R$ 5,57</b> no cartão</p>
     </div>
   </div>
 </section>
