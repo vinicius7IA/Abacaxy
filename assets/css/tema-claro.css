@@ -601,5 +601,10 @@ html[data-tema="claro"] .ig-card.off .ig-tag, html[data-tema="claro"] .ig-tag.of
 html[data-tema="claro"] .ig-card.manual .ig-tag, html[data-tema="claro"] .ig-tag.manual { color:#1d6fd8; }
 html[data-tema="claro"] .ig-passos code, html[data-tema="claro"] .ig-faz code { background:rgba(15,40,80,0.0595); }
 html[data-tema="claro"] .ig-ags li { background:rgba(15,40,80,0.034); }
+html[data-tema="claro"] select option, html[data-tema="claro"] select optgroup { background-color:#ffffff; }
+html[data-tema="claro"] .meet-hist-bt { color:#0b1220; }
+html[data-tema="claro"] .meet-rec { color:#0b1220; }
+html[data-tema="claro"] .mc-rec.on { color:#0b1220; }
+html[data-tema="claro"] .link-bt { color:#1d6fd8; }
 /* ---- ajustes à mão (tema-claro-extra.css) ---- */
 

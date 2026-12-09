@@ -1251,3 +1251,47 @@ body.sb-mini .user-card .tema-btn { display: none; }
 .ig-ags li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
 .ig-ags li span{color:var(--text-3);text-align:right}
 @media (max-width:760px){.ig-grade{grid-template-columns:1fr}.page-bar .tabs{margin-top:8px}}
+
+/* listas nativas (select): no tema escuro as opções ficavam brancas com texto branco */
+:root{color-scheme:dark}
+select option,select optgroup{background-color:#161b22;color:#e6edf3}
+select optgroup{font-weight:700;color:#8b949e}
+html[data-tema="claro"] select option{color:#0b1220}html[data-tema="claro"] select optgroup{color:#64748b}
+
+/* retratos ilustrados (agentes) e foto da conta (Presidente) */
+.av-rosto,.av-rosto svg,.pf-av svg,.mt-av svg,.meet-mini svg{width:100%;height:100%;display:block}
+.pf-av{border-radius:50%}
+.pf-av img,.mt-av img,.meet-mini img{object-fit:cover;image-rendering:auto}
+.pf-av.sl-av{border-radius:50%;width:40px;height:40px}
+.pf-av{width:56px;height:56px}
+
+/* Sala de Reunião: histórico, ata e gravação */
+.meet-top-d{display:flex;align-items:center;gap:8px}
+.meet-hist-bt{color:#e8eaed;border:1px solid #5f6368;border-radius:99px;padding:4px 12px;font-size:12px;min-height:0}
+.meet-hist-bt:hover{background:#3c4043}
+.meet-rec{font-size:11.5px;font-weight:700;color:#fff;background:#d93025;border-radius:99px;padding:3px 9px;animation:recPisca 1.4s ease-in-out infinite}
+.meet-rec[hidden]{display:none}
+@keyframes recPisca{50%{opacity:.55}}
+.mc-rec i{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;display:block}
+.mc-rec.on{background:#d93025;color:#fff}.mc-rec.on i{background:#fff;border-color:#fff;border-radius:3px;width:13px;height:13px}
+.link-bt{background:none;border:0;padding:0;color:#8ab4f8;font:inherit;text-decoration:underline;cursor:pointer}
+.meet-hist{width:min(640px,94vw);max-height:86vh;overflow:auto}
+.mh-lista{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.mh-lista button{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.mh-lista button:hover{border-color:var(--brand)}
+.mh-dia{flex:none;width:44px;height:44px;border-radius:10px;background:var(--surface-3);display:grid;place-items:center;align-content:center;font-size:10.5px;text-transform:uppercase;color:var(--text-3);line-height:1.1}
+.mh-dia b{font-size:17px;color:var(--text)}
+.mh-tx{flex:1;min-width:0;display:grid;gap:2px}.mh-tx b{font-size:14px}.mh-tx small{color:var(--text-3);font-size:12px}
+.mh-lista .meet-avs{display:flex;align-items:center;padding-left:8px}
+.mh-lista .meet-mini{width:28px;height:28px;margin-left:-8px;border:2px solid var(--surface-2)}
+.mh-lista .meet-avs em{font-style:normal;font-size:11px;color:var(--text-3);margin-left:4px}
+.mh-seta{color:var(--text-3);font-size:20px}
+.ma-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 12px}.ma-cab h3{margin:0}
+.ma-dec{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;background:var(--surface-2)}
+.ma-dec ol{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}.ma-dec small{color:var(--text-3)}
+.ma-fio{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ma-fala{display:flex;gap:10px;align-items:flex-start}.ma-fala .meet-mini{width:32px;height:32px}
+.ma-fala b{font-size:13.5px}.ma-fala small{color:var(--text-3);font-size:11.5px}.ma-fala p{margin:2px 0 0;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.ma-fala.eu b{color:var(--brand)}
+.ma-ev{font-size:12px;color:var(--text-3);text-align:center}
+@media (max-width:700px){.meet-hist-bt{padding:4px 10px}.meet-top-d .meet-tag{display:none}.mh-lista .meet-avs{display:none}}

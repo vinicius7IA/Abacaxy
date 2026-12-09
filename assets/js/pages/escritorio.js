@@ -440,9 +440,14 @@
     if (!d.open) d.showModal();
     d.querySelectorAll('[data-fechar]').forEach(function (b) { b.onclick = function () { d.close(); }; });
   }
+  /* rosto da pessoa: o Presidente usa a foto da conta (se tiver); os agentes, o retrato ilustrado fixo de cada um */
+  function rostoHTML(id) {
+    if (id === 'caxy') return '<img src="assets/img/caxy/caxy-cabeca.webp" alt="" class="nopx">';
+    if (id === 'presidente' && A.eu && A.eu.foto) return '<img src="' + esc(A.eu.foto) + '" alt="">';
+    return A.avatar ? A.avatar(id) : '<b>' + esc(String(id).charAt(0).toUpperCase()) + '</b>';
+  }
   function avatarHTML(p) {
-    var u = RETRATOS[p.id];
-    return '<span class="pf-av" data-av="' + esc(p.id) + '" aria-hidden="true">' + (u ? '<img src="' + u + '" alt="">' : '<b>' + esc((p.nome || '?').charAt(0)) + '</b>') + '</span>';
+    return '<span class="pf-av" aria-hidden="true">' + rostoHTML(p.presidente ? 'presidente' : p.id) + '</span>';
   }
   function agoraFazendo(p) {
     if (p.presidente) return 'Na Direção';
@@ -657,11 +662,7 @@
     return { id: quem, nome: quem, cargo: 'agente', p: null };
   }
   function corDe(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360; return 'hsl(' + h + ' 28% 24%)'; }
-  function avatarGrande(pp) {
-    if (pp.id === 'caxy') return '<img src="assets/img/caxy/caxy-cabeca.webp" alt="" class="nopx">';
-    var u = RETRATOS[pp.id];
-    return '<span data-av="' + esc(pp.id) + '">' + (u ? '<img src="' + u + '" alt="">' : '<b>' + esc(pp.nome.charAt(0)) + '</b>') + '</span>';
-  }
+  function avatarGrande(pp) { return '<span class="av-rosto">' + rostoHTML(pp.id) + '</span>'; }
   var SVG_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   var SVG_MUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg>';
   var SVG_CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>';
@@ -717,7 +718,7 @@
       REU.chave = chave;
       palco.innerHTML = '<div class="mt-grade" style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '">' + ps.map(quadroHTML).join('') + '</div>' +
         (REU.assistindo && !n ? '<div class="mt-so">Ninguém está nesta reunião agora. Você está só assistindo: quando alguém entrar e falar, aparece aqui e você ouve.</div>' : '') +
-        (!REU.assistindo && n === 1 ? '<div class="mt-so">Só você na sala por enquanto. Os agentes do Muse entram pela ferramenta <b>abacaxy_reuniao</b>' + (REU.ia ? '.' : '; o Caxy do app entra quando a IA estiver ligada (chave MODEL_API_KEY na Vercel).') + ' Use 👥 para chamar alguém.</div>' : '');
+        (!REU.assistindo && n === 1 ? '<div class="mt-so">Só você na sala por enquanto. Para chamar um agente, toque em 👥 e escolha quem: o convite vai para a caixa de entrada dele e ele aparece aqui quando o Muse entrar na reunião.</div>' : '');
     } else {
       ps.forEach(function (pr) {
         var el = palco.querySelector('.mt[data-q="' + CSS.escape(pr.quem) + '"]'); if (!el) return;
@@ -746,7 +747,7 @@
       '<div class="meet-quem">' + (ps.length ? '<div class="meet-avs">' + ps.slice(0, 5).map(function (p) { return '<span class="meet-mini">' + avatarGrande(pessoaReu(p.quem)) + '</span>'; }).join('') + '</div><p>' + esc(nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ' e mais ' + (nomes.length - 3) : '')) + (nomes.length > 1 ? ' estão' : ' está') + ' na reunião</p>' : '<p>Ninguém entrou ainda.</p>') + '</div>' +
       '<div class="meet-bts"><button type="button" class="btn btn-primary meet-entrar" data-mc="entrar">Participar agora</button>' +
       '<button type="button" class="btn meet-assistir" data-mc="assistir">🎧 Só assistir e ouvir</button></div>' +
-      '<p class="caption">Assistindo, você vê e ouve a conversa sem aparecer na sala. Só aparece quem entrar de verdade. ' + (REU.ia ? 'O Caxy entra junto com você.' : 'O Caxy do app entra quando a IA estiver ligada.') + ' Os agentes do Muse entram pelo conector.</p></div></div>';
+      '<p class="caption">Assistindo, você vê e ouve a conversa sem aparecer na sala. Só aparece quem entrar de verdade: os agentes entram pelo Muse quando você chama' + (REU.ia ? ' e o Caxy entra junto com você' : '') + '. Tudo que for falado e decidido fica no <button type="button" class="link-bt" data-mc="historico">histórico</button>.</p></div></div>';
   }
 
   /* ---------- painel lateral (chat, pessoas, decisões) */
@@ -906,7 +907,7 @@
   function pararSala() {
     clearInterval(REU.timer); clearInterval(REU.ping); REU.timer = REU.ping = null;
     REU.mic = false; REU.assistindo = false; pausarEscuta(); try { speechSynthesis.cancel(); } catch (e) {}
-    desligarCam();
+    desligarCam(); pararGravacao();
     document.body.classList.remove('meet-on');
   }
   function sairTela() {
@@ -948,6 +949,99 @@
     if (REU.assistindo) botaoMic();
   }
 
+  /* ---------- histórico: toda reunião fica gravada (falas, entradas e decisões) e pode virar ata em arquivo */
+  function infoReuniao(id) {
+    var mm = /^reuniao-(\d{4})-(\d{2})-(\d{2})(?:-(.+))?$/.exec(String(id || '')) || [], suf = mm[4] || '', emp = REU.ctx && REU.ctx.emp;
+    var nome = salaValida(suf) ? nomeSala(salaValida(suf), emp) : suf ? 'Teste técnico' : 'Reunião geral';
+    return { nome: nome, dia: mm[1] ? mm[3] + '/' + mm[2] + '/' + mm[1] : '' };
+  }
+  function hora(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('pt-BR', { timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit' }); }
+  function nomeQuem(q) { var pp = pessoaReu(q); return pp.eu ? 'Você' : q === 'caxy' ? 'Caxy' : pp.nome; }
+  function abrirHistorico() {
+    var d = REU.mount.querySelector('#meet-hist'); if (!d) return;
+    d.innerHTML = '<div class="dlg-head"><h3>Histórico das reuniões</h3><button type="button" class="btn btn-ghost btn-icon" data-mh-fechar aria-label="Fechar">✕</button></div><p class="caption">Carregando…</p>';
+    if (!d.open) d.showModal();
+    d.onclick = function (ev) {
+      if (ev.target === d || ev.target.closest('[data-mh-fechar]')) return d.close();
+      var b = ev.target.closest('[data-mh]'); if (b) return verAta(d, b.getAttribute('data-mh'));
+      if (ev.target.closest('[data-mh-voltar]')) return abrirHistorico();
+      if (ev.target.closest('[data-mh-baixar]')) return baixarAta(d._ata);
+    };
+    A.api('/api/acao', { acao: 'reuniao_historico' }).then(function (lst) {
+      lst = Array.isArray(lst) ? lst : [];
+      lst = lst.filter(function (r) { var suf = (/^reuniao-\d{4}-\d{2}-\d{2}(?:-(.+))?$/.exec(r.reuniao) || [])[1]; return !suf || salaValida(suf); }); /* testes técnicos ficam fora */
+      d.innerHTML = '<div class="dlg-head"><h3>Histórico das reuniões</h3><button type="button" class="btn btn-ghost btn-icon" data-mh-fechar aria-label="Fechar">✕</button></div>' +
+        '<p class="caption">Tudo o que é falado e decidido na sala fica gravado aqui sozinho. Toque numa reunião para ler a ata.</p>' +
+        (lst.length ? '<ul class="mh-lista">' + lst.map(function (r) {
+          var i = infoReuniao(r.reuniao), ps = (r.participantes || []).filter(function (q) { return q !== 'presidente'; });
+          return '<li><button type="button" data-mh="' + esc(r.reuniao) + '"><span class="mh-dia"><b>' + esc(i.dia.slice(0, 2)) + '</b>' + esc(['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+i.dia.slice(3, 5) - 1] || '') + '</span>' +
+            '<span class="mh-tx"><b>' + esc(i.nome) + '</b><small>' + hora(r.inicio) + '–' + hora(r.fim) + ' · ' + r.falas + (r.falas === 1 ? ' fala' : ' falas') + ' · ' + r.decisoes + (r.decisoes === 1 ? ' decisão' : ' decisões') + '</small></span>' +
+            '<span class="meet-avs">' + (r.participantes || []).slice(0, 4).map(function (q) { return '<span class="meet-mini">' + avatarGrande(pessoaReu(q)) + '</span>'; }).join('') + (ps.length > 3 ? '<em>+' + (ps.length - 3) + '</em>' : '') + '</span><span class="mh-seta" aria-hidden="true">›</span></button></li>';
+        }).join('') + '</ul>' : '<div class="empty-state"><h3>Nenhuma reunião ainda</h3><p class="caption">Quando alguém entrar na sala, a reunião aparece aqui.</p></div>');
+    }).catch(function (e) { d.querySelector('.caption').textContent = 'Não consegui abrir o histórico: ' + e.message; });
+  }
+  function verAta(d, id) {
+    var i = infoReuniao(id);
+    d.innerHTML = '<div class="dlg-head"><button type="button" class="btn btn-ghost btn-sm" data-mh-voltar>‹ Voltar</button><button type="button" class="btn btn-ghost btn-icon" data-mh-fechar aria-label="Fechar">✕</button></div><p class="caption">Carregando a ata…</p>';
+    A.api('/api/acao', { acao: 'reuniao_historico', reuniao: id }).then(function (r) {
+      var ev = (r && r.eventos) || [], ds = (r && r.decisoes) || [];
+      d._ata = { id: id, info: i, ev: ev, ds: ds };
+      var linhas = ev.map(function (e) {
+        if (e.tipo === 'falar') return '<li class="ma-fala' + (e.quem === 'presidente' ? ' eu' : '') + '"><span class="meet-mini">' + avatarGrande(pessoaReu(e.quem)) + '</span><div><b>' + esc(nomeQuem(e.quem)) + '</b> <small>' + hora(e.quando) + '</small><p>' + esc(e.texto || '').replace(/\n/g, '<br>') + '</p></div></li>';
+        var t = e.tipo === 'entrar' ? 'entrou' : e.tipo === 'sair' ? 'saiu' : 'encerrou a reunião';
+        return '<li class="ma-ev">' + hora(e.quando) + ' · ' + esc(nomeQuem(e.quem)) + ' ' + t + '</li>';
+      }).join('');
+      d.innerHTML = '<div class="dlg-head"><button type="button" class="btn btn-ghost btn-sm" data-mh-voltar>‹ Voltar</button><button type="button" class="btn btn-ghost btn-icon" data-mh-fechar aria-label="Fechar">✕</button></div>' +
+        '<div class="ma-cab"><div><h3>' + esc(i.nome) + '</h3><p class="caption">' + esc(i.dia) + (ev.length ? ' · ' + hora(ev[0].quando) + '–' + hora(ev[ev.length - 1].quando) : '') + '</p></div><button type="button" class="btn btn-secondary btn-sm" data-mh-baixar>Baixar ata</button></div>' +
+        (ds.length ? '<div class="ma-dec"><b>Decisões</b><ol>' + ds.map(function (x) { var dd = x.detalhes || {}; return '<li>' + esc(dd.texto || x.mensagem) + (dd.agente_id || dd.cargo_id ? ' <small>· ' + esc(dd.agente_id || dd.cargo_id) + (dd.prazo ? ' até ' + esc(dd.prazo) : '') + '</small>' : '') + '</li>'; }).join('') + '</ol></div>' : '') +
+        '<ul class="ma-fio">' + (linhas || '<li class="ma-ev">Nada registrado.</li>') + '</ul>';
+    }).catch(function (e) { var c = d.querySelector('.caption'); if (c) c.textContent = 'Não consegui abrir: ' + e.message; });
+  }
+  function baixarAta(a) {
+    if (!a) return;
+    var tx = 'ATA · ' + a.info.nome + ' · ' + a.info.dia + '\n\n';
+    if (a.ds.length) tx += 'DECISÕES\n' + a.ds.map(function (x, k) { var dd = x.detalhes || {}; return (k + 1) + '. ' + (dd.texto || x.mensagem) + (dd.agente_id || dd.cargo_id ? ' (responsável: ' + (dd.agente_id || dd.cargo_id) + (dd.prazo ? ', prazo ' + dd.prazo : '') + ')' : ''); }).join('\n') + '\n\n';
+    tx += 'CONVERSA\n' + a.ev.map(function (e) { return '[' + hora(e.quando) + '] ' + (e.tipo === 'falar' ? nomeQuem(e.quem) + ': ' + (e.texto || '') : nomeQuem(e.quem) + (e.tipo === 'entrar' ? ' entrou' : e.tipo === 'sair' ? ' saiu' : ' encerrou a reunião')); }).join('\n') + '\n';
+    var url = URL.createObjectURL(new Blob([tx], { type: 'text/plain;charset=utf-8' })), l = document.createElement('a');
+    l.href = url; l.download = a.id + '.txt'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  /* ---------- gravar: grava a tela da reunião com o som (o navegador pergunta o que gravar) e salva o vídeo no seu computador.
+     Grátis e sem servidor: o arquivo não sai do seu computador. */
+  function podeGravar() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder) && !/iPhone|iPad|Android/i.test(navigator.userAgent); }
+  function marcarGravando(on) {
+    var m = REU.mount; if (!m) return;
+    var r = m.querySelector('.meet-rec'); if (r) r.hidden = !on;
+    var b = m.querySelector('[data-mc="gravar"]'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-label', on ? 'Parar gravação' : 'Gravar a reunião'); b.title = on ? 'Parar e salvar a gravação' : 'Gravar a reunião (salva no seu computador)'; }
+  }
+  function pararGravacao() { var g = REU.grav; if (g && g.rec && g.rec.state !== 'inactive') { try { g.rec.stop(); } catch (e) {} } }
+  function alternarGravacao() {
+    if (REU.grav) return pararGravacao();
+    navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: true, preferCurrentTab: true, selfBrowserSurface: 'include' }).then(function (tela) {
+      var faixas = tela.getTracks().slice(), extra = null;
+      var juntar = function () {
+        var tipo = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || '';
+        var st = new MediaStream(faixas), rec = new MediaRecorder(st, tipo ? { mimeType: tipo, videoBitsPerSecond: 1500000 } : undefined), partes = [];
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
+        rec.onstop = function () {
+          tela.getTracks().forEach(function (t) { t.stop(); }); if (extra) extra.getTracks().forEach(function (t) { t.stop(); });
+          REU.grav = null; marcarGravando(false);
+          if (!partes.length) return;
+          var ext = /mp4/.test(tipo) ? 'mp4' : 'webm', url = URL.createObjectURL(new Blob(partes, { type: tipo || 'video/webm' })), l = document.createElement('a');
+          l.href = url; l.download = 'gravacao-' + idReuniao() + '-' + horaAgora().replace(':', 'h') + '.' + ext; document.body.appendChild(l); l.click(); l.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          avisar('Gravação salva no seu computador (pasta Downloads).');
+        };
+        tela.getVideoTracks()[0].addEventListener('ended', pararGravacao);
+        rec.start(1000); REU.grav = { rec: rec }; marcarGravando(true);
+        avisar('Gravando. Toque de novo no botão vermelho para parar e salvar.');
+      };
+      /* junta a sua voz (microfone) quando der; se não der, grava só a tela e o som dela */
+      if (!tela.getAudioTracks().length && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: true }).then(function (mic) { extra = mic; faixas = faixas.concat(mic.getAudioTracks()); juntar(); }).catch(juntar);
+      else juntar();
+    }).catch(function (e) { if (e && e.name !== 'NotAllowedError') avisar('Não consegui gravar: ' + (e.message || e.name)); });
+  }
+
   function renderReuniao(params, mount) {
     var emp = A.data.empresa;
     if (!emp || !emp.cargos) { mount.innerHTML = '<div class="page-bar"><div><h1 class="page-title">Sala de Reunião</h1></div></div><div class="empty-state"><h3>Dados da empresa não disponíveis</h3></div>'; return; }
@@ -957,27 +1051,26 @@
     MUNDO.params = params; MUNDO.mount = mount; MUNDO.ctx = ctx; MUNDO.pronto = false;
     mount.innerHTML =
       '<div class="meet"><div class="meet-top"><div><b>' + esc(tituloSala()) + '</b><small><span class="meet-hora">' + horaAgora() + '</span> · <span class="meet-n"></span></small></div>' +
-        '<span class="meet-tag">Sala de Reunião</span></div>' +
+        '<div class="meet-top-d"><span class="meet-rec" hidden>● Gravando</span><button type="button" class="btn btn-ghost btn-sm meet-hist-bt" data-mc="historico">Histórico</button><span class="meet-tag">Sala de Reunião</span></div></div>' +
       '<div class="meet-corpo"><div class="meet-palco"></div><aside class="meet-lado" hidden></aside></div>' +
       '<div class="meet-ctl" hidden>' +
         '<button type="button" class="mc-b" data-mc="mic"></button>' +
         '<button type="button" class="mc-b off" data-mc="cam" aria-label="Ligar câmera"></button>' +
         '<button type="button" class="mc-b mc-part" data-mc="participar" hidden>Participar</button>' +
+        (podeGravar() ? '<button type="button" class="mc-b mc-rec" data-mc="gravar" aria-label="Gravar a reunião" title="Gravar a reunião (salva no seu computador)"><i></i></button>' : '') +
         '<button type="button" class="mc-b' + (REU.audio ? '' : ' off') + '" data-mc="audio" aria-label="Ouvir as falas em voz alta">' + (REU.audio ? '🔊' : '🔇') + '</button>' +
         '<button type="button" class="mc-b" data-mc-p="pessoas" aria-label="Pessoas">👥<span class="mc-n" data-mc-n></span></button>' +
         '<button type="button" class="mc-b" data-mc-p="chat" aria-label="Mensagens">💬<span class="mc-badge" data-mc-badge hidden></span></button>' +
         '<button type="button" class="mc-b" data-mc-p="decisoes" aria-label="Decisões">📌</button>' +
         '<button type="button" class="mc-b sair" data-mc="sair" aria-label="Sair da reunião"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5a10 10 0 0 0-7 0V16l-3 1.5z"/></svg></button>' +
       '</div></div>' +
-      '<div class="esc-hb reu-hb" aria-hidden="true"></div>' +
       '<dialog class="dlg ag-dlg" id="ag-dlg"></dialog><dialog class="dlg esc-dlg" id="esc-dlg"></dialog><dialog class="dlg" id="org-dlg"></dialog>' +
+      '<dialog class="dlg meet-hist" id="meet-hist"></dialog>' +
       '<dialog class="dlg meet-sair" id="meet-sair"><h3>Sair da reunião?</h3><p class="caption">Encerrar para todos tira todo mundo da sala. As decisões continuam registradas.</p><div class="dlg-acoes"><button type="button" class="btn btn-ghost btn-sm" data-ms="cancelar">Cancelar</button><button type="button" class="btn btn-secondary btn-sm" data-ms="sair">Só sair</button><button type="button" class="btn btn-danger btn-sm" data-ms="encerrar">Encerrar para todos</button></div></dialog>';
     pintarPalco();
     atualizarSala();
     REU.timer = setInterval(function () { atualizarSala(); var h = mount.querySelector('.meet-hora'); if (h) h.textContent = horaAgora(); }, 2500);
     if (REU.autoAssistir) { REU.autoAssistir = false; assistir(); }
-    var faltam = ctx.m.todos.some(function (p) { return !p.presidente && !RETRATOS[p.id]; });
-    if (faltam) setTimeout(function () { var h = mount.querySelector('.reu-hb'); if (h && !h.firstChild) h.innerHTML = '<iframe src="/habblaud/index.html?v=' + HB_VERSAO + '" title="" tabindex="-1"></iframe>'; }, 600);
 
     if (mount._reuS) mount.removeEventListener('change', mount._reuS);
     mount.addEventListener('change', mount._reuS = function (ev) {
@@ -996,6 +1089,8 @@
         return;
       }
       if (a === 'cam') return alternarCam();
+      if (a === 'historico') return abrirHistorico();
+      if (a === 'gravar') return alternarGravacao();
       if (a === 'entrar' || a === 'participar') return entrar();
       if (a === 'assistir') return assistir();
       if (a === 'fechar') { REU.painel = 'x'; return abrirPainel('x'); }

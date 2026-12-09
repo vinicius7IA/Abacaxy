@@ -52,4 +52,5 @@ body[data-rota="chat"] .cx { height: calc(calc(100dvh / 0.9) - 61px); }
 @media (max-width: 899px) {
 .lg-st .st-palco { --st-livre: max(150px, calc(calc(100svh / 0.9) - var(--lg-folha-h, 270px) - 250px)); }
 }
+.meet-hist { max-height: calc(86vh / 0.9); }
 }

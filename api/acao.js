@@ -53,6 +53,10 @@ async function processar(req, res) {
     // Texto completo de uma entrega (o /api/data manda só o começo dos roteiros longos)
     if (b.acao === 'entrega_texto') return send(res, 200, await rpc('abacaxi_entrega_texto', { p_video: String(b.video_id || ''), p_etapa: String(b.etapa || '') }));
     // Escritório: reuniões acontecendo agora e quem está dentro (presença real)
+    if (b.acao === 'reuniao_historico') {
+      const id = b.reuniao && /^reuniao-\d{4}-\d{2}-\d{2}(-[a-z0-9-]{1,60})?$/.test(String(b.reuniao)) ? String(b.reuniao) : null;
+      return send(res, 200, await rpc('abacaxi_reuniao_historico', { p_reuniao: id }));
+    }
     if (b.acao === 'reunioes_ativas') return send(res, 200, { reunioes: (await rpc('abacaxi_reunioes_ativas', {})) || [] });
     if (b.acao === 'reuniao') {
       /* nomes oficiais (iguais aos da ferramenta abacaxy_reuniao): entrar, ver, falar, levantar_mao, abaixar_mao, sair.

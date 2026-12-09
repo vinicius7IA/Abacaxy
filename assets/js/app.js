@@ -1232,6 +1232,53 @@
       .observe(DOC.documentElement, { childList: true, subtree: true });
   }
 
+
+  /* ------------------------------------------------------------------ retrato ilustrado (sem foto real, sem serviço externo)
+     Cada pessoa ganha sempre o mesmo rosto desenhado, calculado do id: pele, cabelo, roupa, óculos. Nada inventado sobre a pessoa:
+     é um desenho fixo para reconhecer quem é quem. */
+  function hashTxt(t) { var h = 2166136261; t = String(t || ''); for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  var AV_PELE = ['#f6d3b3', '#eec19a', '#d9a07a', '#c08159', '#9a6340', '#6f4529'];
+  var AV_CAB = ['#1d1a19', '#3b2618', '#6b3f22', '#a8692f', '#d9b26a', '#8d8d93', '#3a2a40'];
+  var AV_ROUPA = ['#2f6fed', '#0ea5a4', '#7c5cff', '#e0663a', '#2b9b5d', '#c03c74', '#334155', '#b58a1c'];
+  var AV_FUNDO = ['#dbe7ff', '#d5f3ef', '#e7e0ff', '#ffe3d6', '#daf2e3', '#fbdbe8', '#e2e8f0', '#f6ebcc'];
+  var AV_CABELOS = {
+    curto: 'M19 30C18 16 26 11 33 11C41 11 47 17 45 30C44 24 40 20 33 20C26 20 21 23 19 30Z',
+    lado: 'M19 31C17 17 25 11 34 11C43 11 47 18 45 31C43 22 36 18 28 21C24 23 21 26 19 31Z',
+    raspado: 'M19.5 28C19.5 17 26 14 32 14C38 14 44.5 17 44.5 28C42 21 37 19 32 19C27 19 22 21 19.5 28Z',
+    franja: 'M18.5 31C17 15 26 10 32 10C40 10 48 15 45.5 31C44 25 42 22 40 21C36 24 28 25 22 23C20 25 19 28 18.5 31Z'
+  };
+  function avatarSVG(id, opts) {
+    opts = opts || {};
+    var h = hashTxt(id), r = function (n, s) { return Math.floor(h / (s || 1)) % n; };
+    var pele = AV_PELE[r(6)], cab = AV_CAB[r(7, 7)], ci = r(8, 49), roupa = AV_ROUPA[ci], fundo = AV_FUNDO[ci];
+    var est = ['curto', 'lado', 'longo', 'coque', 'cacheado', 'raspado', 'franja', 'longo'][r(8, 392)];
+    var oculos = r(5, 3136) === 0, barba = r(6, 15680) === 0 && est !== 'longo' && est !== 'coque';
+    var tras = '', frente = '';
+    if (est === 'longo') { tras = '<path d="M17 32C15 14 27 9 33 9C41 9 50 14 48 32L49.5 53Q32 57 14.5 53Z" fill="' + cab + '"/>'; frente = AV_CABELOS.franja; }
+    else if (est === 'coque') { tras = '<circle cx="32" cy="9.5" r="6.5" fill="' + cab + '"/>'; frente = AV_CABELOS.curto; }
+    else if (est === 'cacheado') frente = '';
+    else frente = AV_CABELOS[est];
+    var cachos = est === 'cacheado' ? [[20, 25, 6], [23, 18, 6.5], [31, 14, 7.5], [40, 17, 6.5], [44.5, 24, 6], [32, 19, 6]].map(function (c) { return '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="' + cab + '"/>'; }).join('') : '';
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 4 54 54"' + (opts.titulo ? ' role="img" aria-label="' + escapeHtml(opts.titulo) + '"' : ' aria-hidden="true"') + '>' +
+      (opts.semFundo ? '' : '<rect width="64" height="64" fill="' + fundo + '"/>') + tras +
+      '<path d="M7 66C8 52 18 46.5 32 46.5S56 52 57 66Z" fill="' + roupa + '"/>' +
+      '<path d="M26 46.5Q32 52 38 46.5" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.6"/>' +
+      '<rect x="27" y="37" width="10" height="11" rx="4" fill="' + pele + '"/><rect x="27" y="40" width="10" height="3" fill="rgba(0,0,0,.08)"/>' +
+      '<ellipse cx="19.3" cy="31.5" rx="2.6" ry="3.6" fill="' + pele + '"/><ellipse cx="44.7" cy="31.5" rx="2.6" ry="3.6" fill="' + pele + '"/>' +
+      '<ellipse cx="32" cy="30" rx="13" ry="15" fill="' + pele + '"/>' +
+      (barba ? '<path d="M19.5 32C20.5 45 27 47.5 32 47.5S43.5 45 44.5 32C42.5 39.5 37.5 41.5 32 41.5S21.5 39.5 19.5 32Z" fill="' + cab + '"/>' : '') +
+      cachos + (frente ? '<path d="' + frente + '" fill="' + cab + '"/>' : '') +
+      '<path d="M24.6 26.6Q27 25.3 29.4 26.4M34.6 26.4Q37 25.3 39.4 26.6" fill="none" stroke="' + (cab === '#d9b26a' || cab === '#8d8d93' ? '#7a5a3a' : cab) + '" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<circle cx="27" cy="31" r="1.8" fill="#1f2430"/><circle cx="37" cy="31" r="1.8" fill="#1f2430"/><circle cx="27.6" cy="30.4" r=".55" fill="#fff"/><circle cx="37.6" cy="30.4" r=".55" fill="#fff"/>' +
+      '<circle cx="23.5" cy="35.5" r="2.4" fill="#f08a8a" opacity=".22"/><circle cx="40.5" cy="35.5" r="2.4" fill="#f08a8a" opacity=".22"/>' +
+      '<path d="M31 33.5Q32 35 33 33.5" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.1" stroke-linecap="round"/>' +
+      (barba ? '' : '<path d="M28.3 37.6Q32 40.6 35.7 37.6" fill="none" stroke="#9b4a43" stroke-width="1.5" stroke-linecap="round"/>') +
+      (oculos ? '<g fill="none" stroke="#2a2f3a" stroke-width="1.2"><circle cx="27" cy="31" r="4"/><circle cx="37" cy="31" r="4"/><path d="M31 31h2M23 30.5l-3.2-1M41 30.5l3.2-1"/></g>' : '') +
+      '</svg>';
+    return s;
+  }
+  function avatarURL(id) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avatarSVG(id)); }
+
   /* ------------------------------------------------------------------ API pública */
   var Abacaxi = {
     versao: 'abacaxy-2.0.0',
@@ -1246,6 +1293,7 @@
     api: api, ehDono: ehDono, modoAdmin: modoAdmin, aplicarModo: aplicarModo, carregarPerfil: carregarPerfil,
     temBackend: function () { return !!backend; },
     museStatus: museStatus,
+    avatar: avatarSVG, avatarURL: avatarURL,
     token: token,
     sair: sair,
     utils: {
