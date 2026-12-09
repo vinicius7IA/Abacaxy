@@ -1,88 +1,121 @@
-/* receita.js · #/receita · Receita DOS CANAIS (monetização) + resumo geral.
-   A receita do canal só "desbloqueia" quando o canal é monetizado; antes disso mostra o que falta.
-   Requisitos vêm de metas.json (configuráveis). Sem dado → "não disponível". */
+/* receita.js · #/receita · Monetização dos canais.
+   Tudo vem de dados reais: canais (página pública do YouTube + histórico diário), metas, afiliados e episódios.
+   A receita do canal só "desbloqueia" quando o YouTube aprova a monetização; antes disso mostra o caminho.
+   Sem dado → "não disponível". Nada é estimado. */
 (function () {
   'use strict';
   var A = window.Abacaxi; if (!A) return;
   var U = A.utils, esc = U.escapeHtml;
+  var ALVO_INSC = 1000, ALVO_HORAS = 4000;
+
   function snap() { var s = (A.data.metricas && A.data.metricas.snapshots) || []; return s[s.length - 1] || null; }
-
-
-  /* ---- Previsor de monetização (motor em assets/js/previsao.js) */
   function fmtData(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
-  function grafico(r) {
-    var P = A.previsao, pts = r.pontos, reg = P.regressao(pts); if (!reg) return '';
-    var W = 260, H = 70, L = 4, R = 4, T = 8, B = 14, DIA = 864e5;
-    var t0 = reg.t0, ultD = (new Date(pts[pts.length - 1].d + 'T12:00:00').getTime() - t0) / DIA, fim = ultD + 14;
-    var yMax = Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([reg.a + reg.b * fim])) * 1.15 || 1;
-    var x = function (d) { return L + (W - L - R) * d / fim; }, y = function (v) { return T + (H - T - B) * (1 - v / yMax); };
-    var pontos = pts.map(function (p) { var d = (new Date(p.d + 'T12:00:00').getTime() - t0) / DIA; return '<circle cx="' + x(d).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="3.2"><title>' + p.d.split('-').reverse().join('/') + ': ' + p.v + ' inscritos</title></circle>'; }).join('');
-    return '<svg class="pv-graf" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Checagens reais de inscritos e tendência">' +
-      '<line class="pv-base" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '"/>' +
-      '<line class="pv-reta" x1="' + x(0) + '" y1="' + y(reg.a) + '" x2="' + x(ultD) + '" y2="' + y(reg.a + reg.b * ultD) + '"/>' +
-      '<line class="pv-proj" x1="' + x(ultD) + '" y1="' + y(reg.a + reg.b * ultD) + '" x2="' + x(fim) + '" y2="' + y(reg.a + reg.b * fim) + '"/>' +
-      pontos + '<text x="' + (W - R) + '" y="' + (H - 2) + '" text-anchor="end">+14 dias</text></svg>';
+  function dm(iso) { return String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7); }
+  var LOCK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+
+  /* Anel de progresso (atual/alvo). Sem dado: anel vazio com "não disponível". */
+  function anel(rotulo, atual, alvo, fmt) {
+    var R = 44, C = 2 * Math.PI * R, tem = atual != null;
+    var pct = tem ? Math.min(1, atual / alvo) : 0, arco = tem ? Math.max(pct, 0.012) : 0;
+    return '<div class="mn-anel"><svg viewBox="0 0 108 108" aria-hidden="true"><circle class="mn-anel-f" cx="54" cy="54" r="' + R + '"/>' +
+      (tem ? '<circle class="mn-anel-v" cx="54" cy="54" r="' + R + '" style="--c:' + C.toFixed(1) + ';--o:' + (C * (1 - arco)).toFixed(1) + '"/>' : '') + '</svg>' +
+      '<div class="mn-anel-t">' + (tem ? '<b>' + fmt(atual) + '</b><small>de ' + fmt(alvo) + '</small>' : '<b class="mn-nd">—</b><small>não disponível</small>') + '</div>' +
+      '<span class="mn-anel-r">' + esc(rotulo) + (tem ? ' · ' + (pct * 100).toFixed(pct < 0.1 ? 1 : 0).replace('.', ',') + '%' : '') + '</span></div>';
   }
-  function previsorHTML(canais) {
-    var P = A.previsao; if (!P) return '';
-    var cards = canais.map(function (c) {
-      var r = P.calcular(c, 1000), h = P.horas(c);
-      var logo = c.logo_url ? '<img class="pv-logo" src="' + esc(c.logo_url) + '" alt="" loading="lazy">' : '<span class="pv-logo">' + esc((c.nome || '?').charAt(0)) + '</span>';
-      var topo = '<header class="pv-top">' + logo + '<div><b>' + esc(c.nome) + '</b><small>' + (r.atual != null ? U.fmtInt(r.atual) + ' / 1.000 inscritos' : 'inscritos: não disponível') + '</small></div>' +
-        '</header>';
-      var corpo;
-      if (r.monetizado) corpo = '<div class="pv-ok">Canal monetizado.</div>';
-      else if (!r.ok) corpo = '<div class="pv-sem"><b>Sem previsão</b><span>' + esc(r.motivo) + '</span></div>';
-      else corpo =
-        '<div class="pv-data"><div><small>1.000 inscritos previstos para</small><b>' + fmtData(r.data) + '</b></div><span class="pv-conf c-' + (r.confianca === 'média' ? 'media' : r.confianca) + '" title="Baseada em ' + r.n + ' checagens">confiança ' + r.confianca + '</span></div>' +
-        '<div class="pv-cont" data-contador="' + Math.round(r.data) + '"></div>' +
-        '<p class="pv-faixa">Faixa: ' + fmtData(r.dataOtimista) + (r.dataPessimista ? ' a ' + fmtData(r.dataPessimista) : ' (ritmo recente parado: sem limite final)') + '</p>' +
-        grafico(r) +
-        '<ul class="pv-nums"><li><b class="num">' + r.ritmo.toFixed(1).replace('.', ',') + '</b><span>inscritos/dia (reta)</span></li><li><b class="num">' + r.ritmoUltimo.toFixed(1).replace('.', ',') + '</b><span>último intervalo</span></li><li><b class="num">' + U.fmtInt(r.falta) + '</b><span>faltam</span></li><li><b class="num">' + r.n + '</b><span>checagens</span></li></ul>';
-      var horas = '<p class="pv-horas">' + (h.ok ? 'Horas: ' + U.fmtInt(h.atual) + ' / 4.000 · previstas para ' + fmtData(h.data) : (h.atual != null ? 'Horas: ' + String(h.atual).replace('.', ',') + ' / 4.000 · ' : '') + esc(h.motivo)) + '</p>';
-      return '<article class="pv-card">' + topo + corpo + horas + '</article>';
+
+  /* Área de views por dia (histórico real do canal). Com 1 ponto: só o marcador. */
+  function areaViews(c) {
+    var h = (c.historico || []).filter(function (x) { return x.views_total != null; });
+    if (!h.length) return '<div class="mn-graf-vazio">Views: não disponível</div>';
+    var W = 320, H = 96, L = 6, R = 6, T = 18, B = 20;
+    var max = Math.max.apply(null, h.map(function (x) { return x.views_total; })) * 1.2 || 1;
+    var x = function (i) { return h.length === 1 ? W / 2 : L + (W - L - R) * i / (h.length - 1); };
+    var y = function (v) { return T + (H - T - B) * (1 - v / max); };
+    var pts = h.map(function (p, i) { return [x(i), y(p.views_total)]; });
+    var linha = pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
+    var area = pts.length > 1 ? '<path class="mn-area" d="' + linha + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + y(0) + ' L' + pts[0][0].toFixed(1) + ' ' + y(0) + ' Z"/>' + '<path class="mn-linha" d="' + linha + '"/>' : '';
+    var marc = h.map(function (p, i) {
+      return '<circle class="series-point mn-pt" cx="' + pts[i][0].toFixed(1) + '" cy="' + pts[i][1].toFixed(1) + '" r="4.5" tabindex="0" data-tt-data="' + esc(p.data.split('-').reverse().join('/')) + '" data-tt-valor="' + esc(U.fmtInt(p.views_total) + ' views') + '" data-tt-fonte="página pública do YouTube"/>' +
+        '<text class="mn-rot" x="' + pts[i][0].toFixed(1) + '" y="' + (pts[i][1] - 9).toFixed(1) + '" text-anchor="' + (h.length > 1 && i === 0 ? 'start' : h.length > 1 && i === h.length - 1 ? 'end' : 'middle') + '">' + U.fmtInt(p.views_total) + '</text>' +
+        '<text class="mn-eixo" x="' + pts[i][0].toFixed(1) + '" y="' + (H - 4) + '" text-anchor="' + (h.length > 1 && i === 0 ? 'start' : h.length > 1 && i === h.length - 1 ? 'end' : 'middle') + '">' + dm(p.data) + '</text>';
     }).join('');
-    return '<section class="pv"><div class="pv-cab"><div><h2>Previsor de monetização</h2><p>Quando cada canal chega a 1.000 inscritos, no ritmo real das checagens diárias.</p></div>' +
-      '<details class="pv-metodo"><summary>Método</summary><p><b>Regressão linear por mínimos quadrados</b> sobre as checagens diárias reais de inscritos de cada canal. A inclinação da reta é o ritmo (inscritos por dia); a data é quando a reta cruza 1.000. A faixa usa dois ritmos reais: o da reta e o do último intervalo entre checagens. Confiança: baixa com menos de 7 dias de dados, média até 13, alta com 14 ou mais. A monetização também exige 4.000 horas de exibição: elas só entram quando houver 2 ou mais leituras do YouTube Studio. Sem dado, não há previsão.</p></details></div>' +
-      '<div class="pv-grade">' + cards + '</div></section>';
+    return '<div class="chart-wrap mn-graf"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Views somadas do canal por dia"><line class="mn-base" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '"/>' + area + marc + '</svg><div class="chart-tooltip" hidden></div></div>';
+  }
+
+  function previsao(c) {
+    var P = A.previsao; if (!P) return '';
+    var r = P.calcular(c, ALVO_INSC);
+    if (r.monetizado) return '<div class="mn-prev ok"><b>Canal monetizado</b></div>';
+    if (!r.ok) return '<div class="mn-prev"><span class="mn-prev-t">Previsão de 1.000 inscritos</span><b class="mn-prev-sem">Sem previsão</b><small>' + esc(r.motivo) + '</small></div>';
+    return '<div class="mn-prev"><div class="mn-prev-l"><span class="mn-prev-t">1.000 inscritos previstos para</span><b>' + fmtData(r.data) + '</b><small>' + r.ritmo.toFixed(1).replace('.', ',') + ' inscritos/dia · ' + r.n + ' checagens</small></div>' +
+      '<span class="pv-conf c-' + (r.confianca === 'média' ? 'media' : r.confianca) + '">confiança ' + r.confianca + '</span>' +
+      '<div class="pv-cont mn-cont" data-sem-contar data-contador="' + Math.round(r.data) + '"></div></div>';
+  }
+
+  function cartaoCanal(c, aprovados) {
+    var m = c.metricas || {}, h = A.previsao ? A.previsao.horas(c) : { atual: null };
+    var logo = c.logo_url ? '<img class="mn-logo" src="' + esc(c.logo_url) + '" alt="" loading="lazy">' : '<span class="mn-logo">' + esc((c.nome || '?').charAt(0)) + '</span>';
+    var noAr = c.status === 'no_ar';
+    var selo = c.monetizado === true ? '<span class="badge badge-success">Monetizado</span>' : noAr ? '<span class="badge badge-warning">Em preparação</span>' : '<span class="badge badge-neutral">' + esc(c.status_label || 'Criado') + '</span>';
+    return '<article class="card mn-card"><header class="mn-top">' + logo + '<div><h3>' + esc(c.nome) + '</h3><small>' + U.fmtInt(m.videos_publicos) + ' vídeos públicos · ' + U.fmtInt(m.views_total) + ' views</small></div>' + selo + '</header>' +
+      '<div class="mn-aneis">' + anel('Inscritos', m.inscritos != null ? m.inscritos : null, ALVO_INSC, U.fmtInt) + anel('Horas de exibição', h.atual, ALVO_HORAS, U.fmtInt) + '</div>' +
+      '<div class="mn-sub"><span>Views por dia</span></div>' + areaViews(c) +
+      previsao(c) +
+      (aprovados ? '<a class="mn-acao" href="#/producao"><b>' + aprovados + '</b> ' + (aprovados === 1 ? 'vídeo aprovado esperando' : 'vídeos aprovados esperando') + ' publicação →</a>' : '') +
+      (c.proximo_passo ? '<p class="mn-passo"><span>Próximo passo</span>' + esc(c.proximo_passo) + '</p>' : '') +
+      '</article>';
+  }
+
+  /* Barras horizontais grandes (magnitude: um tom só). */
+  function barras(titulo, sub, itens, fmt) {
+    var max = Math.max.apply(null, itens.map(function (i) { return i.v || 0; })) || 1;
+    return '<div class="card mn-barras"><div class="card-head"><div><h3 class="card-title">' + esc(titulo) + '</h3><p class="caption">' + esc(sub) + '</p></div></div>' +
+      itens.map(function (i) {
+        var tem = i.v != null;
+        return '<div class="mn-bar"><span class="mn-bar-n">' + esc(i.nome) + '</span><div class="mn-bar-t">' + (tem ? '<i style="--w:' + Math.max(1.5, i.v / max * 100).toFixed(1) + '%"></i>' : '') + '</div><b class="mn-bar-v' + (tem ? '' : ' mn-nd') + '">' + (tem ? fmt(i.v) : 'não disponível') + '</b></div>';
+      }).join('') + '</div>';
   }
 
   function render(params, mount) {
-    var s = snap(), yt = s ? s.youtube : {}, sh = s ? s.shopee : {};
-    var metas = (A.data.metas && A.data.metas.metas) || [];
-    var mon = metas.filter(function (m) { return m.id === 'monetizacao-dobra'; })[0] || { alvo_inscritos: 1000, alvo_horas: 4000 };
+    var s = snap(), sh = s ? s.shopee : {};
     var canais = (A.data.canais && A.data.canais.canais) || [];
-    var pi = Math.min(100, (yt.inscritos || 0) / mon.alvo_inscritos * 100), ph = Math.min(100, (yt.horas_exibicao || 0) / mon.alvo_horas * 100);
-    var monetizado = false; /* só é true quando o YouTube confirmar o YPP · nunca por um indicador isolado */
-    var receitaCanal = null; /* sem integração com YouTube Analytics → não disponível */
-    var afiliado = sh.vendas_brl;
+    var af = A.data.afiliados || {}, plats = af.plataformas || [];
+    var vendas = (af.vendas || []).reduce(function (t, v) { return t + (Number(v.valor_brl) || 0); }, 0);
+    var comissoes = plats.reduce(function (t, p) { return t + (Number(p.comissoes_brl) || 0); }, 0);
+    var links = plats.reduce(function (t, p) { return t + (Number(p.links_ativos) || 0); }, 0);
+    var eps = (A.data.episodios && A.data.episodios.episodios) || [];
+    var aprov = {}; eps.forEach(function (e) { if (e.etapa === 9) aprov[e.canal_id] = (aprov[e.canal_id] || 0) + 1; });
+    var monet = canais.filter(function (c) { return c.monetizado === true; }).length;
+    var views = canais.reduce(function (t, c) { return t + (Number((c.metricas || {}).views_total) || 0); }, 0);
+    var receitaCanal = null; /* sem YouTube Analytics conectado → não disponível */
 
-    var lock = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-    var req = function (nome, atual, alvo, pct, fmt) {
-      return '<div class="req"><div class="req-top"><span>' + esc(nome) + '</span><b class="num">' + fmt(atual) + ' <small>/ ' + fmt(alvo) + '</small></b></div><div class="progress"><i style="width:' + Math.max(pct, 0.6).toFixed(2) + '%"></i></div></div>';
-    };
+    var kpi = function (rot, val, sub, extra) { return '<div class="card kpi-card mn-kpi"><div class="kpi-label">' + rot + '</div><div class="kpi-value' + (extra || '') + '">' + val + '</div><div class="kpi-sub">' + sub + '</div></div>'; };
 
+    mount.classList.remove('mn-on');
     mount.innerHTML =
-      '<div class="page-bar"><h1 class="page-title">Monetização dos canais</h1><div class="bar-filters"><a class="btn btn-secondary btn-sm" href="#/afiliados">Ver afiliados →</a></div></div>' +
-      previsorHTML(canais) +
-      '<div class="kpi-grid">' +
-      '<div class="card kpi-card"><div class="kpi-label">Receita total</div><div class="kpi-value num">' + U.fmtBRL((receitaCanal || 0) + (afiliado || 0)) + '</div><div class="kpi-sub">canais (monetização) + afiliados</div></div>' +
-      '<div class="card kpi-card"><div class="kpi-label">Monetização dos canais</div><div class="kpi-value kpi-texto" style="display:flex;align-items:center;gap:10px"><span class="lock">' + lock + '</span> Bloqueada</div><div class="kpi-sub">Desbloqueia quando o YouTube aprovar a monetização</div></div>' +
-      '<div class="card kpi-card"><div class="kpi-label">Afiliados</div><div class="kpi-value num">' + U.fmtBRL(afiliado) + '</div><div class="kpi-sub">' + U.fmtInt(sh.links_ativos) + ' links Shopee ativos</div></div></div>' +
-      '<div class="layout-2"><div class="card"><div class="card-head"><div><h3 class="card-title">Dobra da Página · caminho para monetizar</h3><p class="caption">Requisitos configuráveis em metas.json · snapshot ' + (s ? U.fmtDate(s.data) : '—') + '</p></div><span class="badge badge-warning">Em preparação</span></div>' +
-      req('Inscritos', yt.inscritos || 0, mon.alvo_inscritos, pi, U.fmtInt) +
-      req('Horas públicas de exibição', yt.horas_exibicao || 0, mon.alvo_horas, ph, U.fmtHoras) +
-      '<div class="req-state"><span class="lock">' + lock + '</span><div><b>Receita do canal bloqueada</b><span>Mesmo cumprindo os números, o canal só é monetizado após a análise do YouTube. Este painel nunca marca “monetizado” por um indicador isolado.</span></div></div></div>' +
-      '<div class="card"><div class="card-head"><h3 class="card-title">Próximas ações</h3></div><div class="attn-list">' +
-      '<div class="attn"><div class="ico" style="background:var(--brand)"></div><div><b>Concluir verificação de identidade</b><span>Desbloqueia uploads e o limite diário de envios.</span></div></div>' +
-      '<div class="attn"><div class="ico" style="background:var(--brand)"></div><div><b>Publicar os 24 vídeos prontos</b><span>São a principal fonte de horas de exibição.</span></div></div>' +
-      '<div class="attn"><div class="ico" style="background:var(--brand)"></div><div><b>Conectar o YouTube Analytics</b><span>Traz receita, retenção e engajamento reais para cá.</span></div></div></div></div></div>' +
-      '<div class="card"><div class="card-head"><h3 class="card-title">Receita por canal</h3></div><div class="table-wrap"><table><thead><tr><th>Canal</th><th>Plataforma</th><th>Monetização</th><th>Receita do canal</th><th>Afiliados</th></tr></thead><tbody>' +
+      '<div class="page-bar"><div><h1 class="page-title">Monetização</h1><p class="page-sub">O caminho de cada canal até o YouTube pagar, com os números reais da última sincronização.</p></div><div class="bar-filters"><a class="btn btn-secondary btn-sm" href="#/afiliados">Ver afiliados →</a></div></div>' +
+      '<div class="kpi-grid mn-kpis">' +
+      kpi('Receita total', U.fmtBRL((receitaCanal || 0) + comissoes), 'canais + comissões de afiliados', ' num') +
+      kpi('Canais monetizados', '<span class="num">' + monet + '</span> <small>de ' + canais.length + '</small>', monet ? 'aprovados pelo YouTube' : 'nenhum aprovado ainda', '') +
+      kpi('Views somadas', '<span class="num">' + U.fmtInt(views) + '</span>', 'vídeos públicos de todos os canais', '') +
+      kpi('Afiliados', U.fmtBRL(comissoes), U.fmtInt(links) + ' links ativos · ' + U.fmtBRL(vendas) + ' em vendas', ' num') +
+      '</div>' +
+      '<div class="mn-cab"><h2>Caminho para monetizar</h2><details class="pv-metodo"><summary>Como a previsão é feita</summary><p><b>Regressão linear por mínimos quadrados</b> sobre as checagens diárias reais de inscritos de cada canal. A inclinação da reta é o ritmo (inscritos por dia); a data é quando a reta cruza 1.000. Confiança: baixa com menos de 7 dias de dados, média até 13, alta com 14 ou mais. As 4.000 horas de exibição só entram com 2 ou mais leituras do YouTube Studio. Sem dado, não há previsão.</p></details></div>' +
+      '<div class="mn-grade">' + canais.map(function (c) { return cartaoCanal(c, aprov[c.id] || 0); }).join('') + '</div>' +
+      '<div class="layout-2 mn-comp">' +
+      barras('Views por canal', 'Soma das views dos vídeos públicos', canais.map(function (c) { return { nome: c.nome, v: (c.metricas || {}).views_total }; }), U.fmtInt) +
+      barras('Inscritos por canal', 'Meta do YouTube: 1.000 por canal', canais.map(function (c) { return { nome: c.nome, v: (c.metricas || {}).inscritos }; }), U.fmtInt) +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div><h3 class="card-title">Receita por canal</h3><p class="caption">A receita do YouTube só aparece com o YouTube Analytics conectado. Até lá fica “bloqueada”, nunca estimada.</p></div></div><div class="table-wrap"><table><thead><tr><th>Canal</th><th>Monetização</th><th>Inscritos</th><th>Views</th><th>Receita do canal</th></tr></thead><tbody>' +
       canais.map(function (c) {
-        var criado = c.status === 'no_ar';
-        return '<tr><td><b>' + esc(c.nome) + '</b></td><td>' + esc(c.plataforma) + '</td><td>' + (criado ? '<span class="badge badge-warning">Em preparação</span>' : '<span class="badge badge-neutral">' + esc(c.status_label) + '</span>') + '</td><td class="secondary">' + (criado ? 'bloqueada' : '—') + '</td><td>' + (criado ? U.fmtBRL(afiliado) : '—') + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="source-line">Receita de monetização exige YouTube Analytics conectado (Integrações). Até lá aparece “bloqueada”, nunca um valor estimado.</p></div>';
+        var m = c.metricas || {}, noAr = c.status === 'no_ar';
+        return '<tr><td><b>' + esc(c.nome) + '</b></td><td>' + (c.monetizado === true ? '<span class="badge badge-success">Monetizado</span>' : noAr ? '<span class="badge badge-warning">Em preparação</span>' : '<span class="badge badge-neutral">' + esc(c.status_label) + '</span>') + '</td><td class="num">' + (m.inscritos != null ? U.fmtInt(m.inscritos) : '<span class="secondary">não disponível</span>') + '</td><td class="num">' + U.fmtInt(m.views_total) + '</td><td class="secondary"><span class="mn-lock">' + LOCK + ' bloqueada</span></td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+
     if (A.previsao) A.previsao.ligarContadores(mount);
+    if (window.AbacaxiCharts) window.AbacaxiCharts.bindTooltips(mount);
+    /* anéis e barras crescem ao abrir */
+    requestAnimationFrame(function () { requestAnimationFrame(function () { mount.classList.add('mn-on'); }); });
   }
-  A.registerPage({ id: 'receita', rota: '/receita', titulo: 'Monetização', data: ['metricas', 'metas', 'canais', 'afiliados'], render: render });
+  A.registerPage({ id: 'receita', rota: '/receita', titulo: 'Monetização', data: ['metricas', 'metas', 'canais', 'afiliados', 'episodios'], render: render });
 })();
