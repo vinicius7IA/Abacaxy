@@ -105,7 +105,7 @@ function safeEqual(a, b) {
 
 // Chama uma função RPC do Supabase usando a chave pública (anon) + chave de API do Abacaxi.
 // As tabelas têm RLS sem policies: só as funções SECURITY DEFINER acessam os dados.
-async function rpc(fn, args) {
+async function rpc(fn, args, tentativa) {
   const url = env('SUPABASE_URL');
   if (!url) throw Object.assign(new Error('supabase_nao_configurado'), { status: 503 });
   const r = await fetch(url + '/rest/v1/rpc/' + fn, {
@@ -114,6 +114,9 @@ async function rpc(fn, args) {
     body: JSON.stringify({ p_key: env('ABACAXI_API_KEY'), ...args }),
   });
   const text = await r.text();
+  /* tempo esgotado (57014): o banco desfaz tudo, então tentar de novo é seguro. Acontece quando os dados grandes
+     estão "frios" no plano gratuito; na segunda vez já estão na memória e passa. */
+  if (!r.ok && !tentativa && /57014|statement timeout/.test(text)) return rpc(fn, args, 1);
   if (!r.ok) throw Object.assign(new Error('supabase_' + r.status + ': ' + text.slice(0, 200)), { status: 502 });
   return text ? JSON.parse(text) : null;
 }

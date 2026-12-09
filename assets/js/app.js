@@ -391,8 +391,8 @@
   function placeholderHTML(titulo, texto) {
     return '<div class="page-head"><h1 class="page-title">' + escapeHtml(titulo) + '</h1></div>' +
       '<div class="card"><div class="empty-state">' + ICONS.vazio +
-      '<h3>Módulo em construção</h3><p>' + escapeHtml(texto) + '</p>' +
-      '<a class="btn btn-secondary" href="#/visao-geral">Voltar à Visão geral</a>' +
+      '<h3>Esta página não existe</h3><p>' + escapeHtml(texto) + '</p>' +
+      '<a class="btn btn-secondary" href="#/visao-geral">Ir para a Visão geral</a>' +
       '</div></div>';
   }
 
@@ -462,7 +462,7 @@
         }
         var item = null;
         NAV.forEach(function (n) { if (n.rota === base) item = n; });
-        titulo = item ? item.label : 'Área';
+        titulo = item ? item.label : 'Página não encontrada';
         if (base === '/canais' && path.split('/').length === 3) {
           var slug = path.split('/')[2];
           var canal = (cache.canais && cache.canais.canais || []).filter(function (c) { return c.slug === slug; })[0];
@@ -473,7 +473,7 @@
           titulo = canal.nome;
         }
         mount.innerHTML = placeholderHTML(titulo,
-          'O módulo "' + titulo + '" ainda não foi construído. Ele será montado sobre esta fundação (roteador, JSONs e design system) e registrado em window.Abacaxi.registerPage().');
+          'O endereço que você abriu não leva a nenhuma tela do Abacaxy. Pode ser um link antigo. Use o menu ao lado ou volte para a Visão geral.');
       })
       .catch(function (err) {
         mount.innerHTML = erroHTML(nomes, err);

@@ -352,7 +352,7 @@
       else status.innerHTML = '<i class="cx-off"></i> Modo painel (offline)';
       $('[data-nota]').textContent = estado.ia
         ? 'O Caxy usa os dados reais do painel e nunca aprova vídeos · quem aprova é você.'
-        : 'Modo painel: respondo com os dados carregados. A IA completa liga quando a chave do Muse estiver configurada.';
+        : 'Respondo com os dados do seu painel.';
     }
 
     function desenharLista() {
