@@ -771,7 +771,14 @@ body.nav-open .fab-chat{display:none}
 .tb-list.rec{flex-basis:48px;max-height:none}
 .tb-fase{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (min-width:1700px){.tb-list{flex-basis:288px}}
-@media (max-width:760px){.tb-board{display:grid;grid-template-columns:minmax(0,1fr);overflow:visible;margin:0;padding:0 0 16px}.tb-list,.tb-list.vazia:not(.rec){max-height:380px}}
+/* celular: quadro de lado (como Trello), uma lista por vez com a próxima aparecendo, desliza com o dedo */
+@media (max-width:760px){
+  .tb-board{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:2px 16px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+  .tb-board::-webkit-scrollbar{display:none}
+  .tb-list{flex:0 0 82vw;max-width:340px;scroll-snap-align:start;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+  .tb-list.vazia:not(.rec){flex-basis:58vw;max-width:240px}
+  .tb-list.rec{flex:0 0 44px;max-height:none}
+}
 
 /* ---------- Previsor de monetização */
 .pv{margin:4px 0 18px}
@@ -858,9 +865,6 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 .tb-list.rec .tb-list-t>span:not(.tb-count){writing-mode:vertical-rl;white-space:nowrap;overflow:visible}
 @media (max-width:760px){
   .tb-cards{overflow-y:auto}
-  .tb-list.rec .tb-list-in{min-height:0}
-  .tb-list.rec .tb-list-t{flex-direction:row;justify-content:flex-start;padding:6px 8px}
-  .tb-list.rec .tb-list-t>span:not(.tb-count){writing-mode:horizontal-tb;flex:1}
   .tb-card h4{font-size:14px}
 }
 
