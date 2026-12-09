@@ -751,7 +751,12 @@
     var desafio = null; /* desafio do servidor já pronto (o iPhone exige que o Face ID abra direto no toque) */
     var oferta = null;
 
-    function medir() { if (folha && ROOT.innerWidth < 900) DOC.getElementById('login-gate').style.setProperty('--lg-folha-h', folha.offsetHeight + 'px'); }
+    function medir() {
+      if (!folha || ROOT.innerWidth >= 900) return;
+      var g = DOC.getElementById('login-gate');
+      g.style.setProperty('--lg-folha-h', folha.offsetHeight + 'px');
+      g.classList.toggle('folha-alta', folha.offsetHeight > ROOT.innerHeight * 0.5);
+    }
     function passo(nome) {
       [].forEach.call(folha.querySelectorAll('.lg-passo'), function (p) { p.hidden = p.getAttribute('data-passo') !== nome; });
       medir();
@@ -782,7 +787,80 @@
       });
     }
     DOC.getElementById('lg-email-bt').onclick = function () { passo('email'); };
-    folha.addEventListener('click', function (e) { if (e.target.closest('[data-voltar]')) passo('inicio'); });
+    folha.addEventListener('click', function (e) {
+      if (e.target.closest('[data-voltar]')) return passo('inicio');
+      var ir = e.target.closest('[data-ir]'); if (ir) return passo(ir.getAttribute('data-ir'));
+      var cd = e.target.closest('[data-cod]'); if (cd) abrirCodigo(cd.getAttribute('data-cod'));
+    });
+
+    /* Criar conta / Esqueci a senha: código de 6 números no e-mail + senha nova */
+    var cod = { modo: 'cadastro', token: '', email: '', timer: 0 };
+    var ce = DOC.getElementById('cod-email');
+    function abrirCodigo(modo) {
+      cod.modo = modo;
+      DOC.getElementById('cod-tit').textContent = modo === 'cadastro' ? 'Criar conta' : 'Esqueci a senha';
+      DOC.getElementById('cod-sub').textContent = modo === 'cadastro' ? 'Use o mesmo e-mail da sua compra. Vamos mandar um código de 6 números.' : 'Digite o e-mail da sua conta. Vamos mandar um código de 6 números para criar uma senha nova.';
+      DOC.getElementById('cod-ok').textContent = modo === 'cadastro' ? 'Criar conta' : 'Salvar senha e entrar';
+      DOC.getElementById('cod-erro1').textContent = ''; DOC.getElementById('cod-sememail').hidden = true;
+      if (!ce.value && emf && emf.value) ce.value = emf.value;
+      passo('cod1'); setTimeout(function () { ce.focus(); }, 60);
+    }
+    function reenvioEm(seg) {
+      var bt = DOC.getElementById('cod-reenviar'); clearInterval(cod.timer); bt.disabled = true;
+      cod.timer = setInterval(function () {
+        seg--; bt.textContent = seg > 0 ? 'Reenviar código em ' + seg + 's' : 'Reenviar código';
+        if (seg <= 0) { clearInterval(cod.timer); bt.disabled = false; }
+      }, 1000);
+      bt.textContent = 'Reenviar código em ' + seg + 's';
+    }
+    function pedirCodigo(bt) {
+      var er = DOC.getElementById('cod-erro1'), av = DOC.getElementById('cod-sememail'); er.textContent = ''; av.hidden = true;
+      var email = ce.value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { er.textContent = 'Confira o e-mail.'; medir(); return Promise.resolve(false); }
+      if (bt) bt.disabled = true;
+      return postLogin({ acao: 'codigo_pedir', email: email }).then(function (j) {
+        if (bt) bt.disabled = false;
+        if (!j.ok && j.erro === 'email_nao_configurado') {
+          av.innerHTML = cod.modo === 'cadastro'
+            ? 'O envio de código por e-mail ainda não está ligado. Por enquanto, volte e toque em <b>Entrar com e-mail</b>: use o e-mail da compra e a senha inicial que está no grupo de alunos do WhatsApp.'
+            : 'O envio de código por e-mail ainda não está ligado. Peça a troca de senha no grupo de alunos do WhatsApp.';
+          av.hidden = false; medir(); return false;
+        }
+        cod.token = j.token; cod.email = email;
+        DOC.getElementById('cod-para').textContent = email;
+        DOC.getElementById('cod-erro2').textContent = '';
+        passo('cod2'); reenvioEm(45);
+        setTimeout(function () { DOC.getElementById('cod-num').focus(); }, 60);
+        return true;
+      }).catch(function (err) {
+        if (bt) bt.disabled = false;
+        er.textContent = err.message === 'muitas_tentativas' ? 'Muitos pedidos seguidos. Espere 15 minutos e tente de novo.' : err.message === 'email_invalido' ? 'Confira o e-mail.' : 'Não deu para enviar agora. Tente de novo em instantes.';
+        medir(); return false;
+      });
+    }
+    DOC.getElementById('cod-f1').addEventListener('submit', function (e) { e.preventDefault(); pedirCodigo(this.querySelector('button[type=submit]')); });
+    DOC.getElementById('cod-reenviar').onclick = function () { pedirCodigo(null); };
+    DOC.getElementById('cod-num').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); });
+    DOC.getElementById('cod-f2').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var er = DOC.getElementById('cod-erro2'), bt = DOC.getElementById('cod-ok'); er.textContent = '';
+      var n = DOC.getElementById('cod-num').value, s1 = DOC.getElementById('cod-senha').value, s2 = DOC.getElementById('cod-senha2').value;
+      if (n.length !== 6) { er.textContent = 'O código tem 6 números.'; medir(); return; }
+      if (s1 !== s2) { er.textContent = 'As duas senhas não são iguais.'; medir(); return; }
+      bt.disabled = true; carregandoLogin(true);
+      postLogin({ acao: 'codigo_confirmar', token: cod.token, codigo: n, senha: s1 })
+        .then(function (j) { DOC.getElementById('cod-senha').value = DOC.getElementById('cod-senha2').value = ''; return oferecer(j, cod.email); })
+        .catch(function (err) {
+          bt.disabled = false; carregandoLogin(false);
+          var m = err.message, j = err.j || {};
+          er.textContent = m === 'senha_fraca' ? (j.msg || 'Escolha uma senha mais forte.')
+            : m === 'codigo_invalido' ? 'Código errado. Confira o e-mail e digite de novo.'
+            : m === 'codigo_expirado' ? 'Esse código venceu ou já foi usado. Peça um novo.'
+            : m === 'muitas_tentativas' ? 'Muitas tentativas. Peça um código novo daqui a 15 minutos.'
+            : 'Não deu para concluir agora. Tente de novo.';
+          medir();
+        });
+    });
     var mais = DOC.getElementById('lg-mais');
     mais.onclick = function () { var op = DOC.getElementById('lg-opcoes'); op.hidden = !op.hidden; mais.setAttribute('aria-expanded', op.hidden ? 'false' : 'true'); medir(); };
     DOC.getElementById('lg-outra').onclick = function () {

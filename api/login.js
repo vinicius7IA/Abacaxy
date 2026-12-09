@@ -5,7 +5,7 @@
 //   continua entrando ({senha} sem e-mail). Depois que existe um acesso por e-mail, ela deixa de valer.
 // Segurança: 8 erros da mesma origem em 15 min bloqueiam a origem por 15 min (contagem no banco, IP só como HMAC).
 const crypto = require('crypto');
-const { env, sign, verify, bearer, safeEqual, send, rpc, origem, conferirSenha, hashSenha, legadoPermitido, emailValido } = require('./_lib');
+const { env, sign, verify, bearer, safeEqual, send, rpc, origem, conferirSenha, hashSenha, legadoPermitido, emailValido, senhaFraca, cifrar, decifrar, dentroDoLimite, emailConfigurado, enviarEmail } = require('./_lib');
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIAS = 7;
 
@@ -34,6 +34,9 @@ module.exports = async (req, res) => {
   };
   if (typeof b.acao === 'string' && b.acao.startsWith('fid_')) {
     try { return await faceId(req, res, b, ok, falhou); } catch (e) { return b.acao === 'fid_entrar' ? falhou('faceid_invalido') : send(res, 400, { erro: 'faceid_falhou' }); }
+  }
+  if (b.acao === 'codigo_pedir' || b.acao === 'codigo_confirmar') {
+    try { return await codigos(req, res, b, o, ok, falhou); } catch (e) { return send(res, 503, { erro: 'indisponivel' }); }
   }
   if (!senha || senha.length > 256) return falhou();
 
@@ -142,4 +145,68 @@ async function faceId(req, res, b, ok, falhou) {
   if (b.acao === 'fid_listar') return send(res, 200, { aparelhos: await rpc('abacaxi_passkey', { p_payload: { op: 'listar', email } }) });
   if (b.acao === 'fid_remover') { await rpc('abacaxi_passkey', { p_payload: { op: 'remover', email, id: String(b.id || '') } }); return send(res, 200, { ok: true }); }
   return send(res, 400, { erro: 'acao' });
+}
+
+// ------------------------------------------------------------------ Código por e-mail: criar conta e esqueci a senha
+// Resposta sempre igual, exista ou não a conta (ninguém descobre quais e-mails têm cadastro).
+// O "token" volta cifrado (AES-GCM) para o navegador: só o servidor lê. O código vale 15 min, 5 tentativas,
+// e só uma vez: a senha nova muda o hash guardado e o token antigo deixa de valer.
+const hmac = (t) => crypto.createHmac('sha256', env('SESSION_SECRET')).update(String(t)).digest('base64url');
+const marcaHash = (h) => hmac('sh:' + (h || '')).slice(0, 22);
+function emailDoCodigo(codigo, f) {
+  const acao = f === 'cadastro' ? 'criar a sua conta' : 'criar uma senha nova';
+  const texto = `Seu código do Abacaxy: ${codigo}\n\nUse este código para ${acao}. Ele vale por 15 minutos.\nSe não foi você, ignore este e-mail: nada muda na sua conta.`;
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;background:#050605;padding:32px 16px;color:#f4f6f1">
+<div style="max-width:440px;margin:0 auto;background:#0e100d;border:1px solid #2a2f26;border-radius:18px;padding:28px">
+<p style="margin:0 0 6px;font-size:13px;color:#a3e635;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Abacaxy</p>
+<h1 style="margin:0 0 14px;font-size:20px">Seu código</h1>
+<p style="margin:0 0 18px;font-size:14px;color:#c9ccc5">Use este código para ${acao}. Ele vale por 15 minutos.</p>
+<p style="margin:0 0 18px;font-size:34px;font-weight:800;letter-spacing:.3em;color:#fff">${codigo}</p>
+<p style="margin:0;font-size:12px;color:#8d918a">Se não foi você, ignore este e-mail: nada muda na sua conta.</p></div></div>`;
+  return { assunto: `Seu código do Abacaxy: ${codigo}`, texto, html };
+}
+async function codigos(req, res, b, o, ok, falhou) {
+  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+  if (b.acao === 'codigo_pedir') {
+    if (!emailConfigurado()) return send(res, 200, { ok: false, erro: 'email_nao_configurado' });
+    if (!emailValido(email)) return send(res, 400, { erro: 'email_invalido' });
+    if (!(await dentroDoLimite('cod:o:' + o, 6, 900)) || !(await dentroDoLimite('cod:e:' + hmac(email).slice(0, 24), 3, 900))) return send(res, 429, { erro: 'muitas_tentativas', espera_s: 900 });
+    const st = (await rpc('abacaxi_cli_cadastro_status', { p_email: email })) || {};
+    let f = 'nada', conta = '', sh = '';
+    if (st.dono) { const d = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email } }); if (d) { f = 'senha'; conta = 'dono'; sh = marcaHash(d.senha_hash); } }
+    else if (st.conta) { const c = await rpc('abacaxi_cli_conta_buscar', { p_email: email }); if (c) { f = 'senha'; conta = 'cliente'; sh = marcaHash(c.senha_hash); } }
+    else if (st.comprador) { f = 'cadastro'; conta = 'cliente'; }
+    const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    const token = cifrar(JSON.stringify({ e: email, f, c: conta, sh, h: hmac('cod:' + email + ':' + codigo), exp: Date.now() + 15 * 60 * 1000, n: crypto.randomBytes(6).toString('base64url') }));
+    if (f !== 'nada') { const m = emailDoCodigo(codigo, f); await enviarEmail({ para: email, assunto: m.assunto, html: m.html, texto: m.texto }); }
+    return send(res, 200, { ok: true, token });
+  }
+  // confirmar: código + senha nova
+  let t = null; try { t = JSON.parse(decifrar(b.token) || 'null'); } catch (_) { t = null; }
+  if (!t || typeof t.exp !== 'number' || t.exp < Date.now()) return send(res, 400, { erro: 'codigo_expirado' });
+  const fraca = senhaFraca(b.senha);
+  if (fraca) return send(res, 400, { erro: 'senha_fraca', msg: fraca });
+  if (!(await dentroDoLimite('codc:' + hmac(b.token).slice(0, 24), 5, 900))) return send(res, 429, { erro: 'muitas_tentativas', espera_s: 900 });
+  const codigo = String(b.codigo || '').replace(/\D/g, '');
+  if (codigo.length !== 6 || !safeEqual(hmac('cod:' + t.e + ':' + codigo), t.h) || t.f === 'nada') return falhou('codigo_invalido');
+  const hash = hashSenha(b.senha);
+  if (t.f === 'senha' && t.c === 'dono') {
+    const d = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email: t.e } });
+    if (!d || marcaHash(d.senha_hash) !== t.sh) return send(res, 400, { erro: 'codigo_expirado' });
+    await rpc('abacaxi_painel_usuario', { p_payload: { op: 'trocar_senha', id: d.id, senha_hash: hash } });
+    return ok({ uid: d.id, nome: d.nome || 'Presidente', papel: d.papel }, '/');
+  }
+  if (t.f === 'senha') {
+    const c = await rpc('abacaxi_cli_conta_buscar', { p_email: t.e });
+    if (!c || marcaHash(c.senha_hash) !== t.sh) return send(res, 400, { erro: 'codigo_expirado' });
+    await rpc('abacaxi_cli_trocar_senha', { p_usuario: c.usuario_id, p_hash: hash });
+    return ok({ tipo: 'cliente', uid: c.usuario_id, emp: c.empresa_id, nome: c.nome || '' }, '/comecar.html');
+  }
+  if (t.f === 'cadastro') {
+    const novo = await rpc('abacaxi_cli_primeiro_acesso', { p_payload: { email: t.e, senha_hash: hash } });
+    if (!novo || !novo.usuario_id) return send(res, 400, { erro: 'codigo_expirado' }); // já criada: use "Esqueci a senha"
+    await rpc('abacaxi_cli_trocar_senha', { p_usuario: novo.usuario_id, p_hash: hash }); // a senha já é dela: não pede troca
+    return ok({ tipo: 'cliente', uid: novo.usuario_id, emp: novo.empresa_id, nome: novo.nome || '', novo: 1 }, '/comecar.html');
+  }
+  return falhou('codigo_invalido');
 }

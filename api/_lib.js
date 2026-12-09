@@ -192,8 +192,25 @@ async function dentroDoLimite(chave, max, janelaS) {
   catch (_) { return true; }
 }
 
+// E-mail transacional (grátis): Brevo (BREVO_API_KEY, 300/dia) ou Resend (RESEND_API_KEY, 100/dia).
+// Remetente em EMAIL_REMETENTE ("Abacaxy <contato@seudominio.com>"). Sem chave configurada, devolve false.
+const emailConfigurado = () => !!((env('BREVO_API_KEY') || env('RESEND_API_KEY')) && env('EMAIL_REMETENTE'));
+async function enviarEmail({ para, assunto, html, texto }) {
+  if (!emailConfigurado()) return false;
+  const rem = env('EMAIL_REMETENTE'), m = rem.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  const nome = m ? m[1].replace(/^"|"$/g, '') : 'Abacaxy', email = m ? m[2] : rem.trim();
+  try {
+    const r = env('BREVO_API_KEY')
+      ? await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'Content-Type': 'application/json', accept: 'application/json', 'api-key': env('BREVO_API_KEY') },
+          body: JSON.stringify({ sender: { name: nome, email }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto }) })
+      : await fetch('https://api.resend.com/emails', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env('RESEND_API_KEY') },
+          body: JSON.stringify({ from: nome + ' <' + email + '>', to: [para], subject: assunto, html, text: texto }) });
+    return r.ok;
+  } catch (_) { return false; }
+}
+
 function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, legadoPermitido, dentroDoLimite, limparLegado: () => { legado = { ate: 0, ok: true }; } };
+module.exports = { env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; } };
