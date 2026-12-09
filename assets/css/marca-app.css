@@ -1295,3 +1295,13 @@ html[data-tema="claro"] select option{color:#0b1220}html[data-tema="claro"] sele
 .ma-fala.eu b{color:var(--brand)}
 .ma-ev{font-size:12px;color:var(--text-3);text-align:center}
 @media (max-width:700px){.meet-hist-bt{padding:4px 10px}.meet-top-d .meet-tag{display:none}.mh-lista .meet-avs{display:none}}
+
+/* Hover verde em todos os cartões (só onde existe mouse): borda verde + leve brilho e subida */
+@media (hover:hover) and (pointer:fine){
+  .card,.canal-card,.media,.folder,.lv-card,.agx-card,.es-mesa,.ig-card,.kc,.mh-lista button,.bb-card,.mn-card{transition:border-color .2s ease,box-shadow .25s ease,transform .2s ease}
+  .card:hover,.canal-card:hover,.media:hover,.folder:hover,.lv-card:hover,.agx-card:hover,.es-mesa:hover,.ig-card:hover,.bb-card:hover,.mn-card:hover{border-color:rgba(163,230,53,.55);box-shadow:0 0 0 1px rgba(163,230,53,.18),0 14px 34px -18px rgba(163,230,53,.45)}
+  .canal-card:hover,.media:hover,.folder:hover,.lv-card:hover,.bb-card:hover{transform:translateY(-2px)}
+  .card .card:hover{box-shadow:none}
+  .table-wrap tbody tr{transition:background .15s}
+  .table-wrap tbody tr:hover{background:rgba(163,230,53,.05)}
+}

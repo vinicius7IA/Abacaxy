@@ -454,6 +454,11 @@
         if (achado) {
           mount.innerHTML = '';
           achado.page.render(achado.params, mount);
+          esconderBoot();
+          if (animarNumerosProx) {
+            animarNumerosProx = false;
+            [0, 450, 1100].forEach(function (ms) { setTimeout(function () { animarNumeros(mount); }, ms); });
+          }
           return;
         }
         if (path === '/visao-geral') {
@@ -617,8 +622,54 @@
 
   /* ------------------------------------------------------------------ portão de login (conferido só no servidor) */
 
+  /* tela de carregamento do F5 (index.html #boot): some com um fade quando algo real aparece */
+  function esconderBoot() {
+    var b = DOC && DOC.getElementById('boot');
+    if (!b || b.classList.contains('fora')) return;
+    b.classList.add('fora'); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 400);
+  }
+
+  /* Números subindo: ao abrir uma tela, os números grandes contam de 0 até o valor real (só o efeito; o valor é o mesmo). */
+  var animarNumerosProx = true;
+  var RE_NUM = /^(R\$\s?|US\$\s?)?([-+]?\d{1,3}(?:\.\d{3})*(?:,\d+)?|[-+]?\d+(?:,\d+)?)(\s?(?:%|mil|mi|k|h|x))?$/;
+  function animarNumeros(root) {
+    if (!root || !ROOT.requestAnimationFrame) return;
+    try { if (ROOT.matchMedia && ROOT.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    var els = root.querySelectorAll('*'), alvo = [];
+    for (var i = 0; i < els.length && alvo.length < 40; i++) {
+      var el = els[i];
+      if (el.__contou || el.children.length || /^(SCRIPT|STYLE|INPUT|TEXTAREA|SELECT|OPTION|BUTTON|CODE|TIME)$/.test(el.tagName)) continue;
+      if (el.closest('[data-sem-contar],[contenteditable],dialog,.tb-card,.ag-cel')) continue;
+      var t = (el.textContent || '').trim(), m = t.match(RE_NUM);
+      if (!m || /^0\d/.test(m[2]) || /^(19|20)\d\d$/.test(m[2])) continue;
+      var v = parseFloat(m[2].replace(/\./g, '').replace(',', '.'));
+      if (!isFinite(v) || Math.abs(v) < 2) continue;
+      var fs = parseFloat(ROOT.getComputedStyle(el).fontSize) || 0;
+      if (fs < 17) continue;
+      var r = el.getBoundingClientRect(); if (!r.width) continue;
+      el.__contou = true;
+      alvo.push({ el: el, v: v, pre: m[1] || '', suf: m[3] || '', dec: (m[2].split(',')[1] || '').length, sep: m[2].indexOf('.') >= 0 || Math.abs(v) >= 10000, orig: t });
+    }
+    if (!alvo.length) return;
+    var t0 = null, dur = 900;
+    function fmt(a, x) {
+      var s = a.dec ? x.toFixed(a.dec).replace('.', ',') : String(Math.round(x));
+      if (a.sep) { var p = s.split(','); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); s = p.join(','); }
+      return a.pre + s + a.suf;
+    }
+    alvo.forEach(function (a) { a.el.style.fontVariantNumeric = 'tabular-nums'; a.el.textContent = fmt(a, 0); });
+    function passo(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      alvo.forEach(function (a) { if (a.el.isConnected) a.el.textContent = k >= 1 ? a.orig : fmt(a, a.v * e); });
+      if (k < 1) ROOT.requestAnimationFrame(passo);
+    }
+    ROOT.requestAnimationFrame(passo);
+  }
+
   function mostrarShell() {
     if (!DOC) return;
+    setTimeout(esconderBoot, 1200);
     var gate = DOC.getElementById('login-gate');
     var shell = DOC.getElementById('shell');
     if (gate) gate.hidden = true;
@@ -627,6 +678,7 @@
 
   function mostrarGate() {
     if (!DOC) return;
+    esconderBoot();
     var gate = DOC.getElementById('login-gate');
     var shell = DOC.getElementById('shell');
     if (gate) gate.hidden = false;
@@ -1118,7 +1170,7 @@
     atualizarRodape();
     aplicarModo(false);
     render();
-    ROOT.addEventListener('hashchange', render);
+    ROOT.addEventListener('hashchange', function () { animarNumerosProx = true; render(); });
     iniciarTempoReal();
     sincronizarYoutube();
     /* Carrega em segundo plano os JSONs dos badges (episódios + integrações). */

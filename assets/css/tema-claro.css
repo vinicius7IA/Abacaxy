@@ -606,5 +606,9 @@ html[data-tema="claro"] .meet-hist-bt { color:#0b1220; }
 html[data-tema="claro"] .meet-rec { color:#0b1220; }
 html[data-tema="claro"] .mc-rec.on { color:#0b1220; }
 html[data-tema="claro"] .link-bt { color:#1d6fd8; }
+@media (hover:hover) and (pointer:fine) {
+html[data-tema="claro"] .card:hover, html[data-tema="claro"] .canal-card:hover, html[data-tema="claro"] .media:hover, html[data-tema="claro"] .folder:hover, html[data-tema="claro"] .lv-card:hover, html[data-tema="claro"] .agx-card:hover, html[data-tema="claro"] .es-mesa:hover, html[data-tema="claro"] .ig-card:hover, html[data-tema="claro"] .bb-card:hover, html[data-tema="claro"] .mn-card:hover { border-color:rgba(18,139,249,.55); box-shadow:0 0 0 1px rgba(18,139,249,.18),0 14px 34px -18px rgba(18,139,249,.45); }
+html[data-tema="claro"] .table-wrap tbody tr:hover { background:rgba(18,139,249,.05); }
+}
 /* ---- ajustes à mão (tema-claro-extra.css) ---- */
 
