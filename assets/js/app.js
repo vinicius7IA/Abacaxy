@@ -677,43 +677,228 @@
     card.classList.toggle('carregando', !!on);
     var v = ov.querySelector('video'); if (v) { try { on ? v.play() : v.pause(); } catch (e) {} }
   }
+  /* ---------- Login estilo stories + Face ID (WebAuthn: a biometria fica no aparelho, o servidor guarda só a chave pública) */
+  var b64u = {
+    de: function (s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; },
+    para: function (buf) { var u = new Uint8Array(buf), bin = ''; for (var i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  };
+  function nomeBiometria() {
+    var ua = (ROOT.navigator && navigator.userAgent) || '';
+    if (/iPhone|iPad|iPod/.test(ua)) return 'Face ID';
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'Face ID';
+    if (/Macintosh/.test(ua)) return 'Touch ID';
+    if (/Android/.test(ua)) return 'biometria';
+    if (/Windows/.test(ua)) return 'Windows Hello';
+    return 'biometria';
+  }
+  function fidSalvo() { try { var v = JSON.parse(ROOT.localStorage.getItem('abacaxy_fid') || 'null'); return v && v.id && v.email ? v : null; } catch (e) { return null; } }
+  function fidPossivel() {
+    if (!ROOT.PublicKeyCredential || !navigator.credentials || !ROOT.isSecureContext) return Promise.resolve(false);
+    try { return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; }); } catch (e) { return Promise.resolve(false); }
+  }
+  function postLogin(corpo, tok) {
+    var h = { 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
+    return fetch('/api/login', { method: 'POST', headers: h, body: JSON.stringify(corpo) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var x = new Error(j.erro || ('HTTP ' + r.status)); x.j = j; throw x; } return j; }); });
+  }
+
+  function initStories() {
+    var palco = DOC.getElementById('st-palco'); if (!palco) return;
+    var slides = palco.querySelectorAll('.st-slide'), barras = palco.querySelectorAll('.st-barras i');
+    var i = 0, ini = 0, gasto = 0, pausado = false, raf = 0;
+    var reduz = ROOT.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function dur() { return +slides[i].getAttribute('data-dur') || 6000; }
+    function ir(n) {
+      i = (n + slides.length) % slides.length; gasto = 0; ini = performance.now();
+      for (var k = 0; k < slides.length; k++) {
+        slides[k].classList.toggle('on', k === i);
+        barras[k].classList.toggle('feito', k < i); barras[k].firstChild.style.width = k < i ? '100%' : '0';
+        var v = slides[k].querySelector('video');
+        if (v) { if (k === i) { try { v.currentTime = 0; var pp = v.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {} } else { try { v.pause(); } catch (e) {} } }
+      }
+    }
+    function tique(t) {
+      raf = ROOT.requestAnimationFrame(tique);
+      if (DOC.getElementById('login-gate').hidden) return;
+      if (pausado || DOC.hidden) { ini = t - gasto; return; }
+      gasto = t - ini;
+      var f = Math.min(1, gasto / dur());
+      barras[i].firstChild.style.width = (f * 100) + '%';
+      if (f >= 1) ir(i + 1);
+    }
+    palco.addEventListener('click', function (e) { var b = e.target.closest('[data-st]'); if (b) ir(i + (+b.getAttribute('data-st'))); });
+    /* segurar pausa, como nos stories */
+    var segura = 0;
+    palco.addEventListener('pointerdown', function () { segura = setTimeout(function () { pausado = true; }, 180); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { palco.addEventListener(ev, function () { clearTimeout(segura); if (pausado) { pausado = false; } }); });
+    DOC.addEventListener('keydown', function (e) {
+      if (DOC.getElementById('login-gate').hidden || /INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
+      if (e.key === 'ArrowRight') ir(i + 1); else if (e.key === 'ArrowLeft') ir(i - 1);
+    });
+    ir(0);
+    if (!reduz) raf = ROOT.requestAnimationFrame(tique);
+  }
+
   function initGate() {
     if (!DOC) return;
     var form = DOC.getElementById('login-form');
     var input = DOC.getElementById('login-senha');
     var erro = DOC.getElementById('login-erro');
+    var folha = DOC.getElementById('lg-folha');
     if (!form || !input) return;
+    var emf = DOC.getElementById('login-email');
+    var bio = nomeBiometria();
+    var desafio = null; /* desafio do servidor já pronto (o iPhone exige que o Face ID abra direto no toque) */
+    var oferta = null;
+
+    function medir() { if (folha && ROOT.innerWidth < 900) DOC.getElementById('login-gate').style.setProperty('--lg-folha-h', folha.offsetHeight + 'px'); }
+    function passo(nome) {
+      [].forEach.call(folha.querySelectorAll('.lg-passo'), function (p) { p.hidden = p.getAttribute('data-passo') !== nome; });
+      medir();
+      if (nome === 'email') setTimeout(function () { (emf && !emf.value ? emf : input).focus(); }, 60);
+    }
+    if (ROOT.ResizeObserver && folha) new ResizeObserver(medir).observe(folha);
+    ROOT.addEventListener('resize', medir);
+
+    function pegarDesafio() {
+      return postLogin({ acao: 'fid_desafio' }).then(function (d) { d.ate = Date.now() + 100000; desafio = d; return d; }).catch(function () { desafio = null; });
+    }
+
+    /* tela inicial: com Face ID salvo neste aparelho, ele vira o botão principal */
+    var salvo = fidSalvo();
+    var btFid = DOC.getElementById('lg-fid');
+    DOC.getElementById('lg-fid-txt').textContent = 'Entrar com ' + bio;
+    if (salvo) {
+      fidPossivel().then(function (ok) {
+        if (!ok) return;
+        btFid.hidden = false; DOC.getElementById('lg-outra').hidden = false;
+        var ola = DOC.getElementById('lg-ola'); ola.hidden = false;
+        DOC.getElementById('lg-ola-nome').textContent = 'Olá' + (salvo.nome ? ', ' + String(salvo.nome).split(' ')[0] : '') + '!';
+        DOC.getElementById('lg-ola-email').textContent = salvo.email;
+        DOC.getElementById('lg-ini').textContent = (salvo.nome || salvo.email).trim().charAt(0).toUpperCase();
+        DOC.getElementById('lg-tit').hidden = true;
+        if (emf) emf.value = salvo.email;
+        medir(); pegarDesafio();
+      });
+    }
+    DOC.getElementById('lg-email-bt').onclick = function () { passo('email'); };
+    folha.addEventListener('click', function (e) { if (e.target.closest('[data-voltar]')) passo('inicio'); });
+    var mais = DOC.getElementById('lg-mais');
+    mais.onclick = function () { var op = DOC.getElementById('lg-opcoes'); op.hidden = !op.hidden; mais.setAttribute('aria-expanded', op.hidden ? 'false' : 'true'); medir(); };
+    DOC.getElementById('lg-outra').onclick = function () {
+      try { ROOT.localStorage.removeItem('abacaxy_fid'); } catch (e) {}
+      btFid.hidden = true; this.hidden = true; DOC.getElementById('lg-ola').hidden = true; DOC.getElementById('lg-tit').hidden = false;
+      DOC.getElementById('lg-tit').textContent = 'Entre na sua conta'; if (emf) emf.value = '';
+      passo('email');
+    };
+
+    /* depois de entrar (senha ou Face ID): dono abre o painel, cliente vai para a área dele */
+    function concluir(j) {
+      if (j.tipo === 'cliente') { try { ROOT.localStorage.setItem('abacaxy_cliente', j.token); } catch (e) {} ROOT.location.href = j.destino || '/comecar.html'; return Promise.resolve(); }
+      salvarToken(j.token);
+      return carregarDoBackend().then(function () { if (erro) erro.textContent = ''; mostrarShell(); boot(); });
+    }
+    function falha(err, alvo) {
+      var j = err.j || {};
+      carregandoLogin(false);
+      if (!alvo) return;
+      alvo.textContent = err.message === 'use_email' ? 'Agora o acesso é por e-mail: preencha o e-mail e a senha.'
+        : (err.message === 'login_invalido' || err.message === 'senha_invalida') ? 'E-mail ou senha incorretos.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
+        : err.message === 'muitas_tentativas' ? 'Muitas tentativas erradas. Por segurança, o acesso deste aparelho está bloqueado por ' + Math.ceil((j.espera_s || 900) / 60) + ' min.'
+        : err.message === 'faceid_desconhecido' ? 'Este ' + bio + ' não está mais ligado à conta. Entre com e-mail e senha.'
+        : /^faceid/.test(err.message) ? 'Não deu para confirmar com ' + bio + '. Tente de novo ou entre com e-mail.'
+        : 'Não foi possível entrar agora.';
+      medir();
+    }
+
+    /* Face ID: entrar */
+    btFid.onclick = function () {
+      var ef = DOC.getElementById('lg-fid-erro'); ef.textContent = '';
+      var s = fidSalvo(); if (!s) return;
+      function abrir(d) {
+        return navigator.credentials.get({ publicKey: { challenge: b64u.de(d.desafio), rpId: d.rp, timeout: 60000, userVerification: 'required',
+          allowCredentials: [{ type: 'public-key', id: b64u.de(s.id), transports: ['internal', 'hybrid'] }] } })
+          .then(function (c) {
+            carregandoLogin(true);
+            return postLogin({ acao: 'fid_entrar', desafio_token: d.desafio_token, id: b64u.para(c.rawId),
+              client_data: b64u.para(c.response.clientDataJSON), auth_data: b64u.para(c.response.authenticatorData), assinatura: b64u.para(c.response.signature) });
+          });
+      }
+      var d = desafio && desafio.ate > Date.now() ? desafio : null; desafio = null;
+      (d ? abrir(d) : pegarDesafio().then(function (n) { if (!n) throw new Error('indisponivel'); return abrir(n); }))
+        .then(concluir)
+        .catch(function (err) {
+          carregandoLogin(false);
+          if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) { pegarDesafio(); return; } /* a pessoa cancelou */
+          if (err && err.message === 'faceid_desconhecido') { try { ROOT.localStorage.removeItem('abacaxy_fid'); } catch (e) {} }
+          falha(err || new Error('x'), ef); pegarDesafio();
+        });
+    };
+
+    /* oferta de Face ID logo depois do login com senha (só se o aparelho tiver biometria) */
+    function oferecer(j, email) {
+      return fidPossivel().then(function (ok) {
+        var s = fidSalvo();
+        var recusou = false; try { recusou = ROOT.localStorage.getItem('abacaxy_fid_nao') === email; } catch (e) {}
+        if (!ok || recusou || (s && s.email === email)) return concluir(j);
+        return postLogin({ acao: 'fid_opcoes', email: email }, j.token).then(function (o) {
+          oferta = { j: j, email: email, o: o };
+          carregandoLogin(false);
+          DOC.getElementById('lg-of-tit').textContent = 'Entrar com ' + bio + ' da próxima vez?';
+          DOC.getElementById('lg-of-sim').textContent = 'Ativar ' + bio;
+          passo('oferta');
+        }).catch(function () { return concluir(j); });
+      });
+    }
+    DOC.getElementById('lg-of-nao').onclick = function () {
+      if (!oferta) return; try { ROOT.localStorage.setItem('abacaxy_fid_nao', oferta.email); } catch (e) {}
+      carregandoLogin(true); concluir(oferta.j);
+    };
+    DOC.getElementById('lg-of-sim').onclick = function () {
+      if (!oferta) return; var of = oferta, o = of.o, ef = DOC.getElementById('lg-of-erro'); ef.textContent = '';
+      navigator.credentials.create({ publicKey: {
+        challenge: b64u.de(o.desafio), rp: { name: 'Abacaxy', id: o.rp },
+        user: { id: b64u.de(o.usuario.id), name: o.usuario.nome, displayName: o.usuario.exibir },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        attestation: 'none', timeout: 60000 } })
+        .then(function (c) {
+          var r = c.response;
+          if (!r.getPublicKey || !r.getAuthenticatorData) throw new Error('navegador_antigo');
+          carregandoLogin(true);
+          var id = b64u.para(c.rawId);
+          return postLogin({ acao: 'fid_ativar', email: of.email, desafio_token: o.desafio_token, id: id, alg: r.getPublicKeyAlgorithm(),
+            chave_publica: b64u.para(r.getPublicKey()), client_data: b64u.para(r.clientDataJSON), auth_data: b64u.para(r.getAuthenticatorData()), aparelho: bio + ' · ' + (navigator.platform || '') }, of.j.token)
+            .then(function () { try { ROOT.localStorage.setItem('abacaxy_fid', JSON.stringify({ id: id, email: of.email, nome: of.j.nome || o.usuario.exibir || '' })); ROOT.localStorage.removeItem('abacaxy_fid_nao'); } catch (e) {} });
+        })
+        .then(function () { return concluir(of.j); })
+        .catch(function (err) {
+          carregandoLogin(false);
+          ef.textContent = err && err.name === 'NotAllowedError' ? 'Cancelado. Você pode ativar depois.' : err && err.message === 'navegador_antigo' ? 'Este navegador não permite ' + bio + '. Atualize o sistema e tente de novo.' : 'Não deu para ativar agora.';
+          DOC.getElementById('lg-of-sim').textContent = 'Tentar de novo';
+          /* o desafio vale 2 min: pega um novo para a próxima tentativa */
+          postLogin({ acao: 'fid_opcoes', email: of.email }, of.j.token).then(function (n) { of.o = n; }).catch(function () {});
+          medir();
+        });
+    };
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (backend) {
         if (erro) erro.textContent = '';
         carregandoLogin(true);
-        var em = DOC.getElementById('login-email');
-        var email = em ? em.value.trim() : '';
-        fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(email ? { email: email, senha: input.value } : { senha: input.value }) })
-          .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var x = new Error(j.erro); x.j = j; throw x; } return j; }); })
-          .then(function (j) {
-            if (j.tipo === 'cliente') { try { ROOT.localStorage.setItem('abacaxy_cliente', j.token); } catch (e) {} ROOT.location.href = j.destino || '/comecar.html'; throw Object.assign(new Error('cliente'), { silencio: true }); }
-            salvarToken(j.token); return carregarDoBackend();
-          })
-          .then(function () { if (erro) erro.textContent = ''; mostrarShell(); boot(); })
-          .catch(function (err) {
-            var j = err.j || {};
-            if (err.silencio) return;
-            carregandoLogin(false);
-            if (erro) erro.textContent = err.message === 'use_email' ? 'Agora o acesso é por e-mail: preencha o e-mail e a senha.'
-              : (err.message === 'login_invalido' || err.message === 'senha_invalida') ? 'E-mail ou senha incorretos.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
-              : err.message === 'senha_invalida' ? 'Senha incorreta.' + (j.restam > 0 && j.restam <= 3 ? ' Restam ' + j.restam + ' tentativas antes do bloqueio de 15 minutos.' : '')
-              : err.message === 'muitas_tentativas' ? 'Muitas tentativas erradas. Por segurança, o acesso deste aparelho está bloqueado por ' + Math.ceil((j.espera_s || 900) / 60) + ' min.'
-              : 'Não foi possível entrar agora.';
-            input.select();
-          });
+        var email = emf ? emf.value.trim().toLowerCase() : '';
+        postLogin(email ? { email: email, senha: input.value } : { senha: input.value })
+          .then(function (j) { input.value = ''; return email && j.token ? oferecer(j, email) : concluir(j); })
+          .catch(function (err) { falha(err, erro); input.select(); });
         return;
       }
       if (erro) erro.textContent = 'O servidor não respondeu. Confira a internet e tente de novo em instantes.';
       checarBackend().then(function (h) { backend = h; });
     });
-    var emf = DOC.getElementById('login-email'); (emf || input).focus();
+    initStories();
+    passo('inicio');
+    medir();
   }
 
   /* ------------------------------------------------------------------ boot */

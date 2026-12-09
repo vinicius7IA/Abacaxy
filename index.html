@@ -36,26 +36,77 @@
 </head>
 <body>
 
-  <!-- Login: e-mail + senha conferidos SÓ no servidor (/api/login). Nenhuma senha fica no código. -->
-  <div id="login-gate" class="login-gate" hidden>
-    <div class="login-card">
-      <video class="caxy-vid login-vid" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-acordando.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-acordando.mp4" type="video/mp4"></video>
-      <div class="brand-logo"><img class="brand-img" src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy" width="1334" height="363"></div>
-      <p class="login-tagline">O sistema operacional dos seus canais dark.</p>
-      <form id="login-form">
-        <div class="field">
-          <label for="login-email">E-mail</label>
-          <input id="login-email" class="input" type="email" placeholder="voce@email.com" autocomplete="username" inputmode="email">
+  <!-- Login estilo stories: e-mail + senha (ou Face ID) conferidos SÓ no servidor (/api/login). Nenhuma senha fica no código. -->
+  <div id="login-gate" class="login-gate lg-st" hidden>
+    <div class="st-palco" id="st-palco" aria-roledescription="apresentação" aria-label="Conheça o Abacaxy">
+      <!-- Fotos: Pexels (licença gratuita para uso comercial), guardadas no próprio app -->
+      <div class="st-slide on" data-dur="6000">
+        <picture><source media="(min-width: 900px)" srcset="/assets/img/login/d1.webp"><img class="st-foto" src="/assets/img/login/m1.webp" alt="" style="--pm:center 30%;--pd:center 35%" fetchpriority="high"></picture>
+        <div class="st-txt"><span class="st-tag">Criadores</span><h2>Seus canais dark no automático</h2><p>Agentes de IA cuidam da produção e você só aprova.</p></div>
+      </div>
+      <div class="st-slide" data-dur="6000">
+        <picture><source media="(min-width: 900px)" srcset="/assets/img/login/d2.webp"><img class="st-foto" src="/assets/img/login/m2.webp" alt="" style="--pm:center 25%;--pd:center 30%" loading="lazy"></picture>
+        <div class="st-txt"><span class="st-tag">Roteiro e voz</span><h2>Do roteiro à narração, sem travar</h2><p>Pesquisa, roteiro, capa e áudio numa linha de produção.</p></div>
+      </div>
+      <div class="st-slide" data-dur="6000">
+        <picture><source media="(min-width: 900px)" srcset="/assets/img/login/d3.webp"><img class="st-foto" src="/assets/img/login/m3.webp" alt="" style="--pm:center 30%;--pd:center 40%" loading="lazy"></picture>
+        <div class="st-txt"><span class="st-tag">Edição</span><h2>Nada vai ao ar sem a sua aprovação</h2><p>Edição e revisão com você no controle de cada vídeo.</p></div>
+      </div>
+      <div class="st-slide" data-dur="6000">
+        <picture><source media="(min-width: 900px)" srcset="/assets/img/login/d4.webp"><img class="st-foto" src="/assets/img/login/m4.webp" alt="" style="--pm:center 40%;--pd:center 40%" loading="lazy"></picture>
+        <div class="st-txt"><span class="st-tag">Painel</span><h2>Tudo num painel só</h2><p>Métricas reais do YouTube, prazos e agenda.</p></div>
+      </div>
+      <div class="st-sombra"></div>
+      <div class="st-topo">
+        <div class="st-barras" id="st-barras"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+        <div class="st-marca"><img src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy" width="1334" height="363"></div>
+      </div>
+      <button type="button" class="st-nav st-ant" data-st="-1" aria-label="Anterior"></button>
+      <button type="button" class="st-nav st-prox" data-st="1" aria-label="Próximo"></button>
+    </div>
+
+    <div class="login-card lg-folha" id="lg-folha">
+      <span class="lg-puxador" aria-hidden="true"></span>
+      <!-- 1) início: botões -->
+      <div class="lg-passo" data-passo="inicio">
+        <div class="lg-ola" id="lg-ola" hidden><span class="lg-ini" id="lg-ini" aria-hidden="true"></span><div><b id="lg-ola-nome">Olá</b><span id="lg-ola-email"></span></div></div>
+        <h1 class="lg-tit" id="lg-tit">Entre na sua conta</h1>
+        <button class="btn btn-primary lg-bt" type="button" id="lg-fid" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 15.5c1.4 1 3.6 1 5 0"/></svg><span id="lg-fid-txt">Entrar com Face ID</span></button>
+        <button class="btn lg-bt" type="button" id="lg-email-bt"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Entrar com e-mail</span></button>
+        <p id="lg-fid-erro" class="login-error" role="alert"></p>
+        <button type="button" class="lg-mais" id="lg-mais" aria-expanded="false">Mais opções <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="lg-opcoes" id="lg-opcoes" hidden>
+          <a href="/entrar">Área do cliente</a>
+          <a href="/vendas.html">Conhecer o Abacaxy</a>
+          <button type="button" id="lg-outra" hidden>Usar outra conta</button>
         </div>
-        <div class="field">
-          <label for="login-senha">Senha</label>
-          <div class="senha-wrap"><input id="login-senha" class="input" type="password" placeholder="Digite a senha" autocomplete="current-password" required><button type="button" class="senha-olho" aria-label="Mostrar senha" onclick="var i=document.getElementById('login-senha'),v=i.type==='password';i.type=v?'text':'password';this.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');this.classList.toggle('on',v);i.focus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg></button></div>
-        </div>
-        <p id="login-erro" class="login-error" role="alert"></p>
-        <button class="btn btn-primary" type="submit">Entrar</button>
-      </form>
-      <p class="login-links"><a href="/entrar">Área do cliente</a> · <a href="/vendas.html">Conhecer o Abacaxy</a></p>
-      <p class="caption login-warning">Seu acesso é conferido no servidor, com senha guardada só como código cifrado.</p>
+      </div>
+      <!-- 2) e-mail e senha -->
+      <div class="lg-passo" data-passo="email" hidden>
+        <div class="lg-cab"><button type="button" class="lg-volta" data-voltar aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1 class="lg-tit">Entrar com e-mail</h1></div>
+        <form id="login-form">
+          <div class="field">
+            <label for="login-email">E-mail</label>
+            <input id="login-email" class="input" type="email" placeholder="voce@email.com" autocomplete="username webauthn" inputmode="email">
+          </div>
+          <div class="field">
+            <label for="login-senha">Senha</label>
+            <div class="senha-wrap"><input id="login-senha" class="input" type="password" placeholder="Digite a senha" autocomplete="current-password" required><button type="button" class="senha-olho" aria-label="Mostrar senha" onclick="var i=document.getElementById('login-senha'),v=i.type==='password';i.type=v?'text':'password';this.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');this.classList.toggle('on',v);i.focus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg></button></div>
+          </div>
+          <p id="login-erro" class="login-error" role="alert"></p>
+          <button class="btn btn-primary lg-bt" type="submit">Entrar</button>
+        </form>
+        <p class="lg-rodape"><a href="/entrar#esqueci">Esqueci a senha</a></p>
+      </div>
+      <!-- 3) oferta de Face ID depois do login com senha -->
+      <div class="lg-passo" data-passo="oferta" hidden>
+        <div class="lg-fid-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 15.5c1.4 1 3.6 1 5 0"/></svg></div>
+        <h1 class="lg-tit" id="lg-of-tit">Entrar com Face ID da próxima vez?</h1>
+        <p class="lg-sub">Sem digitar senha. A sua biometria fica só neste aparelho; o Abacaxy guarda apenas uma chave pública.</p>
+        <p id="lg-of-erro" class="login-error" role="alert"></p>
+        <button class="btn btn-primary lg-bt" type="button" id="lg-of-sim">Ativar</button>
+        <button class="btn lg-bt" type="button" id="lg-of-nao">Agora não</button>
+      </div>
     </div>
   </div>
 

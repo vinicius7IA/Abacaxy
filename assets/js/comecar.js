@@ -378,5 +378,5 @@
     api('perguntar', { mensagens: hist }).then(function (j) { CHAT[CHAT.length - 1] = { role: 'assistant', content: j.resposta }; }, function (x) { CHAT[CHAT.length - 1] = { role: 'assistant', content: x.message }; }).then(pintarChat);
   };
 
-  if (TOKEN) iniciar(); else mostrarEntrada(/entrar/.test(location.search));
+  if (TOKEN) iniciar(); else mostrarEntrada(location.hash === '#esqueci' ? 'esqueci' : /entrar/.test(location.search));
 })();

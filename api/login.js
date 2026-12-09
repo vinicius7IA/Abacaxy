@@ -4,7 +4,8 @@
 // - Transição: enquanto o dono ainda não criou o acesso por e-mail, a senha única da Vercel (ABACAXI_PASSWORD)
 //   continua entrando ({senha} sem e-mail). Depois que existe um acesso por e-mail, ela deixa de valer.
 // Segurança: 8 erros da mesma origem em 15 min bloqueiam a origem por 15 min (contagem no banco, IP só como HMAC).
-const { env, sign, safeEqual, send, rpc, origem, conferirSenha, hashSenha, legadoPermitido, emailValido } = require('./_lib');
+const crypto = require('crypto');
+const { env, sign, verify, bearer, safeEqual, send, rpc, origem, conferirSenha, hashSenha, legadoPermitido, emailValido } = require('./_lib');
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIAS = 7;
 
@@ -26,12 +27,15 @@ module.exports = async (req, res) => {
     await espera(600); // atrasa quem tenta adivinhar
     return send(res, 401, { erro: erro || 'login_invalido', restam: depois && !depois.bloqueado ? depois.restam : 0 });
   };
-  if (!senha || senha.length > 256) return falhou();
   const exp = Date.now() + DIAS * 24 * 3600 * 1000;
   const ok = async (payload, destino) => {
     await limite('ok');
     send(res, 200, { token: sign({ exp, ...payload }), expira: new Date(exp).toISOString(), tipo: payload.tipo || 'dono', destino });
   };
+  if (typeof b.acao === 'string' && b.acao.startsWith('fid_')) {
+    try { return await faceId(req, res, b, ok, falhou); } catch (e) { return b.acao === 'fid_entrar' ? falhou('faceid_invalido') : send(res, 400, { erro: 'faceid_falhou' }); }
+  }
+  if (!senha || senha.length > 256) return falhou();
 
   try {
     if (email) {
@@ -57,3 +61,85 @@ module.exports = async (req, res) => {
     return send(res, 503, { erro: 'indisponivel' });
   }
 };
+
+// ------------------------------------------------------------------ Face ID / Touch ID (WebAuthn, sem dependências)
+// O aparelho guarda a chave privada; o banco guarda só a chave pública. O desafio é assinado (dura 2 min).
+const b64u = (buf) => Buffer.from(buf).toString('base64url');
+const de64 = (s) => Buffer.from(String(s || ''), 'base64url');
+const sha = (buf) => crypto.createHash('sha256').update(buf).digest();
+function rpDe(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().split(':')[0].toLowerCase();
+  return host;
+}
+function origemOk(origin, rp) {
+  try { const u = new URL(origin); return u.hostname === rp && (u.protocol === 'https:' || rp === 'localhost' || rp === '127.0.0.1'); } catch (_) { return false; }
+}
+function conferirCliente(b, rp, tipo) {
+  const d = verify(b.desafio_token, 'wa');
+  if (!d || d.rp !== rp) throw new Error('desafio');
+  const cd = JSON.parse(de64(b.client_data).toString('utf8'));
+  if (cd.type !== tipo || cd.challenge !== d.c || !origemOk(cd.origin, rp)) throw new Error('client_data');
+  const ad = de64(b.auth_data);
+  if (ad.length < 37 || !ad.subarray(0, 32).equals(sha(Buffer.from(rp)))) throw new Error('rp');
+  const flags = ad[32];
+  if (!(flags & 0x01) || !(flags & 0x04)) throw new Error('sem_verificacao'); // presença + biometria/código do aparelho
+  return { d, ad, contador: ad.readUInt32BE(33) };
+}
+async function contaPorEmail(conta, email) {
+  if (conta === 'dono') {
+    const d = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email } });
+    return d && d.id ? { payload: { uid: d.id, nome: d.nome || 'Presidente', papel: d.papel }, destino: '/' } : null;
+  }
+  const c = await rpc('abacaxi_cli_conta_buscar', { p_email: email });
+  return c && c.usuario_id ? { payload: { tipo: 'cliente', uid: c.usuario_id, emp: c.empresa_id, nome: c.nome || '', ...(c.trocar_senha ? { trocar: 1 } : {}) }, destino: '/comecar.html' } : null;
+}
+// sessão atual (dono ou cliente) que pede para ativar/gerenciar o Face ID; o e-mail tem de ser o da própria conta
+async function sessaoComEmail(req, email) {
+  const t = bearer(req);
+  const dono = verify(t, 'dono'), cli = dono ? null : verify(t, 'cliente');
+  const s = dono || cli;
+  if (!s || !s.uid || !emailValido(email)) return null;
+  const conta = dono ? 'dono' : 'cliente';
+  const c = await contaPorEmail(conta, email);
+  return c && c.payload.uid === s.uid ? { conta, uid: s.uid, nome: s.nome || '' } : null;
+}
+async function faceId(req, res, b, ok, falhou) {
+  const rp = rpDe(req);
+  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+  const desafio = (extra) => {
+    const c = b64u(crypto.randomBytes(32));
+    return { desafio: c, desafio_token: sign({ tipo: 'wa', c, rp, exp: Date.now() + 2 * 60 * 1000, ...(extra || {}) }), rp };
+  };
+  if (b.acao === 'fid_desafio') return send(res, 200, desafio());
+  if (b.acao === 'fid_entrar') {
+    const { ad, contador } = conferirCliente(b, rp, 'webauthn.get');
+    const pk = await rpc('abacaxi_passkey', { p_payload: { op: 'buscar', id: String(b.id || '').slice(0, 512) } });
+    if (!pk) return falhou('faceid_desconhecido');
+    const dados = Buffer.concat([ad, sha(de64(b.client_data))]);
+    const chave = crypto.createPublicKey({ key: de64(pk.chave_publica), format: 'der', type: 'spki' });
+    const okAss = crypto.verify(pk.alg === -8 ? null : 'sha256', dados, chave, de64(b.assinatura));
+    if (!okAss) return falhou('faceid_invalido');
+    if (pk.contador > 0 && contador > 0 && contador <= pk.contador) return falhou('faceid_invalido');
+    const conta = await contaPorEmail(pk.conta, pk.email);
+    if (!conta) return falhou('faceid_desconhecido');
+    await rpc('abacaxi_passkey', { p_payload: { op: 'usar', id: pk.id, contador } });
+    return ok(conta.payload, conta.destino);
+  }
+  const s = await sessaoComEmail(req, email);
+  if (!s) return send(res, 401, { erro: 'sessao' });
+  if (b.acao === 'fid_opcoes') return send(res, 200, { ...desafio({ uid: s.uid }), usuario: { id: b64u(Buffer.from(String(s.uid))), nome: email, exibir: s.nome || email } });
+  if (b.acao === 'fid_ativar') {
+    const { d, contador } = conferirCliente(b, rp, 'webauthn.create');
+    if (d.uid !== s.uid) return send(res, 401, { erro: 'sessao' });
+    const alg = Number(b.alg);
+    if (![-7, -257, -8].includes(alg)) return send(res, 400, { erro: 'alg' });
+    crypto.createPublicKey({ key: de64(b.chave_publica), format: 'der', type: 'spki' }); // valida a chave
+    const id = String(b.id || '');
+    if (!/^[A-Za-z0-9_-]{16,512}$/.test(id)) return send(res, 400, { erro: 'id' });
+    await rpc('abacaxi_passkey', { p_payload: { op: 'salvar', id, conta: s.conta, email, chave_publica: String(b.chave_publica), alg, contador, aparelho: String(b.aparelho || '').slice(0, 80) } });
+    return send(res, 200, { ok: true });
+  }
+  if (b.acao === 'fid_listar') return send(res, 200, { aparelhos: await rpc('abacaxi_passkey', { p_payload: { op: 'listar', email } }) });
+  if (b.acao === 'fid_remover') { await rpc('abacaxi_passkey', { p_payload: { op: 'remover', email, id: String(b.id || '') } }); return send(res, 200, { ok: true }); }
+  return send(res, 400, { erro: 'acao' });
+}
