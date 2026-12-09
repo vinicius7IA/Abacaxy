@@ -95,7 +95,9 @@
     robo: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>',
     filtro: '<svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>',
     mais: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
-    seta: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+    seta: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    fechar: '<svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6M19 5v14"/></svg>',
+    abrir: '<svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6M5 5v14"/></svg>'
   };
 
   function passa(ep) {
@@ -147,7 +149,9 @@
       var rec = recolhidas[l.id];
       return '<section class="tb-list' + (rec ? ' rec' : '') + (total ? '' : ' vazia') + ' l-' + l.id + (novaFase ? ' fase-ini' : '') + '" data-drop="' + l.drop + '" data-lista="' + l.id + '" style="--fase:' + f.cor + '">' +
         (novaFase ? '<div class="tb-fase">' + esc(f.nome) + '</div>' : '<div class="tb-fase vazia"></div>') +
-        '<div class="tb-list-in"><header class="tb-list-h"><button type="button" class="tb-list-t" data-recolher="' + l.id + '" title="' + (rec ? 'Expandir' : 'Recolher') + ' lista"><span>' + esc(l.nome) + '</span><span class="tb-count">' + (cards.length !== total ? cards.length + '/' : '') + total + '</span></button></header>' +
+        '<div class="tb-list-in"><header class="tb-list-h">' + (rec
+          ? '<button type="button" class="tb-list-t" data-recolher="' + l.id + '" title="Abrir a lista ' + esc(l.nome) + '" aria-expanded="false">' + IC.abrir + '<span>' + esc(l.nome) + '</span><span class="tb-count">' + (cards.length !== total ? cards.length + '/' : '') + total + '</span></button>'
+          : '<div class="tb-list-t"><span>' + esc(l.nome) + '</span><span class="tb-count">' + (cards.length !== total ? cards.length + '/' : '') + total + '</span></div><button type="button" class="tb-rec" data-recolher="' + l.id + '" title="Fechar a lista" aria-label="Fechar a lista ' + esc(l.nome) + '" aria-expanded="true">' + IC.fechar + '</button>') + '</header>' +
         (rec ? '' : '<div class="tb-cards">' + (cards.length ? cards.map(cartaoHTML).join('') : '<div class="tb-empty">' + (l.id === 'revisao' ? 'Nada para revisar' : 'Sem cartões') + '</div>') + '</div>' +
           (l.id === 'pauta' ? '<button type="button" class="tb-add" data-novo>' + IC.mais + 'Adicionar cartão</button>' : '')) +
         '</div></section>';
@@ -439,7 +443,7 @@
     board.addEventListener('click', function (e) {
       var b = e.target.closest('[data-aprovar],[data-ajuste]');
       if (b) { e.stopPropagation(); var ep0 = achar(b.getAttribute('data-aprovar') || b.getAttribute('data-ajuste')); if (ep0) abrirRevisao(ep0, b.hasAttribute('data-aprovar') ? 'aprovar' : 'ajuste'); return; }
-      var r = e.target.closest('[data-recolher]');
+      var r = e.target.closest('[data-recolher]') || (e.target.closest('.tb-list.rec') && e.target.closest('.tb-list.rec').querySelector('[data-recolher]'));
       if (r) { var id = r.getAttribute('data-recolher'); recolhidas[id] = !recolhidas[id]; try { localStorage.setItem('abacaxy_listas_recolhidas', JSON.stringify(recolhidas)); } catch (x) {} desenhar(); return; }
       if (e.target.closest('[data-novo]')) { abrirNovo(); return; }
       var card = e.target.closest('.tb-card'); if (!card) return;

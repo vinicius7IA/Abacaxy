@@ -820,3 +820,46 @@ body.nav-open .fab-chat{display:none}
 /* ---------- Sem zoom no celular: toque sem atraso nem zoom duplo; campos com 16px (o iPhone dá zoom sozinho abaixo disso) */
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (max-width:900px){input,select,textarea,[contenteditable]{font-size:16px!important}}
+
+/* ---------- Quadro compacto + colunas que fecham (seta) */
+.tb-board{gap:8px}
+.tb-list{flex-basis:228px}
+.tb-list.vazia:not(.rec){flex-basis:168px}
+@media (min-width:1700px){.tb-list{flex-basis:248px}}
+.tb-fase{font-size:9.5px;height:18px;padding:0 4px 4px}
+.tb-list-in{border-radius:12px}
+.tb-list-h{display:flex;align-items:center;gap:2px;padding:6px 6px 2px}
+.tb-list-h .tb-list-t{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 4px 3px 6px;font-size:12.5px;font-weight:700;color:var(--text)}
+.tb-list-h .tb-list-t>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-count{font-size:11px;padding:1px 7px}
+.tb-rec{all:unset;box-sizing:border-box;flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;color:var(--text-3);cursor:pointer;transition:background .15s,color .15s}
+.tb-rec:hover{background:rgba(255,255,255,.07);color:var(--text)}
+.tb-rec:focus-visible{outline:2px solid var(--brand)}
+.tb-rec svg,.tb-list.rec .tb-list-t svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tb-cards{gap:6px;padding:3px 6px 6px}
+.tb-card{border-radius:9px}
+.tb-card-in{padding:7px 8px 7px}
+.tb-labels{gap:3px;margin-bottom:4px}
+.tb-lbl{font-size:10px;padding:3px 6px}
+.tb-card h4{font-size:12.5px;line-height:1.32}
+.tb-bdg{font-size:11px;gap:3px}
+.tb-bdg svg{width:12px;height:12px}
+.tb-foot .tb-av{width:22px;height:22px;font-size:9px}
+.tb-empty{font-size:11.5px;padding:10px 6px}
+.tb-add{font-size:12.5px;padding:6px 8px;margin:0 6px 6px}
+.tb-acoes .btn{min-height:30px;padding:4px 10px;font-size:12px}
+.tb-nota{font-size:11.5px}
+/* coluna fechada: faixa fina com o nome em pé, como no Trello */
+.tb-list.rec{flex:0 0 42px}
+.tb-list.rec .tb-list-in{min-height:200px;cursor:pointer}
+.tb-list.rec .tb-list-h{padding:6px 0}
+.tb-list.rec .tb-list-t{all:unset;box-sizing:border-box;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text);border-radius:8px}
+.tb-list.rec .tb-list-t:hover{color:var(--brand)}
+.tb-list.rec .tb-list-t>span:not(.tb-count){writing-mode:vertical-rl;white-space:nowrap;overflow:visible}
+@media (max-width:760px){
+  .tb-cards{overflow-y:auto}
+  .tb-list.rec .tb-list-in{min-height:0}
+  .tb-list.rec .tb-list-t{flex-direction:row;justify-content:flex-start;padding:6px 8px}
+  .tb-list.rec .tb-list-t>span:not(.tb-count){writing-mode:horizontal-tb;flex:1}
+  .tb-card h4{font-size:14px}
+}
