@@ -255,7 +255,7 @@
 
   function rotaAtiva() {
     var hash = (ROOT.location && ROOT.location.hash) || '';
-    var path = hash.replace(/^#/, '') || '/escritorio';
+    var path = hash.replace(/^#/, '') || '/visao-geral';
     if (path.charAt(0) !== '/') path = '/' + path;
     return path;
   }
@@ -435,7 +435,7 @@
     if (!mount) return;
     var path = rotaAtiva();
     if (path === '/') {
-      ROOT.location.hash = '#/escritorio';
+      ROOT.location.hash = '#/visao-geral';
       return;
     }
     var achado = encontrarPagina(path);
@@ -949,6 +949,7 @@
     function concluir(j) {
       if (j.tipo === 'cliente') { try { ROOT.localStorage.setItem('abacaxy_cliente', j.token); } catch (e) {} ROOT.location.href = j.destino || '/comecar'; return Promise.resolve(); }
       salvarToken(j.token);
+      try { if (ROOT.history && ROOT.history.replaceState) ROOT.history.replaceState(null, '', '#/visao-geral'); else ROOT.location.hash = '#/visao-geral'; } catch (e) {}
       return carregarDoBackend().then(function () { if (erro) erro.textContent = ''; mostrarShell(); boot(); });
     }
     function falha(err, alvo) {
