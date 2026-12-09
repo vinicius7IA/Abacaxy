@@ -87,42 +87,78 @@ section{padding:110px 0;position:relative}
 .conecta .mu{height:26px;width:auto}
 .conecta img:hover{transform:translateY(-3px)}
 
-/* hero: palco organizado (cartão de revisão + avisos do Abacaxy + mascotes) */
-@keyframes surge{from{opacity:0;transform:translateY(40px) scale(.9)}to{opacity:1;transform:none}}
-.palco{position:relative;height:560px}
-.palco::before{content:"";position:absolute;left:50%;top:50%;width:520px;height:520px;transform:translate(-45%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(163,230,53,.22),transparent);filter:blur(10px)}
-.revisao{position:absolute;z-index:3;right:20px;top:100px;width:370px;border-radius:24px;background:linear-gradient(180deg,#171b16,#0f120f);border:1px solid rgba(255,255,255,.12);padding:14px;box-shadow:0 50px 100px -40px rgba(0,0,0,.95),0 0 0 1px rgba(163,230,53,.12);animation:surge 1s var(--ease) .25s both}
-.rev-top{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--t2);margin:2px 4px 12px}
-.rev-top i{width:7px;height:7px;border-radius:50%;background:var(--amarelo);animation:pulso 1.6s ease-out infinite}
-.rev-top span{margin-left:auto;color:var(--t3);font-weight:600}
-.revisao .thumb{border-radius:14px;aspect-ratio:16/9;object-fit:cover;width:100%}
-.rev-meta{display:flex;gap:10px;align-items:center;margin:12px 4px 0}
-.rev-meta img{width:32px;height:32px;border-radius:50%;flex:none}
-.rev-meta b{display:block;font-size:14px;line-height:1.3;letter-spacing:-.01em}
-.rev-meta span{display:block;font-size:12px;color:var(--t3)}
-.rev-et{display:flex;flex-wrap:wrap;gap:6px;margin:12px 4px 0}
-.rev-et span{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(163,230,53,.1);color:var(--verde)}
-.rev-bts{display:flex;gap:8px;margin-top:14px}
-.rev-bts span{flex:1;text-align:center;font-size:13px;font-weight:800;padding:11px;border-radius:999px;border:1px solid var(--borda2);color:var(--t2)}
-.rev-bts em{font-style:normal}
-.rev-bts span.ok{flex:1.6;background:var(--degrade);color:#0b1204;border:0;animation:pulso 2s ease-out infinite}
-.mascote{position:absolute;filter:drop-shadow(0 30px 40px rgba(0,0,0,.7));animation:surge 1s var(--ease) var(--atraso,.6s) both,flutua 6s ease-in-out calc(var(--atraso,.6s) + 1s) infinite}
-.m-muse{z-index:4;left:-24px;bottom:24px;width:150px;--r:-4deg}
-.m-caxy{z-index:2;right:44px;top:-22px;width:118px;--r:6deg;--atraso:.9s;animation:surge 1s var(--ease) .9s both,espia 5s ease-in-out 2s infinite}
-@keyframes espia{0%,100%{transform:translateY(0) rotate(6deg)}50%{transform:translateY(-10px) rotate(2deg)}}
-.balao{position:absolute;z-index:5;left:-30px;bottom:232px;padding:9px 14px;border-radius:14px 14px 14px 4px;background:#fff;color:#111;font-size:12.5px;font-weight:700;box-shadow:0 14px 30px -10px rgba(0,0,0,.6);display:flex;align-items:center;gap:8px;animation:surge .8s var(--ease) 1.2s both,flutua 6s ease-in-out 2s infinite}
+/* hero: computador com o canal aberto + aviso do Muse + avisos do Abacaxy + Caxy */
+@keyframes surge{from{opacity:0;transform:translateY(40px) scale(.94)}to{opacity:1;transform:none}}
+.palco{position:relative;height:540px}
+.palco::before{content:"";position:absolute;left:50%;top:48%;width:560px;height:520px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(163,230,53,.2),transparent);filter:blur(10px)}
+.note{position:absolute;z-index:2;left:0;top:96px;width:min(500px,84%);animation:surge 1s var(--ease) .2s both}
+.tela{border-radius:16px 16px 6px 6px;background:#1c1f1c;padding:9px 9px 12px;border:1px solid rgba(255,255,255,.12);box-shadow:0 60px 110px -40px rgba(0,0,0,.95),0 0 0 1px rgba(163,230,53,.1)}
+.yt-tela{border-radius:9px;background:#0f0f0f;overflow:hidden;padding:0 0 12px}
+.ytb{display:flex;align-items:center;gap:7px;padding:8px 12px;font-size:12px;font-weight:800;letter-spacing:-.02em}
+.ytb img{width:20px;height:auto}
+.ytb .busca{margin:0 auto;width:42%;height:18px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:#121212}
+.ytb .av{width:18px;height:18px;border-radius:50%}
+.yt-tela .ban{width:calc(100% - 24px);margin:0 12px;border-radius:9px;aspect-ratio:6/1;object-fit:cover}
+.can{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
+.can>img{width:42px;height:42px;border-radius:50%;flex:none}
+.can b{display:block;font-size:14px;letter-spacing:-.02em;line-height:1.2}
+.can span{display:block;font-size:10.5px;color:#aaa}
+.can .ins{margin-left:auto;flex:none;font-size:10.5px;font-weight:800;padding:6px 11px;border-radius:999px;background:#f1f1f1;color:#0f0f0f}
+.abs{display:flex;gap:16px;padding:4px 12px 0;font-size:11px;font-weight:700;color:#aaa;border-bottom:1px solid rgba(255,255,255,.08)}
+.abs span{padding:6px 0}.abs .on{color:#fff;box-shadow:inset 0 -2px #fff}
+.vids{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:10px 12px 0}
+.vids figure{position:relative;margin:0}
+.vids img{width:100%;border-radius:7px;aspect-ratio:16/9;object-fit:cover}
+.vids figcaption{font-size:10px;font-weight:700;line-height:1.3;margin-top:5px;color:#f1f1f1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vids figcaption small{display:block;font-weight:500;color:#aaa;font-size:9.5px;margin-top:1px}
+.vids .ag{position:absolute;left:5px;top:5px;font-size:9px;font-weight:800;padding:3px 7px;border-radius:999px;background:var(--degrade);color:#0b1204;animation:pulso 2s ease-out infinite}
+.base{position:relative;height:16px;margin:0 -7%;border-radius:0 0 18px 18px;background:linear-gradient(180deg,#2a2e2a,#151715);border:1px solid rgba(255,255,255,.1);border-top:0}
+.base::before{content:"";position:absolute;left:50%;top:0;width:18%;height:6px;transform:translateX(-50%);border-radius:0 0 8px 8px;background:#0d0f0d}
+.muse-av{position:absolute;z-index:4;left:-26px;bottom:44px;display:flex;align-items:center;gap:11px;padding:9px 16px 9px 9px;border-radius:20px;background:rgba(250,250,247,.97);color:#111;box-shadow:0 24px 50px -16px rgba(0,0,0,.8);animation:surge .9s var(--ease) 1s both,flutua 6s ease-in-out 2s infinite}
+.muse-av video{width:54px;height:54px;border-radius:50%;object-fit:cover;flex:none;background:#f1f1f1}
+.muse-av small{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:#6b6b6b}
+.muse-av small img{height:10px;width:auto}
+.muse-av b{display:flex;align-items:center;gap:7px;font-size:14px;color:#111;letter-spacing:-.01em}
+.muse-av span.q{display:block;font-size:11px;color:#555}
 .digita{display:inline-flex;gap:3px}
-.digita b{width:5px;height:5px;border-radius:50%;background:#2f6bff;animation:pisca 1.2s infinite}
-.digita b:nth-child(2){animation-delay:.2s}.digita b:nth-child(3){animation-delay:.4s}
+.digita i{width:5px;height:5px;border-radius:50%;background:#2f6bff;animation:pisca 1.2s infinite}
+.digita i:nth-child(2){animation-delay:.2s}.digita i:nth-child(3){animation-delay:.4s}
 @keyframes pisca{0%,100%{opacity:.25}50%{opacity:1}}
-.avisos{position:absolute;z-index:5;left:0;top:10px;width:290px;height:80px}
-.toast{position:absolute;left:0;width:100%;display:flex;gap:11px;align-items:center;padding:11px 14px 11px 11px;border-radius:18px;background:rgba(22,26,21,.94);border:1px solid var(--borda2);backdrop-filter:blur(12px);box-shadow:0 20px 40px -18px rgba(0,0,0,.9);opacity:0;animation:toast 9s var(--ease) infinite}
+.m-caxy{position:absolute;z-index:3;right:-4px;bottom:30px;width:104px;filter:drop-shadow(0 26px 34px rgba(0,0,0,.75));--r:4deg;animation:surge 1s var(--ease) 1.2s both,flutua 6.5s ease-in-out 2.2s infinite}
+.avisos{position:absolute;z-index:5;right:0;top:10px;width:300px;height:80px}
+.toast{position:absolute;left:0;width:100%;display:flex;gap:11px;align-items:center;padding:11px 14px 11px 11px;border-radius:18px;background:rgba(22,26,21,.95);border:1px solid var(--borda2);backdrop-filter:blur(12px);box-shadow:0 20px 40px -18px rgba(0,0,0,.9);opacity:0;animation:toast 9s var(--ease) infinite}
 .toast img{width:36px;height:36px;border-radius:10px;flex:none;object-fit:cover;background:#000}
 .toast small{display:block;font-size:10.5px;color:var(--t3);font-weight:600}
 .toast b{display:block;font-size:13px;line-height:1.3}
 .toast span{display:block;font-size:11.5px;color:var(--t2)}
 .toast:nth-child(1){animation-delay:0s}.toast:nth-child(2){animation-delay:3s}.toast:nth-child(3){animation-delay:6s}
 @keyframes toast{0%{opacity:0;transform:translateY(-14px) scale(.96)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(10px) scale(.97)}}
+
+/* método */
+.met{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:m}
+.mc{position:relative;border-radius:26px;border:1px solid var(--borda);background:var(--card);padding:28px;overflow:hidden;transition:transform .35s var(--ease),border-color .35s}
+.mc:hover{transform:translateY(-4px);border-color:rgba(163,230,53,.35)}
+.mc::before{content:"";position:absolute;inset:-40% -40% auto auto;width:240px;height:240px;border-radius:50%;background:radial-gradient(closest-side,rgba(163,230,53,.12),transparent)}
+.mc .n{position:relative;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--degrade);color:#0b1204;font-weight:800}
+.mc h3{position:relative;font-size:22px;margin:18px 0 8px;letter-spacing:-.03em}
+.mc p{position:relative;color:var(--t2);font-size:14.5px}
+.chips{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.chips span{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(163,230,53,.08);color:var(--verde);border:1px solid rgba(163,230,53,.2)}
+.lgs{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.lgs img{height:26px;width:auto}
+.ganhos{position:relative;list-style:none;display:grid;gap:12px;margin-top:14px}
+.ganhos li{font-size:14px;color:var(--t2)}
+.ganhos li b{display:block;color:var(--t);font-size:14.5px}
+.ganhos .lgs{margin-top:8px;gap:10px}.ganhos .lgs img{height:20px}
+.aviso-r{text-align:center;font-size:12.5px;color:var(--t3);margin-top:18px}
+
+/* por que a gente */
+.dif{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.dc{border-radius:22px;border:1px solid var(--borda);background:var(--card);padding:24px;transition:border-color .3s,transform .3s var(--ease)}
+.dc:hover{border-color:rgba(163,230,53,.35);transform:translateY(-3px)}
+.dc svg{width:34px;height:34px;padding:7px;border-radius:10px;background:rgba(163,230,53,.1);stroke:var(--verde);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dc h3{font-size:18px;margin:14px 0 6px;letter-spacing:-.02em}
+.dc p{font-size:14px;color:var(--t2)}
 
 /* faixa de vídeos */
 .faixa{padding:30px 0 10px}
@@ -149,7 +185,9 @@ section{padding:110px 0;position:relative}
 .peca.aprova::after{display:none}
 .peca.muse{background:radial-gradient(70% 60% at 50% 35%,rgba(47,107,255,.22),transparent 70%),var(--card)}
 .peca.muse::after{display:none}
-.peca.muse .foto{inset:26px 0 auto;height:62%;object-fit:contain;animation:flutua 6s ease-in-out infinite;filter:drop-shadow(0 24px 30px rgba(0,0,0,.6))}
+.peca.jolly{justify-content:space-between;background:radial-gradient(70% 60% at 50% 30%,rgba(47,107,255,.18),transparent 70%),var(--card)}
+.peca.jolly::after{display:none}
+.peca.jolly video{position:relative;margin:24px 24px 0;border-radius:20px;width:calc(100% - 48px);aspect-ratio:16/10;object-fit:cover;object-position:50% 40%;background:#f4f4f2;box-shadow:0 30px 60px -30px rgba(0,0,0,.9)}
 .peca.aprova{justify-content:space-between}
 .cartao-ap{position:relative;margin:24px 24px 0;border-radius:18px;background:#121512;border:1px solid var(--borda2);padding:12px;box-shadow:0 30px 60px -30px rgba(0,0,0,.9)}
 .cartao-ap img{border-radius:10px;aspect-ratio:16/9;object-fit:cover;width:100%}
@@ -301,7 +339,7 @@ section{padding:110px 0;position:relative}
 .final .lead{margin:0 auto 32px}
 .final .nota{font-size:13.5px;color:var(--t3);margin-top:18px}
 .final .nota b{color:var(--verde)}
-.final .m1{position:absolute;left:-150px;bottom:-40px;width:170px;--r:-6deg;animation:flutua 6s ease-in-out infinite;filter:drop-shadow(0 30px 40px rgba(0,0,0,.7))}
+.final .m1{position:absolute;left:-150px;bottom:-10px;width:150px;height:150px;border-radius:50%;object-fit:cover;background:#f4f4f2;--r:-6deg;animation:flutua 6s ease-in-out infinite;filter:drop-shadow(0 30px 40px rgba(0,0,0,.7))}
 .final .m2{position:absolute;right:-150px;bottom:-30px;width:150px;--r:5deg;animation:flutua 7s ease-in-out -2s infinite;filter:drop-shadow(0 30px 40px rgba(0,0,0,.7))}
 
 footer{padding:44px 0 110px;border-top:1px solid var(--borda);color:var(--t3);font-size:12.5px}
@@ -319,7 +357,9 @@ footer .legais a{color:var(--t2)}
   .nav nav{display:none}
   .nav .acoes{margin-left:auto}
   .hero .w,.porque{grid-template-columns:1fr}
-  .palco{height:540px;max-width:640px;width:100%;margin:10px auto 0}
+  .palco{height:520px;max-width:640px;width:100%;margin:10px auto 0}
+  .met,.dif{grid-template-columns:1fr 1fr}
+  .met .mc:last-child{grid-column:span 2}
   .trio{grid-template-columns:1fr 1fr}
   .trio .peca:first-child{grid-column:span 2}
   .bento{grid-template-columns:1fr}
@@ -344,21 +384,27 @@ footer .legais a{color:var(--t2)}
   .hero{padding:40px 0 20px}
   .hero h1{font-size:clamp(30px,9.6vw,44px);margin:18px 0 16px}
   .hero-cta .btn{width:100%}
-  .palco{height:470px;margin-top:6px}
+  .palco{height:420px;margin-top:6px}
   .palco::before{width:340px;height:340px}
-  .revisao{width:258px;right:0;top:100px;padding:11px;border-radius:20px}
-  .rev-top span{display:none}
-  .rev-bts em{display:none}
-  .balao{display:none}
-  .rev-meta b{font-size:12.5px}.rev-meta span{font-size:11px}.rev-meta img{width:26px;height:26px}
-  .rev-et{gap:4px}.rev-et span{font-size:10px;padding:3px 7px}
-  .rev-bts span{font-size:12px;padding:9px}
-  .m-muse{width:104px;left:-6px;bottom:4px}
-  .m-caxy{width:80px;right:14px;top:6px}
-  .avisos{width:calc(100% - 92px);top:0}
+  .note{top:74px;width:86%;left:0}
+  .tela{padding:6px 6px 8px;border-radius:12px 12px 5px 5px}
+  .yt-tela{padding-bottom:8px}
+  .ytb{padding:6px 8px;font-size:10px}.ytb img{width:15px}.ytb .busca{height:13px}.ytb .av{width:13px;height:13px}
+  .yt-tela .ban{width:calc(100% - 16px);margin:0 8px;border-radius:6px}
+  .can{padding:7px 8px 4px;gap:7px}.can>img{width:28px;height:28px}.can b{font-size:11px}.can span{font-size:8.5px}.can .ins{font-size:8.5px;padding:4px 8px}
+  .abs{gap:10px;padding:2px 8px 0;font-size:9px}.abs span{padding:4px 0}
+  .vids{gap:5px;padding:7px 8px 0}.vids figcaption{font-size:8px}.vids figcaption small{display:none}.vids .ag{font-size:7px;padding:2px 5px;left:3px;top:3px}
+  .muse-av{left:-4px;bottom:0;padding:7px 12px 7px 7px;gap:8px;border-radius:16px}
+  .muse-av video{width:40px;height:40px}
+  .muse-av b{font-size:12px}.muse-av small{font-size:9.5px}.muse-av span.q{display:none}
+  .m-caxy{width:62px;right:-6px;bottom:40px}
+  .avisos{width:calc(100% - 10px);top:0}
   .toast{padding:9px 12px 9px 9px;gap:9px;border-radius:15px}
   .toast img{width:30px;height:30px}
   .toast b{font-size:12px}.toast span{font-size:10.5px}
+  .met,.dif{grid-template-columns:1fr}
+  .met .mc:last-child{grid-column:auto}
+  .mc{padding:22px}
   .trilho img{width:190px}
   .trio{grid-template-columns:1fr}
   .trio .peca:first-child{grid-column:auto}
@@ -407,9 +453,9 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
   <div>
     <span class="selo ent e1"><i></i>Canais no YouTube sem aparecer</span>
     <h1 class="ent e2"><span>Escolha o nicho.</span><span><em>Aprove o vídeo.</em></span></h1>
-    <p class="lead ent e3">O resto é com o seu Muse: pesquisa, roteiro, narração, edição, capa e postagem no seu canal.</p>
+    <p class="lead ent e3">O seu Muse faz tema, pesquisa, roteiro, narração, edição, legenda, capa e tags. O Abacaxy organiza a produção e você só aprova o que vai ao ar.</p>
     <div class="hero-cta ent e4"><a class="btn" href="#planos">Quero meu canal rodando <span class="seta">→</span></a><a class="btn sec" href="#por-dentro">Ver por dentro</a></div>
-    <div class="conecta ent e5"><span>Você conecta só o</span><img class="mu" src="/assets/img/marcas/muse-logo.svg" alt="Muse" title="Muse"><span>e ele usa</span><span class="lg"><img src="/assets/img/marcas/youtube-logo.webp" alt="YouTube" title="YouTube"><img src="/assets/img/marcas/instagram-logo.webp" alt="Instagram" title="Instagram"><img src="/assets/img/marcas/tiktok-logo.webp" alt="TikTok" title="TikTok"><img src="/assets/img/marcas/shopee-logo.webp" alt="Shopee" title="Shopee"></span></div>
+    <div class="conecta ent e5"><span>Você conecta só o</span><img class="mu" src="/assets/img/marcas/muse-logo.svg" alt="Muse" title="Muse"><span>e ele trabalha com 8 plataformas</span><span class="lg"><img src="/assets/img/marcas/youtube.svg" alt="YouTube" title="YouTube"><img src="/assets/img/marcas/instagram.svg" alt="Instagram" title="Instagram"><img src="/assets/img/marcas/tiktok.svg" alt="TikTok" title="TikTok"><img src="/assets/img/marcas/facebook.svg" alt="Facebook" title="Facebook"><img src="/assets/img/marcas/shopee.svg" alt="Shopee" title="Shopee"><img src="/assets/img/marcas/mercadolivre.svg" alt="Mercado Livre" title="Mercado Livre"><img src="/assets/img/marcas/amazon.svg" alt="Amazon" title="Amazon"><img src="/assets/img/marcas/kiwify.svg" alt="Kiwify" title="Kiwify"></span></div>
   </div>
   <div class="palco" aria-hidden="true">
     <div class="avisos ent e6">
@@ -417,16 +463,22 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
       <div class="toast"><img src="/assets/img/apple-touch-icon.png" alt=""><div><small>Abacaxy · agora</small><b>Vídeo pronto para você aprovar</b><span>Dobra da Página · toque para ver</span></div></div>
       <div class="toast"><img src="/assets/img/apple-touch-icon.png" alt=""><div><small>Abacaxy · 19h</small><b>Publicado no YouTube</b><span>Dobra da Página · no horário marcado</span></div></div>
     </div>
-    <img class="mascote m-caxy" src="/assets/img/inst/caxy-solto.webp" alt="">
-    <div class="revisao">
-      <div class="rev-top"><i></i>Para você aprovar<span>Dobra da Página</span></div>
-      <img class="thumb" src="/assets/img/vendas/dobra/t5.webp" alt="">
-      <div class="rev-meta"><img src="/assets/img/vendas/dobra/logo.webp" alt=""><div><b>Hábitos Atômicos: o resumo em 30 minutos</b><span>Vídeo longo · feito pelo seu Muse</span></div></div>
-      <div class="rev-et"><span>✓ Roteiro</span><span>✓ Narração</span><span>✓ Edição</span><span>✓ Capa</span><span>✓ SEO</span></div>
-      <div class="rev-bts"><span>Ajustar</span><span class="ok">Aprovar<em> e agendar</em></span></div>
+    <div class="note">
+      <div class="tela"><div class="yt-tela">
+        <div class="ytb"><img src="/assets/img/marcas/youtube.svg" alt="">YouTube<span class="busca"></span><img class="av" src="/assets/img/vendas/dobra/logo.webp" alt=""></div>
+        <img class="ban" src="/assets/img/vendas/dobra/banner.webp" alt="">
+        <div class="can"><img src="/assets/img/vendas/dobra/logo.webp" alt=""><div><b>Dobra da Página</b><span>@dobradapagina · resumos de livros, narrados</span></div><span class="ins">Inscrever-se</span></div>
+        <div class="abs"><span>Início</span><span class="on">Vídeos</span><span>Shorts</span><span>Playlists</span></div>
+        <div class="vids">
+          <figure><img src="/assets/img/vendas/dobra/t5.webp" alt=""><i class="ag">Agendado · 19h</i><figcaption>Hábitos Atômicos: o resumo em 30 minutos<small>feito pelo seu Muse</small></figcaption></figure>
+          <figure><img src="/assets/img/vendas/dobra/t4.webp" alt=""><figcaption>Pai Rico, Pai Pobre: o resumo em 30 minutos<small>feito pelo seu Muse</small></figcaption></figure>
+          <figure><img src="/assets/img/vendas/dobra/t7.webp" alt=""><figcaption>O Homem Mais Rico da Babilônia: o resumo<small>feito pelo seu Muse</small></figcaption></figure>
+        </div>
+      </div></div>
+      <div class="base"></div>
     </div>
-    <div class="balao">Narrando <span class="digita"><b></b><b></b><b></b></span></div>
-    <img class="mascote m-muse" src="/assets/img/inst/muse-feliz.webp" alt="">
+    <div class="muse-av"><video autoplay muted loop playsinline preload="metadata" poster="/assets/img/marcas/muse-jolly-trabalhando.webp"><source src="/assets/img/marcas/muse-jolly-trabalhando.mp4" type="video/mp4"></video><div><small><img src="/assets/img/marcas/muse-logo.svg" alt="">· agora</small><b>Narrando <span class="digita"><i></i><i></i><i></i></span></b><span class="q">Hábitos Atômicos · parte 3 de 5</span></div></div>
+    <img class="m-caxy" src="/assets/img/inst/caxy-solto.webp" alt="">
   </div>
 </div></section>
 
@@ -443,13 +495,33 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
     <p class="lead rv d1">Três peças, uma linha de produção. Ninguém aparece, ninguém grava a voz.</p>
   </div>
   <div class="trio">
-    <article class="peca rv"><img class="foto" src="/assets/img/inst/muse-laptop.webp" alt="Mascote do Muse trabalhando no computador" loading="lazy"><div class="tx"><span class="tag">O seu Muse · Meta</span><h3>Faz o trabalho pesado</h3><p>Pesquisa o tema, escreve o roteiro, narra, monta o vídeo e cria a capa.</p></div></article>
+    <article class="peca jolly rv"><video autoplay muted loop playsinline preload="metadata" poster="/assets/img/marcas/muse-jolly-trabalhando.webp" aria-label="Jolly, o mascote do Muse, trabalhando no computador"><source src="/assets/img/marcas/muse-jolly-trabalhando.mp4" type="video/mp4"></video><div class="tx"><span class="tag">O seu Muse · Meta</span><h3>Faz o trabalho pesado</h3><p>Tema, pesquisa, roteiro, narração, edição, legenda, capa e tags.</p></div></article>
     <article class="peca rv d1"><img class="foto" src="/assets/img/caxy/caxy-trabalhando.webp" alt="Caxy, o mascote do Abacaxy, no computador" loading="lazy"><div class="tx"><span class="tag">Caxy · Abacaxy</span><h3>Organiza a produção</h3><p>Diz ao Muse o que fazer e em que ordem, guarda tudo e agenda as postagens.</p></div></article>
     <article class="peca aprova rv d2">
       <div class="cartao-ap"><img src="/assets/img/vendas/dobra/t5.webp" alt="" loading="lazy"><div class="ln"><img src="/assets/img/vendas/dobra/logo.webp" alt="">Dobra da Página · pronto</div><div class="bts"><span>Ajustar</span><span class="ok">Aprovar</span></div></div>
       <div class="tx"><span class="tag">Você</span><h3>Decide o que vai ao ar</h3><p>Todo vídeo sobe não listado. Você aprova e ele é publicado no horário.</p></div>
     </article>
   </div>
+</div></section>
+
+<section id="metodo" style="padding-top:0"><div class="w">
+  <div class="cab centro">
+    <h2 class="rv"><span>O método Abacaxy:</span><em>produz, aparece, lucra.</em></h2>
+    <p class="lead rv d1">Canais e perfis dark que rodam sozinhos. A IA produz em massa, o conteúdo chega em quem compra e você ganha de mais de um jeito.</p>
+  </div>
+  <div class="met">
+    <article class="mc rv"><span class="n">1</span><h3>A IA produz em massa</h3><p>O seu Muse faz um vídeo atrás do outro, todo dia, sem você gravar nada.</p>
+      <div class="chips"><span>Tema</span><span>Pesquisa</span><span>Roteiro</span><span>Narração</span><span>Edição</span><span>Legenda</span><span>Capa</span><span>Tags</span></div></article>
+    <article class="mc rv d1"><span class="n">2</span><h3>Aparece para quem compra</h3><p>Os vídeos vão para onde o público do seu nicho já está, no formato de cada rede.</p>
+      <div class="lgs"><img src="/assets/img/marcas/youtube.svg" alt="YouTube" title="YouTube" loading="lazy"><img src="/assets/img/marcas/tiktok.svg" alt="TikTok" title="TikTok" loading="lazy"><img src="/assets/img/marcas/instagram.svg" alt="Instagram" title="Instagram" loading="lazy"><img src="/assets/img/marcas/facebook.svg" alt="Facebook" title="Facebook" loading="lazy"></div></article>
+    <article class="mc rv d2"><span class="n">3</span><h3>Você lucra de 3 jeitos</h3>
+      <ul class="ganhos">
+        <li><b>Monetização das plataformas</b>YouTube, TikTok e Facebook pagam criadores, cada um com as suas regras.</li>
+        <li><b>Comissão de afiliado</b>Produtos digitais e físicos ligados ao tema do vídeo.<span class="lgs"><img src="/assets/img/marcas/kiwify.svg" alt="Kiwify" title="Kiwify" loading="lazy"><img src="/assets/img/marcas/shopee.svg" alt="Shopee" title="Shopee" loading="lazy"><img src="/assets/img/marcas/mercadolivre.svg" alt="Mercado Livre" title="Mercado Livre" loading="lazy"><img src="/assets/img/marcas/amazon.svg" alt="Amazon" title="Amazon" loading="lazy"></span></li>
+        <li><b>Publis e venda do canal</b>Canal com público atrai marcas e também pode ser vendido.</li>
+      </ul></article>
+  </div>
+  <p class="aviso-r rv">Quem conecta as plataformas é o seu Muse, com a sua autorização. Resultado não é garantido: depende do nicho, da constância e das regras de cada plataforma.</p>
 </div></section>
 
 <section id="por-que" style="padding-top:0"><div class="w porque">
@@ -526,13 +598,13 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
     <h2 class="rv"><span>Do zero ao primeiro vídeo</span><em>em 4 passos.</em></h2>
   </div>
   <div class="passos">
-    <div class="passo rv"><span class="n">1</span><h3>Conecte o Muse</h3><p>Uma vez só. Sem escrever prompt.</p></div>
+    <div class="passo rv"><span class="n">1</span><h3>Conecte o Muse</h3><p>Uma vez só, sem escrever prompt. Ele cuida das outras plataformas.</p></div>
     <div class="passo rv d1"><span class="n">2</span><h3>Escolha o nicho</h3><p>Público, voz e formato: longo, Shorts ou os dois.</p></div>
     <div class="passo rv d2"><span class="n">3</span><h3>A produção roda</h3><p>Etapa por etapa, sem você mexer.</p></div>
     <div class="passo rv d3"><span class="n">4</span><h3>Aprove</h3><p>E o vídeo vai ao ar no horário marcado.</p></div>
   </div>
   <div class="linha rv" id="linha">
-    <span class="et">Pesquisa</span><span class="sp">→</span><span class="et">Pauta</span><span class="sp">→</span><span class="et">Roteiro</span><span class="sp">→</span><span class="et">Narração</span><span class="sp">→</span><span class="et">Montagem</span><span class="sp">→</span><span class="et">Thumbnail</span><span class="sp">→</span><span class="et">SEO</span><span class="sp">→</span><span class="et voce">Sua aprovação</span><span class="sp">→</span><span class="et">Agendamento</span><span class="sp">→</span><span class="et fim">Postagem no YouTube</span>
+    <span class="et">Tema</span><span class="sp">→</span><span class="et">Pesquisa</span><span class="sp">→</span><span class="et">Roteiro</span><span class="sp">→</span><span class="et">Narração</span><span class="sp">→</span><span class="et">Edição</span><span class="sp">→</span><span class="et">Legenda</span><span class="sp">→</span><span class="et">Capa</span><span class="sp">→</span><span class="et">Tags</span><span class="sp">→</span><span class="et voce">Sua aprovação</span><span class="sp">→</span><span class="et">Agendamento</span><span class="sp">→</span><span class="et fim">Postagem</span>
   </div>
 </div></section>
 
@@ -547,12 +619,26 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
     </ul></div>
     <div class="lado bom rv d1"><h3>Com o Abacaxy</h3><ul>
       <li>A produção roda todo dia, no seu Muse</li>
-      <li>Roteiro, narração, edição, capa e SEO prontos</li>
+      <li>Roteiro, narração, edição, legenda, capa e tags prontos</li>
       <li>Agenda e metas do canal no mesmo lugar</li>
       <li>Sem ideia? O Muse pesquisa os temas</li>
     </ul></div>
   </div>
   <p class="conta rv">O canal inteiro no Criador: <b>R$ 47 por mês</b>, menos de <b>R$ 1,60 por dia</b>.</p>
+</div></section>
+
+<section id="por-que-nos" style="padding-top:0"><div class="w">
+  <div class="cab centro">
+    <h2 class="rv"><span>Por que fechar com a gente</span><em>e não com mais um curso.</em></h2>
+  </div>
+  <div class="dif">
+    <div class="dc rv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l14 8-14 8z"/></svg><h3>Não é curso. É a produção rodando</h3><p>Nada de aula para assistir. A fila de vídeos anda todo dia, organizada pelo Abacaxy e feita pelo seu Muse.</p></div>
+    <div class="dc rv d1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><h3>Zero prompt</h3><p>O Abacaxy já sabe o que pedir ao Muse em cada etapa. Você escolhe o nicho e pronto.</p></div>
+    <div class="dc rv d2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3>Nada vai ao ar sem você</h3><p>Todo vídeo sobe não listado. Você assiste, aprova e ele é publicado no horário marcado.</p></div>
+    <div class="dc rv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Suas contas continuam suas</h3><p>As conexões ficam cifradas e você desconecta quando quiser. Seguimos a LGPD.</p></div>
+    <div class="dc rv d1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><h3>Testado em canais de verdade</h3><p>Os canais desta página são do fundador e rodam no Abacaxy todos os dias.</p></div>
+    <div class="dc rv d2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><h3>Fala com quem fez</h3><p>Atendimento pelo WhatsApp, direto com o time que construiu a ferramenta.</p></div>
+  </div>
 </div></section>
 
 <section id="planos" style="padding-top:0"><div class="w">
@@ -567,11 +653,11 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
       <div class="preco"><small>R$</small><b>47</b><span>/mês</span></div>
       <span class="dia">menos de R$ 1,60 por dia</span>
       <ul>
-        <li><span><b>1 canal</b> no YouTube</span></li>
-        <li><span>Vídeo longo e Shorts</span></li>
-        <li><span>Linha de produção completa</span></li>
-        <li><span>Agenda e aprovação</span></li>
-        <li><span>Metas e marcos</span></li>
+        <li><span><b>1 canal</b></span></li>
+        <li><span>Conexão com o seu Muse, sem prompt</span></li>
+        <li><span>Linha de produção do tema à postagem</span></li>
+        <li><span>Aprovação antes de ir ao ar</span></li>
+        <li><span>Escritório: sua equipe trabalhando ao vivo</span></li>
       </ul>
       <a class="btn" data-wa="Criador" href="https://wa.me/5571993357290" target="_blank" rel="noopener">Assinar Criador</a>
     </article>
@@ -583,10 +669,10 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
       <span class="dia">menos de R$ 3,25 por dia</span>
       <ul>
         <li><span>Tudo do <b>Criador</b></span></li>
-        <li><span><b>Até 3 canais</b> no YouTube</span></li>
-        <li><span>O Muse posta também no Instagram e no TikTok</span></li>
-        <li><span>Links da Shopee nas descrições</span></li>
-        <li><span>Financeiro e relatórios</span></li>
+        <li><span><b>Até 3 canais</b></span></li>
+        <li><span>Vídeo longo e Shorts</span></li>
+        <li><span>Links de afiliado da Shopee nas descrições</span></li>
+        <li><span>Assistente do Abacaxy para tirar dúvidas</span></li>
       </ul>
       <a class="btn" data-wa="Pro" href="https://wa.me/5571993357290" target="_blank" rel="noopener">Assinar Pro <span class="seta">→</span></a>
     </article>
@@ -597,15 +683,14 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
       <span class="dia">menos de R$ 4,90 por dia</span>
       <ul>
         <li><span>Tudo do <b>Pro</b></span></li>
-        <li><span><b>Canais ilimitados</b>, com uso justo</span></li>
-        <li><span>Escritório com todos os agentes</span></li>
-        <li><span>Sala de reunião com os agentes</span></li>
-        <li><span>Atendimento prioritário</span></li>
+        <li><span><b>Até 10 canais</b></span></li>
+        <li><span>Atendimento direto pelo WhatsApp</span></li>
+        <li><span>Primeiro a receber as novidades</span></li>
       </ul>
       <a class="btn" data-wa="Infinite" href="https://wa.me/5571993357290" target="_blank" rel="noopener">Assinar Infinite</a>
     </article>
   </div>
-  <p class="obs rv">Cancele quando quiser. Precisa de uma conta do Muse, da Meta.</p>
+  <p class="obs rv">Cancele quando quiser. Precisa de uma conta do Muse, da Meta. Em breve na sua área: financeiro, relatórios e sala de reunião com os agentes.</p>
   <div class="impl rv">
     <div class="tx"><b>Quer que a gente monte tudo?</b><span>A gente conecta o Muse, configura o canal e põe o primeiro vídeo na produção. A partir de R$ 497.</span><br><span class="vagas"><i></i>Só 10 vagas nesse valor</span></div>
     <a class="btn sec" data-wa="Implementação" href="https://wa.me/5571993357290" target="_blank" rel="noopener"><img class="wa-ic" src="/assets/img/marcas/whatsapp-logo.webp" alt="">Falar no WhatsApp</a>
@@ -630,14 +715,17 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
     <details class="rv"><summary>Preciso saber prompt ou edição?</summary><p>Não. O Abacaxy já sabe o que pedir ao Muse em cada etapa. Você escolhe o nicho e aprova.</p></details>
     <details class="rv"><summary>Preciso ter o Muse?</summary><p>Sim. Tudo roda na sua conta do Muse, da Meta. A conexão é feita uma vez.</p></details>
     <details class="rv"><summary>Posta sem eu ver?</summary><p>Nunca. Todo vídeo sobe não listado e só é publicado depois da sua aprovação.</p></details>
-    <details class="rv"><summary>Quantos canais posso ter?</summary><p>Criador: 1. Pro: até 3. Infinite: sem limite, com uso justo.</p></details>
+    <details class="rv"><summary>Quantos canais posso ter?</summary><p>Criador: 1. Pro: até 3. Infinite: até 10.</p></details>
+    <details class="rv"><summary>Funciona só no YouTube?</summary><p>Não. O YouTube é o principal, mas o seu Muse também trabalha com Instagram, TikTok e Facebook, e com links de afiliado da Shopee, Mercado Livre, Amazon e Kiwify. Quem conecta essas plataformas é o seu Muse, com a sua autorização.</p></details>
+    <details class="rv"><summary>Quanto tempo vou gastar por dia?</summary><p>O tempo de assistir e aprovar os vídeos. A pesquisa, o roteiro, a narração e a edição ficam com o seu Muse.</p></details>
+    <details class="rv"><summary>Não sei qual nicho escolher. E agora?</summary><p>O Abacaxy já traz nichos prontos, com o tom, o gancho e os cuidados de cada um. Você escolhe o que mais combina com você.</p></details>
     <details class="rv"><summary>Vocês garantem resultado?</summary><p>Não. Ninguém pode garantir inscritos, views ou dinheiro. O Abacaxy organiza e automatiza a produção; o resultado depende do nicho, da constância e do YouTube.</p></details>
     <details class="rv"><summary>Posso cancelar?</summary><p>Pode, quando quiser. Os planos são mensais e sem fidelidade.</p></details>
   </div>
 </div></section>
 
 <section class="final"><div class="w">
-  <img class="m1" src="/assets/img/inst/muse-acena.webp" alt="" aria-hidden="true">
+  <video class="m1" autoplay muted loop playsinline preload="none" poster="/assets/img/marcas/muse-jolly-acena.webp" aria-hidden="true"><source src="/assets/img/marcas/muse-jolly-acena.mp4" type="video/mp4"></video>
   <img class="m2" src="/assets/img/inst/caxy-estrela.webp" alt="" aria-hidden="true">
   <h2 class="rv"><span>Seu próximo vídeo</span><em>já podia estar no ar.</em></h2>
   <p class="lead rv d1">Escolha o nicho, conecte o Muse e aprove o primeiro vídeo.</p>
@@ -648,7 +736,7 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
 <footer><div class="w">
   <span class="marca"><img src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy" width="1334" height="363"></span>
   <span class="legais"><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade e LGPD</a> · <a href="/privacidade#cookies">Cookies</a> · <a href="/comecar">Área do cliente</a></span>
-  <span>Muse, o mascote do Muse, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. TikTok é uma marca da ByteDance. Shopee é uma marca da Sea Limited. O Abacaxy é uma ferramenta independente, sem vínculo com essas empresas, que trabalha junto com o seu Muse, com a sua autorização. Fotos de pessoas: banco de imagens (Pexels).</span>
+  <span>Muse, o mascote do Muse, Facebook, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. TikTok é uma marca da ByteDance. Shopee é uma marca da Sea Limited. Mercado Livre é uma marca do Mercado Libre. Amazon é uma marca da Amazon.com. Kiwify é uma marca da Kiwify. O Abacaxy é uma ferramenta independente, sem vínculo com essas empresas, que trabalha junto com o seu Muse, com a sua autorização. Fotos de pessoas: banco de imagens (Pexels).</span>
 </div></footer>
 
 <div class="fixa" id="fixa"><span><b>A partir de R$ 47/mês</b>sem fidelidade</span><a class="btn" href="#planos">Começar</a></div>

@@ -27,7 +27,11 @@
   <!-- Entrada: só entrar (a conta nasce no 1º acesso com o e-mail da compra) -->
   <main id="entrada" class="entrada" hidden>
     <section class="cartao entrada-card">
-      <img class="caxy" src="assets/img/caxy/caxy-acordando.webp" alt="" width="120" height="120">
+      <div class="ent-mascotes" aria-hidden="true">
+        <img class="ent-caxy" src="/assets/img/inst/caxy-solto.webp" alt="" width="222" height="520">
+        <div class="ent-muse"><video autoplay muted loop playsinline preload="metadata" poster="/assets/img/marcas/muse-jolly-acena.webp"><source src="/assets/img/marcas/muse-jolly-acena.mp4" type="video/mp4"></video></div>
+        <span class="ent-balao">Bora produzir?</span>
+      </div>
       <h1 id="entrada-titulo">Entrar</h1>
       <p class="sub" id="entrada-sub">Use o e-mail da sua compra e a senha que você recebeu no grupo.</p>
       <form id="f-entrar" class="form" autocomplete="on">
@@ -37,8 +41,22 @@
         <p class="msg" id="m-entrar" role="alert"></p>
         <p class="troca"><a href="#" id="ir-esqueci">Esqueci a senha</a></p>
       </form>
-      <div id="esqueci" class="form" hidden>
-        <p class="sub">Peça a redefinição no grupo do WhatsApp do Abacaxy, com o e-mail da sua compra. A equipe volta a sua senha para a senha inicial do grupo e, ao entrar, você cria uma senha nova.</p>
+      <div id="esqueci" hidden>
+        <form id="f-cod1" class="form" autocomplete="on">
+          <p class="sub">Digite o e-mail da sua compra. Vamos mandar um código de 6 números para você criar uma senha nova.</p>
+          <label>E-mail da compra<input name="email" type="email" required maxlength="160" autocomplete="email" inputmode="email"></label>
+          <button class="btn" type="submit">Enviar código</button>
+          <p class="msg" id="m-cod1" role="alert"></p>
+        </form>
+        <form id="f-cod2" class="form" hidden autocomplete="on">
+          <p class="sub">Mandamos o código para <b id="cod-para"></b>. Ele vale por 15 minutos. Olhe também o spam.</p>
+          <label>Código<input name="codigo" type="text" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label>
+          <label>Nova senha <small>(10+ caracteres, letras e números)</small><input name="senha" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+          <label>Repita a nova senha<input name="senha2" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+          <button class="btn" type="submit">Salvar e entrar</button>
+          <p class="msg" id="m-cod2" role="alert"></p>
+          <p class="troca"><a href="#" id="cod-reenviar">Não chegou? Enviar de novo</a></p>
+        </form>
         <p class="troca"><a href="#" id="ir-entrar">Voltar para entrar</a></p>
       </div>
       <form id="f-trocar" class="form" hidden autocomplete="on">
@@ -50,6 +68,12 @@
       </form>
     </section>
   </main>
+
+  <div id="carregando" class="carregando" hidden role="status" aria-live="polite">
+    <img src="/assets/img/inst/caxy-solto.webp" alt="" width="222" height="520">
+    <div class="car-barra"><i></i></div>
+    <span id="car-txt">Abrindo a sua conta…</span>
+  </div>
 
   <!-- Área do cliente -->
   <div id="app" class="app" hidden>

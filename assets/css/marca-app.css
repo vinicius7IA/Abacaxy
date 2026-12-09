@@ -1554,3 +1554,7 @@ html[data-tema="claro"] select option{color:#0b1220}html[data-tema="claro"] sele
 /* logos de plataforma: só o símbolo, sem caixa */
 img[src*="-logo.webp"] { border-radius: 0 !important; box-shadow: none !important; background: none !important; padding: 0 !important; object-fit: contain !important; border: 0 !important; }
 .ig-logo { background: none !important; }
+/* Caxy do botão Chat e do menu: cabeça inteira (sem zoom), com um balanço leve */
+.fab-chat img,.nav-baxi{object-fit:contain!important;transform-origin:50% 90%;animation:caxy-bal 3.2s ease-in-out infinite}
+@keyframes caxy-bal{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-4deg) translateY(-1px)}60%{transform:rotate(3deg) translateY(0)}}
+@media (prefers-reduced-motion:reduce){.fab-chat img,.nav-baxi{animation:none}}

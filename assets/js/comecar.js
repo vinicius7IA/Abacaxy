@@ -37,7 +37,48 @@
       : modo === 'esqueci' ? '' : 'Use o e-mail da sua compra e a senha que você recebeu no grupo.';
     $('#entrada-sub').hidden = modo === 'esqueci';
   }
-  $('#ir-esqueci').onclick = function (e) { e.preventDefault(); mostrarEntrada('esqueci'); };
+  $('#ir-esqueci').onclick = function (e) {
+    e.preventDefault(); mostrarEntrada('esqueci');
+    $('#f-cod1').hidden = false; $('#f-cod2').hidden = true; $('#m-cod1').textContent = '';
+    var em = $('#f-entrar').email.value; if (em && !$('#f-cod1').email.value) $('#f-cod1').email.value = em;
+  };
+  // Esqueci a senha: código de 6 números por e-mail (conferido só no servidor) e senha nova.
+  var COD = { token: '', email: '' };
+  var WA = 'https://wa.me/5571993357290?text=' + encodeURIComponent('Oi! Preciso trocar a senha do Abacaxy.');
+  function postLogin(dados) {
+    return fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._st = r.status; return j; }); }, function () { throw new Error('Sem conexão. Tente de novo.'); });
+  }
+  function pedirCodigo(email, m, b) {
+    m.textContent = ''; if (b) b.disabled = true;
+    return postLogin({ acao: 'codigo_pedir', email: email }).then(function (j) {
+      if (j._st === 429) throw new Error('Muitos pedidos seguidos. Espere alguns minutos.');
+      if (j.erro === 'email_nao_configurado') { m.innerHTML = 'O envio de código por e-mail está em manutenção. <a href="' + WA + '" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a> que a gente troca a sua senha.'; return false; }
+      if (j.erro === 'email_invalido') throw new Error('Confira o e-mail.');
+      if (!j.ok || !j.token) throw new Error('Não deu para enviar agora. Tente de novo.');
+      COD.token = j.token; COD.email = email; $('#cod-para').textContent = email;
+      $('#f-cod1').hidden = true; $('#f-cod2').hidden = false; $('#m-cod2').textContent = '';
+      setTimeout(function () { $('#f-cod2').codigo.focus(); }, 50);
+      return true;
+    }).catch(function (x) { m.textContent = x.message; }).then(function (r) { if (b) b.disabled = false; return r; });
+  }
+  $('#f-cod1').onsubmit = function (e) { e.preventDefault(); var f = e.target; pedirCodigo(f.email.value.trim().toLowerCase(), $('#m-cod1'), f.querySelector('button')); };
+  $('#cod-reenviar').onclick = function (e) { e.preventDefault(); if (COD.email) pedirCodigo(COD.email, $('#m-cod2'), null).then(function (ok) { if (ok) toast('Enviamos um código novo.'); }); };
+  $('#f-cod2').onsubmit = function (e) {
+    e.preventDefault(); var f = e.target, b = f.querySelector('button'), m = $('#m-cod2'); m.textContent = '';
+    if (f.senha.value !== f.senha2.value) { m.textContent = 'As duas senhas não são iguais.'; return; }
+    b.disabled = true;
+    postLogin({ acao: 'codigo_confirmar', token: COD.token, codigo: f.codigo.value, senha: f.senha.value }).then(function (j) {
+      if (j._st === 429) throw new Error('Muitas tentativas. Peça um código novo daqui a alguns minutos.');
+      if (j.erro === 'codigo_expirado') throw new Error('O código venceu. Toque em "Enviar de novo".');
+      if (j.erro === 'senha_fraca') throw new Error(j.msg || 'Escolha uma senha mais forte.');
+      if (!j.token) throw new Error('Código incorreto. Confira os 6 números.');
+      f.reset(); COD.token = '';
+      if (j.tipo === 'cliente') { guardar(j.token); toast('Senha nova salva.'); iniciar(); return; }
+      try { localStorage.setItem('abacaxy_token', j.token); } catch (x) {}
+      location.href = j.destino || '/';
+    }).catch(function (x) { m.textContent = x.message; }).then(function () { b.disabled = false; });
+  };
   $('#ir-entrar').onclick = function (e) { e.preventDefault(); mostrarEntrada('entrar'); };
   $('#f-trocar').onsubmit = function (e) {
     e.preventDefault(); var f = e.target, b = f.querySelector('button'); var m = $('#m-trocar'); m.textContent = '';
@@ -61,13 +102,22 @@
   $('#btn-conta').onclick = function () { PASSO = 'conta'; SUJO = false; render(true); };
 
   // ---------- Estado ----------
+  var FRASES = ['Abrindo a sua conta…', 'Carregando seus canais…', 'Conferindo a conexão com o seu Muse…', 'Buscando a fila de vídeos…', 'Vendo o que está pronto para aprovar…', 'Organizando a sua agenda…', 'Chamando a equipe para o escritório…'];
+  var carT = null;
+  function carregando(on) {
+    var el = $('#carregando'), tx = $('#car-txt'); if (!el) return;
+    clearInterval(carT);
+    if (!on) { el.hidden = true; return; }
+    var i = 0; tx.textContent = FRASES[0]; el.hidden = false;
+    carT = setInterval(function () { i = (i + 1) % FRASES.length; tx.style.opacity = 0; setTimeout(function () { tx.textContent = FRASES[i]; tx.style.opacity = 1; }, 220); }, 1400);
+  }
   function iniciar() {
-    $('#entrada').hidden = true;
+    $('#entrada').hidden = true; carregando(true);
     api('estado').then(function (e) {
       EST = e; $('#topo-dir').hidden = false; $('#assist-btn').hidden = false;
       $('#topo-nome').textContent = e.empresa.nome || '';
       lerHash(); render(true); agendar();
-    }).catch(function (x) { if (TOKEN && x.message) toast(x.message); });
+    }).catch(function (x) { if (TOKEN && x.message) toast(x.message); }).then(function () { carregando(false); });
   }
   function lerHash() {
     var h = location.hash.slice(1); if (!h) return;
