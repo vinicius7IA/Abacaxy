@@ -38,11 +38,12 @@
   var QUADRO = null; /* quadro aberto: { mount, recarregar } · o tempo real só troca os cartões, sem perder a rolagem */
   var compacto = localStorage.getItem('abacaxy_quadro_compacto') === '1';
   /* modo de visualização: quadro (cartões por etapa) ou linha de produção (o que está saindo agora) */
-  var MODO = localStorage.getItem('abacaxy_prod_modo') === 'linha' ? 'linha' : 'quadro';
+  var MODO = ['linha', 'agenda'].indexOf(localStorage.getItem('abacaxy_prod_modo')) >= 0 ? localStorage.getItem('abacaxy_prod_modo') : 'quadro';
   function modoHTML() {
     return '<div class="tb-modo" role="tablist" aria-label="Modo de visualização">' +
       '<button type="button" role="tab" data-modo="quadro" aria-selected="' + (MODO === 'quadro') + '">Quadro</button>' +
-      '<button type="button" role="tab" data-modo="linha" aria-selected="' + (MODO === 'linha') + '">Linha de produção</button></div>';
+      '<button type="button" role="tab" data-modo="linha" aria-selected="' + (MODO === 'linha') + '">Linha de produção</button>' +
+      '<button type="button" role="tab" data-modo="agenda" aria-selected="' + (MODO === 'agenda') + '">Agenda</button></div>';
   }
   function ligarModo(params, mount) {
     mount.querySelectorAll('[data-modo]').forEach(function (b) {
@@ -58,6 +59,21 @@
     function redesenhar() { if (!A.linha) { box.innerHTML = '<p class="tb-dim">Linha de produção não disponível.</p>'; return; } box.innerHTML = A.linha.html(); A.linha.ligar(box, d, redesenhar); }
     redesenhar();
     QUADRO = { mount: mount, recarregar: function () { if (d.open) return; redesenhar(); } };
+  }
+  function renderAgenda(params, mount) {
+    mount.innerHTML = '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() + '</div></div><div class="ag" id="ag-box"></div>';
+    ligarModo(params, mount);
+    var box = mount.querySelector('#ag-box');
+    if (!A.agendaProd) { box.innerHTML = '<p class="tb-dim">Agenda não disponível.</p>'; return; }
+    var o = {
+      eps: function () { return (A.data.episodios && A.data.episodios.episodios) || []; },
+      canais: function () { return (A.data.canais && A.data.canais.canais) || []; },
+      cor: corDe, nome: function (id) { return CURTO[id] || nomeCanal(id); }, capa: capaDe,
+      etapa: function (n) { return LABEL[n]; },
+      abrirNoQuadro: function (ep) { filtros.busca = ep.titulo || ''; MODO = 'quadro'; localStorage.setItem('abacaxy_prod_modo', 'quadro'); QUADRO = null; render(params, mount); }
+    };
+    A.agendaProd.render(box, o);
+    QUADRO = { mount: mount, recarregar: function () { if (box.querySelector('dialog[open]')) return; A.agendaProd.render(box, o); } };
   }
   try { recolhidas = JSON.parse(localStorage.getItem('abacaxy_listas_recolhidas') || '{}'); } catch (e) { recolhidas = {}; }
 
@@ -242,6 +258,7 @@
   /* ---------------------------------------------------------------- render */
   function render(params, mount) {
     if (MODO === 'linha') return renderLinha(params, mount);
+    if (MODO === 'agenda') return renderAgenda(params, mount);
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var online = A.temBackend && A.temBackend();
     var local = online ? {} : lerLocal();
