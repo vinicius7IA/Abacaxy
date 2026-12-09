@@ -13,7 +13,7 @@
   var ORDEM = ['muse', 'youtube', 'instagram', 'shopee', 'nicho', 'formato', 'video'];
   var FOTO = { muse: 'd3', youtube: 'd1', instagram: 'd2', shopee: 'd4', nicho: 'd2', formato: 'd1', video: 'd3', pronto: 'd4' };
   var FOTO_M = { d1: 'm1', d2: 'm2', d3: 'm3', d4: 'm4' };
-  var LOGO = { muse: 'muse-logo.webp', youtube: 'youtube.webp', instagram: 'instagram.webp', shopee: 'shopee.webp' };
+  var LOGO = { muse: 'muse-logo.webp', youtube: 'youtube-logo.webp', instagram: 'instagram-logo.webp', shopee: 'shopee-logo.webp' };
 
   /* Exemplos de canal por nicho (referências para escolher; nada disso vira dado da conta sem o cliente escolher). */
   var NICHO_INFO = {

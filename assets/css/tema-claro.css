@@ -650,3 +650,4 @@ html[data-tema="claro"] .canal-copiar.ok { color:#0b1220; background:#128bf9; bo
 /* ---- ajustes à mão (tema-claro-extra.css) ---- */
 
 html[data-tema="claro"] .muse-mark.sem { background:none; border:0; }
+html[data-tema="claro"] img[src*="tiktok-logo.webp"] { content: url(/assets/img/marcas/tiktok-logo-claro.webp); }

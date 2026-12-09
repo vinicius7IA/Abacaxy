@@ -5,9 +5,9 @@
   var A = window.Abacaxi; if (!A) return;
   var esc = A.utils.escapeHtml;
   var PLAT = {
-    youtube: { nome: 'YouTube Live', logo: '/assets/img/marcas/youtube.webp', cor: '#FF0000', nota: 'Lives nos seus canais · as que você cadastrar aparecem aqui', btn: ['Ver canais', '#/canais'] },
-    tiktok: { nome: 'TikTok LIVE', logo: '/assets/img/marcas/tiktok.webp', cor: '#25F4EE' },
-    shopee: { nome: 'Shopee Live', logo: '/assets/img/marcas/shopee.webp', cor: '#EE4D2D' }
+    youtube: { nome: 'YouTube Live', logo: '/assets/img/marcas/youtube-logo.webp', cor: '#FF0000', nota: 'Lives nos seus canais · as que você cadastrar aparecem aqui', btn: ['Ver canais', '#/canais'] },
+    tiktok: { nome: 'TikTok LIVE', logo: '/assets/img/marcas/tiktok-logo.webp', cor: '#25F4EE' },
+    shopee: { nome: 'Shopee Live', logo: '/assets/img/marcas/shopee-logo.webp', cor: '#EE4D2D' }
   };
   var STATUS = { agendada: 'Agendada', aovivo: 'Ao vivo agora', feita: 'Feita', cancelada: 'Cancelada' };
   var filtro = 'todas';

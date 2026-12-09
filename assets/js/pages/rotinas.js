@@ -455,11 +455,11 @@
       soma('insc', m.inscritos); soma('views', vw); soma('horas', hs); soma('ig', ig); soma('tt', tt); soma('fat', f.v);
       [[m.inscritos, 'inscritos'], [vw, 'views'], [hs, 'horas'], [ig, 'inscritos'], [tt, 'inscritos'], [f.v, 'faturamento']].forEach(function (x) { if (x[0] != null) { var e = escadaAte(x[0], x[1]); total += e.length; conq += e.filter(function (y) { return x[0] >= y; }).length; } });
       return '<article class="card mc-card"><header class="mc-cab">' + (c.logo_url ? '<img src="' + esc(c.logo_url) + '" alt="">' : '') + '<div><h3>' + esc(c.nome) + '</h3><small>' + esc(c.handle || '') + '</small></div></header>' +
-        trilha('Inscritos no YouTube', '/assets/img/marcas/youtube.webp', m.inscritos != null ? Number(m.inscritos) : null, serieCampo(c, 'inscritos'), false, m.nota_inscritos || 'O YouTube não mostra os inscritos deste canal.', 'inscritos') +
-        trilha('Visualizações', '/assets/img/marcas/youtube.webp', vw, serieCampo(c, 'views_total'), false, 'Sem leitura de visualizações ainda.', 'views') +
-        trilha('Horas de exibição', '/assets/img/marcas/youtube.webp', hs, serieCampo(c, 'horas_exibicao'), false, 'Horas: não disponível (sem leitura do YouTube Studio).', 'horas') +
-        trilha('Seguidores no Instagram', '/assets/img/marcas/instagram.webp', ig != null ? Number(ig) : null, serieCampo(c, 'instagram_seguidores'), false, c.instagram ? 'Sem leitura de seguidores ainda.' : 'Instagram não cadastrado neste canal.', 'inscritos') +
-        trilha('Seguidores no TikTok', '/assets/img/marcas/tiktok.webp', tt != null ? Number(tt) : null, serieCampo(c, 'tiktok_seguidores'), false, c.tiktok ? 'Sem leitura de seguidores ainda.' : 'TikTok não cadastrado neste canal.', 'inscritos') +
+        trilha('Inscritos no YouTube', '/assets/img/marcas/youtube-logo.webp', m.inscritos != null ? Number(m.inscritos) : null, serieCampo(c, 'inscritos'), false, m.nota_inscritos || 'O YouTube não mostra os inscritos deste canal.', 'inscritos') +
+        trilha('Visualizações', '/assets/img/marcas/youtube-logo.webp', vw, serieCampo(c, 'views_total'), false, 'Sem leitura de visualizações ainda.', 'views') +
+        trilha('Horas de exibição', '/assets/img/marcas/youtube-logo.webp', hs, serieCampo(c, 'horas_exibicao'), false, 'Horas: não disponível (sem leitura do YouTube Studio).', 'horas') +
+        trilha('Seguidores no Instagram', '/assets/img/marcas/instagram-logo.webp', ig != null ? Number(ig) : null, serieCampo(c, 'instagram_seguidores'), false, c.instagram ? 'Sem leitura de seguidores ainda.' : 'Instagram não cadastrado neste canal.', 'inscritos') +
+        trilha('Seguidores no TikTok', '/assets/img/marcas/tiktok-logo.webp', tt != null ? Number(tt) : null, serieCampo(c, 'tiktok_seguidores'), false, c.tiktok ? 'Sem leitura de seguidores ainda.' : 'TikTok não cadastrado neste canal.', 'inscritos') +
         trilha('Faturamento do mês', '/assets/img/marcas/abacaxy-simbolo.png', f.v, f.serie, true, 'Nenhuma receita deste canal lançada no Financeiro.', 'faturamento') +
         '</article>';
     });

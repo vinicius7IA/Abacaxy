@@ -81,10 +81,11 @@ section{padding:110px 0;position:relative}
 .hero .lead{font-size:clamp(16px,1.4vw,18.5px);max-width:500px}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 30px}
 .conecta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--t3);font-weight:600}
-.conecta .lg{display:flex;gap:8px}
-.conecta img{width:30px;height:30px;border-radius:9px;background:#fff;padding:4px;object-fit:contain;transition:transform .2s}
+.conecta .lg{display:flex}
+.conecta img{height:24px;width:auto;transition:transform .2s}
+.conecta .lg{align-items:center;gap:14px}
+.conecta .mu{height:26px;width:auto}
 .conecta img:hover{transform:translateY(-3px)}
-.conecta img.sem{background:none;padding:2px 0;width:34px}
 
 /* hero: palco com a tela do app */
 .palco{position:relative;height:560px;perspective:1600px}
@@ -366,6 +367,7 @@ footer .legais a{color:var(--t2)}
   .fixa .btn{min-height:44px;padding:10px 20px;font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv,.ent{opacity:1;transform:none;filter:none}.toast:first-child{opacity:1}}
+img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;background:none!important;padding:0!important;object-fit:contain!important;border:0!important}
 </style>
 </head>
 <body>
@@ -384,7 +386,7 @@ footer .legais a{color:var(--t2)}
     <h1 class="ent e2"><span>Escolha o nicho.</span><span><em>Aprove o vídeo.</em></span></h1>
     <p class="lead ent e3">O resto é com o seu Muse: pesquisa, roteiro, narração, edição, capa e postagem no seu canal.</p>
     <div class="hero-cta ent e4"><a class="btn" href="#planos">Quero meu canal rodando <span class="seta">→</span></a><a class="btn sec" href="#por-dentro">Ver por dentro</a></div>
-    <div class="conecta ent e5"><span>Conecta com</span><span class="lg"><img class="sem" src="/assets/img/marcas/muse-logo.webp" alt="Muse" title="Muse"><img src="/assets/img/marcas/youtube.webp" alt="YouTube" title="YouTube"><img src="/assets/img/marcas/instagram.webp" alt="Instagram" title="Instagram"><img src="/assets/img/marcas/tiktok.webp" alt="TikTok" title="TikTok"><img src="/assets/img/marcas/shopee.webp" alt="Shopee" title="Shopee"></span></div>
+    <div class="conecta ent e5"><span>Você conecta só o</span><img class="mu" src="/assets/img/marcas/muse-logo.webp" alt="Muse" title="Muse"><span>e ele usa</span><span class="lg"><img src="/assets/img/marcas/youtube-logo.webp" alt="YouTube" title="YouTube"><img src="/assets/img/marcas/instagram-logo.webp" alt="Instagram" title="Instagram"><img src="/assets/img/marcas/tiktok-logo.webp" alt="TikTok" title="TikTok"><img src="/assets/img/marcas/shopee-logo.webp" alt="Shopee" title="Shopee"></span></div>
   </div>
   <div class="palco" aria-hidden="true">
     <div class="tela"><img src="/assets/img/inst/app-quadro.webp" alt="" width="1500" height="1323"></div>
@@ -425,7 +427,7 @@ footer .legais a{color:var(--t2)}
   <div>
     <h2 class="rv"><span>O post some do feed.</span><em>O vídeo fica e paga.</em></h2>
     <p class="lead rv d1">O vídeo continua aparecendo na busca e nas recomendações. Com o canal monetizado, cada visualização vira receita.</p>
-    <div class="foto-yt rv d2"><img src="/assets/img/inst/estudio.webp" alt="Pessoa editando vídeo no computador" loading="lazy"><span class="chip"><img src="/assets/img/marcas/youtube.webp" alt="">Sem rosto, sem câmera</span></div>
+    <div class="foto-yt rv d2"><img src="/assets/img/inst/estudio.webp" alt="Pessoa editando vídeo no computador" loading="lazy"><span class="chip"><img src="/assets/img/marcas/youtube-logo.webp" alt="">Sem rosto, sem câmera</span></div>
   </div>
   <div class="dados rv d1" id="dados">
     <h3>Quanto da receita de anúncios fica com o criador</h3>
@@ -553,7 +555,7 @@ footer .legais a{color:var(--t2)}
       <ul>
         <li><span>Tudo do <b>Criador</b></span></li>
         <li><span><b>Até 3 canais</b> no YouTube</span></li>
-        <li><span>Instagram e TikTok conectados</span></li>
+        <li><span>O Muse posta também no Instagram e no TikTok</span></li>
         <li><span>Links da Shopee nas descrições</span></li>
         <li><span>Financeiro e relatórios</span></li>
       </ul>
@@ -577,7 +579,7 @@ footer .legais a{color:var(--t2)}
   <p class="obs rv">Cancele quando quiser. Precisa de uma conta do Muse, da Meta.</p>
   <div class="impl rv">
     <div class="tx"><b>Quer que a gente monte tudo?</b><span>A gente conecta o Muse, configura o canal e põe o primeiro vídeo na produção. A partir de R$ 497.</span><br><span class="vagas"><i></i>Só 10 vagas nesse valor</span></div>
-    <a class="btn sec" data-wa="Implementação" href="https://wa.me/5571993357290" target="_blank" rel="noopener"><img class="wa-ic" src="/assets/img/marcas/whatsapp.webp" alt="">Falar no WhatsApp</a>
+    <a class="btn sec" data-wa="Implementação" href="https://wa.me/5571993357290" target="_blank" rel="noopener"><img class="wa-ic" src="/assets/img/marcas/whatsapp-logo.webp" alt="">Falar no WhatsApp</a>
   </div>
 </div></section>
 
@@ -617,7 +619,7 @@ footer .legais a{color:var(--t2)}
 <footer><div class="w">
   <span class="marca"><img src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy" width="1334" height="363"></span>
   <span class="legais"><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade e LGPD</a> · <a href="/privacidade#cookies">Cookies</a> · <a href="/comecar">Área do cliente</a></span>
-  <span>Muse, o mascote do Muse, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. TikTok é uma marca da ByteDance. Shopee é uma marca da Sea Limited. O Abacaxy é uma ferramenta independente, sem vínculo com essas empresas, que se conecta às suas contas com a sua autorização. Fotos de pessoas: banco de imagens (Pexels).</span>
+  <span>Muse, o mascote do Muse, Instagram e WhatsApp são marcas da Meta. YouTube é uma marca do Google. TikTok é uma marca da ByteDance. Shopee é uma marca da Sea Limited. O Abacaxy é uma ferramenta independente, sem vínculo com essas empresas, que trabalha junto com o seu Muse, com a sua autorização. Fotos de pessoas: banco de imagens (Pexels).</span>
 </div></footer>
 
 <div class="fixa" id="fixa"><span><b>A partir de R$ 47/mês</b>sem fidelidade</span><a class="btn" href="#planos">Começar</a></div>
