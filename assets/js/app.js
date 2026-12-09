@@ -1132,23 +1132,24 @@
   /* aviso animado: "Atualizando o Abacaxy" e recarrega; se a pessoa está no meio de algo, só avisa e espera o toque */
   function atualizarApp() {
     if (document.getElementById('upd-tela')) return;
+    var av = document.getElementById('upd-aviso'); if (av) av.remove();
     var t = document.createElement('div'); t.id = 'upd-tela'; t.setAttribute('role', 'status');
-    t.innerHTML = '<div class="upd-box"><span class="upd-anel"><img src="assets/img/caxy/caxy-cabeca-anim.webp" alt="" width="64" height="64"></span><b>Atualizando o Abacaxy</b><small>Subiu uma versão nova. Já volto.</small><i class="upd-barra"><i></i></i></div>';
+    t.innerHTML = '<i class="upd-linha"></i><div class="upd-pilula"><span class="upd-gira"></span>Atualizando</div>';
     document.body.appendChild(t);
     try { sessionStorage.setItem('abacaxy_atualizado', '1'); } catch (e) {}
-    setTimeout(function () { location.reload(); }, 2200);
+    setTimeout(function () { location.reload(); }, 1200);
   }
   function avisoVersao() {
     if (document.getElementById('upd-aviso')) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'upd-aviso'; b.className = 'upd-aviso';
-    b.innerHTML = '<i></i>Versão nova pronta · <b>Atualizar</b>';
+    b.innerHTML = '<i></i>Versão nova · <b>Atualizar</b>';
     b.onclick = function () { b.remove(); atualizarApp(); };
     document.body.appendChild(b);
   }
   try {
     if (sessionStorage.getItem('abacaxy_atualizado')) {
       sessionStorage.removeItem('abacaxy_atualizado');
-      setTimeout(function () { var ok = document.createElement('div'); ok.className = 'upd-ok'; ok.setAttribute('role', 'status'); ok.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>App atualizado'; document.body.appendChild(ok); setTimeout(function () { ok.classList.add('sai'); setTimeout(function () { ok.remove(); }, 400); }, 2600); }, 400);
+      setTimeout(function () { var ok = document.createElement('div'); ok.className = 'upd-ok'; ok.setAttribute('role', 'status'); ok.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Atualizado'; document.body.appendChild(ok); setTimeout(function () { ok.classList.add('sai'); setTimeout(function () { ok.remove(); }, 350); }, 1800); }, 300);
     }
   } catch (e) {}
   checarVersao(); setInterval(checarVersao, 60000);
