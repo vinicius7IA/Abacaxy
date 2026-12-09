@@ -78,6 +78,8 @@
       '<p class="caption" id="av-msg" role="status"></p>';
   }
 
+  var AV = { st: { fase: 'carregando', ligado: false, tipos: TIPOS.map(function (t) { return t[0]; }) }, chave: null, sub: null, pintar: function () {}, iniciado: false };
+
   function secao(id, titulo, sub, corpo, aberta) {
     return '<details class="cfg-sec" id="sec-' + id + '"' + (aberta ? ' open' : '') + '><summary><div><b>' + titulo + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="cfg-seta" aria-hidden="true"></span></summary><div class="cfg-corpo">' + corpo + '</div></details>';
   }
@@ -87,64 +89,65 @@
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var ints = (A.data.integracoes && A.data.integracoes.integracoes) || [];
     var eu = null;
-    var av = { fase: 'carregando', ligado: false, tipos: TIPOS.map(function (t) { return t[0]; }) }, avChave = null, avSub = null;
-    function avPintar(texto, ok) {
+    var av = AV.st; /* estado dos avisos vive fora da tela: re-render não volta para "Verificando" */
+    function avPintarAqui(texto, ok) {
       var c = mount.querySelector('#av-corpo'); if (!c) return;
       c.innerHTML = cartaoAvisos(av); avLigar();
       var sm = mount.querySelector('#sec-avisos summary small'); if (sm) sm.textContent = av.ligado ? 'Ligadas neste aparelho' : 'Venda, comissão, postado, revisão e novo tema';
       if (texto) msg('#av-msg', texto, ok);
     }
+    AV.pintar = avPintarAqui;
     function avCarregar() {
-      if (!pushSuportado()) { av.fase = ehIOS() && !instalado() ? 'instalar' : 'sem_suporte'; return avPintar(); }
+      if (!pushSuportado()) { av.fase = ehIOS() && !instalado() ? 'instalar' : 'sem_suporte'; return AV.pintar(); }
       A.api('/api/conta', { acao: 'push_chave' }).then(function (j) {
-        if (!j || !j.configurado || !j.chave) { av.fase = 'sem_servidor'; return avPintar(); }
-        avChave = j.chave;
-        if (Notification.permission === 'denied') { av.fase = 'bloqueado'; return avPintar(); }
+        if (!j || !j.configurado || !j.chave) { av.fase = 'sem_servidor'; return AV.pintar(); }
+        AV.chave = j.chave;
+        if (Notification.permission === 'denied') { av.fase = 'bloqueado'; return AV.pintar(); }
         return navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; })
           .then(function (reg) { return reg.pushManager.getSubscription(); })
           .then(function (sub) {
-            avSub = sub; av.fase = 'pronto'; av.ligado = false;
-            if (!sub) return avPintar();
+            AV.sub = sub; av.fase = 'pronto'; av.ligado = false;
+            if (!sub) return AV.pintar();
             return A.api('/api/conta', { acao: 'push_ver', inscricao: sub.toJSON() }).then(function (r) {
-              if (r && r.tipos) { av.ligado = true; av.tipos = r.tipos; avPintar(); }
+              if (r && r.tipos) { av.ligado = true; av.tipos = r.tipos; AV.pintar(); }
               else return avSalvar(true); /* inscrito no navegador mas não no servidor: refaz */
             });
           });
-      }).catch(function () { av.fase = 'sem_servidor'; avPintar(); });
+      }).catch(function () { av.fase = 'sem_servidor'; AV.pintar(); });
     }
     function avSalvar(silencioso) {
-      return A.api('/api/conta', { acao: 'push_inscrever', inscricao: avSub.toJSON(), tipos: av.tipos, aparelho: nomeAparelho() })
-        .then(function () { av.ligado = true; avPintar(silencioso ? '' : 'Preferências salvas.', true); });
+      return A.api('/api/conta', { acao: 'push_inscrever', inscricao: AV.sub.toJSON(), tipos: av.tipos, aparelho: nomeAparelho() })
+        .then(function () { av.ligado = true; AV.pintar(silencioso ? '' : 'Preferências salvas.', true); });
     }
     function avAtivar() {
-      av.ocupado = true; avPintar();
+      av.ocupado = true; AV.pintar();
       Notification.requestPermission().then(function (p) {
-        if (p !== 'granted') { av.ocupado = false; av.fase = p === 'denied' ? 'bloqueado' : 'pronto'; return avPintar(p === 'denied' ? '' : 'Permissão não concedida.'); }
+        if (p !== 'granted') { av.ocupado = false; av.fase = p === 'denied' ? 'bloqueado' : 'pronto'; return AV.pintar(p === 'denied' ? '' : 'Permissão não concedida.'); }
         return navigator.serviceWorker.ready.then(function (reg) {
-          return reg.pushManager.getSubscription().then(function (s0) { return s0 || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(avChave) }); });
+          return reg.pushManager.getSubscription().then(function (s0) { return s0 || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(AV.chave) }); });
         }).then(function (sub) {
-          avSub = sub;
+          AV.sub = sub;
           return A.api('/api/conta', { acao: 'push_inscrever', inscricao: sub.toJSON(), tipos: av.tipos, aparelho: nomeAparelho() });
         }).then(function () {
-          av.ocupado = false; av.ligado = true; avPintar('Pronto! Mandamos um aviso de teste.', true);
-          return A.api('/api/conta', { acao: 'push_teste', inscricao: avSub.toJSON() });
+          av.ocupado = false; av.ligado = true; AV.pintar('Pronto! Mandamos um aviso de teste.', true);
+          return A.api('/api/conta', { acao: 'push_teste', inscricao: AV.sub.toJSON() });
         });
-      }).catch(function (err) { av.ocupado = false; avPintar((err && err.message) || 'Não consegui ligar os avisos.'); });
+      }).catch(function (err) { av.ocupado = false; AV.pintar((err && err.message) || 'Não consegui ligar os avisos.'); });
     }
     function avDesligar() {
-      av.ocupado = true; avPintar();
-      var sub = avSub, json = sub && sub.toJSON();
+      av.ocupado = true; AV.pintar();
+      var sub = AV.sub, json = sub && sub.toJSON();
       A.api('/api/conta', { acao: 'push_remover', inscricao: json }).catch(function () {})
         .then(function () { return sub ? sub.unsubscribe() : true; })
-        .then(function () { avSub = null; av.ocupado = false; av.ligado = false; avPintar('Avisos desligados neste aparelho.', true); })
-        .catch(function () { av.ocupado = false; avPintar('Não consegui desligar agora.'); });
+        .then(function () { AV.sub = null; av.ocupado = false; av.ligado = false; AV.pintar('Avisos desligados neste aparelho.', true); })
+        .catch(function () { av.ocupado = false; AV.pintar('Não consegui desligar agora.'); });
     }
     function avLigar() {
       var b = mount.querySelector('#av-ligar'); if (b) b.addEventListener('click', function () { if (av.ligado) avDesligar(); else avAtivar(); });
       var t = mount.querySelector('#av-teste');
       if (t) t.addEventListener('click', function () {
         t.disabled = true; msg('#av-msg', 'Enviando…', true);
-        A.api('/api/conta', { acao: 'push_teste', inscricao: avSub.toJSON() })
+        A.api('/api/conta', { acao: 'push_teste', inscricao: AV.sub.toJSON() })
           .then(function (r) { msg('#av-msg', r && r.enviados ? 'Aviso enviado. Confira a tela do aparelho.' : 'O aviso entrou na fila e chega em instantes.', true); })
           .catch(function (err) { msg('#av-msg', err.message); }).then(function () { t.disabled = false; });
       });
@@ -251,7 +254,7 @@
           .then(function () { carregar(); }).catch(function (err) { msg('#eq-msg', err.message); });
       });
     }
-    if (tela === 'conta') setTimeout(avCarregar, 0);
+    if (tela === 'conta' && !AV.iniciado) { AV.iniciado = true; setTimeout(avCarregar, 0); }
     function carregar() { A.api('/api/conta', { acao: 'eu' }).then(function (j) { eu = j; pintar(); }).catch(function () { eu = { por_email: false, nome: '' }; pintar(); }); }
     pintar(); carregar();
   }
