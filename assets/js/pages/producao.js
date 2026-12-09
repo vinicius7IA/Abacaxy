@@ -250,7 +250,7 @@
       (A.linha ? '<section class="tb-sec"><h4>Entregas de cada etapa</h4>' + A.linha.entregasHTML(ep) + '</section>' : '') +
       '<section class="tb-sec"><h4>' + IC.check + 'Processo <span class="tb-dim">' + pct + '%</span></h4><div class="tb-prog"><i style="width:' + pct + '%"></i></div><ul class="tb-checklist">' + check + '</ul></section>' +
       '<section class="tb-sec"><h4>' + IC.balao + 'Atividade</h4>' +
-      '<form class="tb-coment"><textarea class="input" rows="2" maxlength="2000" placeholder="Escrever um comentário…" aria-label="Comentário"></textarea><button class="btn btn-primary btn-sm" type="submit">Salvar</button></form>' +
+      '<form class="tb-coment"><textarea class="input" data-rascunho="coment:' + esc(ep.id) + '" rows="2" maxlength="2000" placeholder="Escrever um comentário…" aria-label="Comentário"></textarea><button class="btn btn-primary btn-sm" type="submit">Salvar</button></form>' +
       '<div class="tb-hist" id="tb-hist"><p class="tb-dim">Carregando histórico…</p></div></section>' +
       '</div><aside class="tb-m-side"><h5>Ações</h5>' +
       (lista.id === 'revisao' ? '<button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">✓ Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">↩ Pedir ajuste</button>' : '') +
@@ -355,14 +355,14 @@
       var aj = modo === 'ajuste';
       dlg2.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">Revisão humana</span><h3>' + esc(ep.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
         '<p class="secondary">' + (aj ? 'Explique o que o agente precisa corrigir. O cartão volta para Montagem com sua nota.' : 'Ao aprovar, o cartão vai para Aprovados e o agente de publicação posta sozinho.') + '</p>' +
-        '<textarea class="input" id="rev-nota" rows="3" placeholder="' + (aj ? 'Ex.: áudio cortado aos 12:40; trocar a thumbnail' : 'Comentário opcional') + '" style="width:100%;margin-top:12px"></textarea>' +
+        '<textarea class="input" id="rev-nota" data-rascunho="rev:' + esc(ep.id) + '" rows="3" placeholder="' + (aj ? 'Ex.: áudio cortado aos 12:40; trocar a thumbnail' : 'Comentário opcional') + '" style="width:100%;margin-top:12px"></textarea>' +
         '<div class="dlg-acoes"><span></span><div><button class="btn btn-ghost btn-sm" data-fechar type="button">Cancelar</button> <button class="btn ' + (aj ? 'btn-secondary' : 'btn-primary') + ' btn-sm" id="rev-ok" type="button">' + (aj ? 'Pedir ajuste' : 'Aprovar vídeo') + '</button></div></div>';
       dlg2.showModal();
       dlg2.querySelectorAll('[data-fechar]').forEach(function (b) { b.onclick = function () { dlg2.close(); }; });
       dlg2.querySelector('#rev-ok').onclick = function () {
         var nota = dlg2.querySelector('#rev-nota').value.trim();
         if (aj && !nota) { var t = dlg2.querySelector('#rev-nota'); t.focus(); t.placeholder = 'A nota é obrigatória para pedir ajuste'; return; }
-        dlg2.close(); aplicar(ep, aj ? 7 : 9, nota || null);
+        dlg2.close(); if (A.rascunho) A.rascunho.limpar('rev:' + ep.id); aplicar(ep, aj ? 7 : 9, nota || null);
       };
     }
 
@@ -393,7 +393,7 @@
         var ta = this.querySelector('textarea'), txt = ta.value.trim(); if (!txt) { ta.focus(); return; }
         var bt = this.querySelector('button'); bt.disabled = true;
         if (online) {
-          A.api('/api/acao', { acao: 'comentar', video_id: ep.id, texto: txt }).then(function (r) { ep.comentarios_n = r.comentarios_n; ta.value = ''; bt.disabled = false; desenhar(); carregarHist(ep); })
+          A.api('/api/acao', { acao: 'comentar', video_id: ep.id, texto: txt }).then(function (r) { ep.comentarios_n = r.comentarios_n; ta.value = ''; if (A.rascunho) A.rascunho.limpar('coment:' + ep.id); bt.disabled = false; desenhar(); carregarHist(ep); })
             .catch(function (e) { bt.disabled = false; toast(e.message, true); });
         } else {
           var m = lerLocal(); m[ep.id] = m[ep.id] || {}; m[ep.id].comentarios = [{ acao: 'comentario', ator: 'Você (local)', ator_tipo: 'humano', nota: txt, quando: new Date().toISOString() }].concat(m[ep.id].comentarios || []);

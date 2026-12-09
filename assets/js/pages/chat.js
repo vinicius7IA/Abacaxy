@@ -331,7 +331,7 @@
           '<div class="cx-anexos" data-anexos></div>' +
           '<div class="cx-caixa">' +
             '<label class="cx-icone cx-clip" title="Anexar imagem" aria-label="Anexar imagem"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden data-arquivo><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></label>' +
-            '<textarea rows="1" data-texto placeholder="Pergunte ao Caxy…" aria-label="Mensagem para o Caxy"></textarea>' +
+            '<textarea rows="1" data-texto data-rascunho="chat" placeholder="Pergunte ao Caxy…" aria-label="Mensagem para o Caxy"></textarea>' +
             '<button class="cx-enviar" type="submit" data-enviar aria-label="Enviar">↑</button>' +
           '</div>' +
           '<p class="cx-nota" data-nota>O Caxy usa os dados reais do painel e nunca aprova vídeos · quem aprova é você.</p>' +
@@ -464,7 +464,7 @@
       if (!estado.mensagens.length) caixa.innerHTML = '';
       estado.mensagens.push({ papel: 'usuario', texto: texto, imagens: imagens });
       bolhaUsuario(texto, imagens); rolar(); ocupado(true);
-      txt.value = ''; ajustarAltura();
+      txt.value = ''; ajustarAltura(); if (A.rascunho) A.rascunho.limpar('chat');
 
       if (!estado.ia) return responderLocal(texto);
 

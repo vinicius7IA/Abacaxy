@@ -637,6 +637,17 @@
      validada NO SERVIDOR e os dados vêm de /api/data. Sem backend, cai no modo estático (JSON). */
   var backend = null; /* null = não checado; false = indisponível; objeto = health */
   function token() { try { return ROOT.localStorage.getItem('abacaxy_token') || ''; } catch (e) { return ''; } }
+  /* Sessão vencida (ex.: voltou ao app dias depois): limpa e volta ao login com um aviso, sem tela quebrada. */
+  var saindoSessao = false;
+  function sessaoFim() {
+    if (saindoSessao) return; saindoSessao = true;
+    salvarToken(''); try { ROOT.sessionStorage.setItem('abacaxy_sessao_fim', '1'); } catch (e) {}
+    ROOT.location.reload();
+  }
+  function tokenVencido() {
+    var t = token(); if (!t) return false;
+    try { var b = t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'); var d = JSON.parse(atob(b + '==='.slice((b.length + 3) % 4))); return typeof d.exp === 'number' && d.exp <= Date.now(); } catch (e) { return false; }
+  }
   function salvarToken(t) { try { if (t) ROOT.localStorage.setItem('abacaxy_token', t); else ROOT.localStorage.removeItem('abacaxy_token'); } catch (e) {} }
   function checarBackend() {
     if (!ROOT.fetch || location.protocol === 'file:') return Promise.resolve(false);
@@ -661,7 +672,10 @@
   }
   function api(caminho, corpo) {
     return fetch(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify(corpo || {}) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || ('HTTP ' + r.status)); return j; }); });
+      .then(function (r) {
+        if (r.status === 401 && token()) { sessaoFim(); throw new Error('Sua sessão terminou. Entre de novo.'); }
+        return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || ('HTTP ' + r.status)); return j; });
+      });
   }
 
   /* Login: enquanto confere, o cartão vira a animação do Caxy (sem texto vermelho). */
@@ -788,7 +802,7 @@
     }
     DOC.getElementById('lg-email-bt').onclick = function () { passo('email'); };
     folha.addEventListener('click', function (e) {
-      if (e.target.closest('[data-voltar]')) return passo('inicio');
+      if (e.target.closest('[data-voltar]')) { try { ROOT.localStorage.removeItem('abacaxy_cod'); } catch (er) {} return passo('inicio'); }
       var ir = e.target.closest('[data-ir]'); if (ir) return passo(ir.getAttribute('data-ir'));
       var cd = e.target.closest('[data-cod]'); if (cd) abrirCodigo(cd.getAttribute('data-cod'));
     });
@@ -827,6 +841,7 @@
           av.hidden = false; medir(); return false;
         }
         cod.token = j.token; cod.email = email;
+        try { ROOT.localStorage.setItem('abacaxy_cod', JSON.stringify({ modo: cod.modo, token: j.token, email: email, t: Date.now() })); } catch (e) {}
         DOC.getElementById('cod-para').textContent = email;
         DOC.getElementById('cod-erro2').textContent = '';
         passo('cod2'); reenvioEm(45);
@@ -837,6 +852,14 @@
         er.textContent = err.message === 'muitas_tentativas' ? 'Muitos pedidos seguidos. Espere 15 minutos e tente de novo.' : err.message === 'email_invalido' ? 'Confira o e-mail.' : 'Não deu para enviar agora. Tente de novo em instantes.';
         medir(); return false;
       });
+    }
+    function retomarCodigo() {
+      var c = null; try { c = JSON.parse(ROOT.localStorage.getItem('abacaxy_cod') || 'null'); } catch (e) {}
+      if (!c || !c.token || Date.now() - c.t > 15 * 60 * 1000) { try { ROOT.localStorage.removeItem('abacaxy_cod'); } catch (e) {} return; }
+      abrirCodigo(c.modo); ce.value = c.email; cod.token = c.token; cod.email = c.email;
+      DOC.getElementById('cod-para').textContent = c.email; passo('cod2');
+      var falta = 45 - Math.round((Date.now() - c.t) / 1000); if (falta > 0) reenvioEm(falta);
+      return true;
     }
     DOC.getElementById('cod-f1').addEventListener('submit', function (e) { e.preventDefault(); pedirCodigo(this.querySelector('button[type=submit]')); });
     DOC.getElementById('cod-reenviar').onclick = function () { pedirCodigo(null); };
@@ -849,7 +872,7 @@
       if (s1 !== s2) { er.textContent = 'As duas senhas não são iguais.'; medir(); return; }
       bt.disabled = true; carregandoLogin(true);
       postLogin({ acao: 'codigo_confirmar', token: cod.token, codigo: n, senha: s1 })
-        .then(function (j) { DOC.getElementById('cod-senha').value = DOC.getElementById('cod-senha2').value = ''; return oferecer(j, cod.email); })
+        .then(function (j) { DOC.getElementById('cod-senha').value = DOC.getElementById('cod-senha2').value = ''; try { ROOT.localStorage.removeItem('abacaxy_cod'); } catch (e) {} return oferecer(j, cod.email); })
         .catch(function (err) {
           bt.disabled = false; carregandoLogin(false);
           var m = err.message, j = err.j || {};
@@ -975,7 +998,7 @@
       checarBackend().then(function (h) { backend = h; });
     });
     initStories();
-    passo('inicio');
+    if (!retomarCodigo()) passo('inicio');
     medir();
   }
 
@@ -1170,7 +1193,8 @@
     var ciclo = function () {
       if (sincronizando || DOC.hidden) return;
       var foco = DOC.activeElement, ocupado = (foco && /INPUT|TEXTAREA|SELECT/.test(foco.tagName)) || DOC.querySelector('dialog[open]') || DOC.querySelector('[data-sem-tempo-real]');
-      fetch('/api/data?versao=1', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (tokenVencido()) return sessaoFim();
+      fetch('/api/data?versao=1', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { if (r.status === 401) { sessaoFim(); return null; } return r.ok ? r.json() : null; }).then(function (v) {
         if (!v) return;
         if (v.mcp && ROOT.Abacaxi) { ROOT.Abacaxi.conexoes = ROOT.Abacaxi.conexoes || {}; if (v.mcp !== ROOT.Abacaxi.conexoes.ultima) { ROOT.Abacaxi.conexoes.ultima = v.mcp; atualizarRodape(); } }
         var chave = v.versao + '|' + v.atividades;
@@ -1184,6 +1208,30 @@
     DOC.addEventListener('visibilitychange', function () { if (!DOC.hidden) ciclo(); });
   }
 
+  /* ------------------------------------------------------------------ rascunhos
+     Campo com data-rascunho="chave" guarda o texto no aparelho enquanto você digita. Se o iPhone fechar o app
+     (ligação, troca de app, bateria), o texto volta quando o campo aparece de novo. Some ao enviar. */
+  var RASC = 'abacaxy_rasc:';
+  var rascunho = {
+    limpar: function (k) { try { ROOT.localStorage.removeItem(RASC + k); } catch (e) {} },
+    restaurar: function (raiz) {
+      if (!raiz || !raiz.querySelectorAll) return;
+      var els = [].slice.call(raiz.querySelectorAll('[data-rascunho]')); if (raiz.hasAttribute && raiz.hasAttribute('data-rascunho')) els.push(raiz);
+      els.forEach(function (el) {
+        if (el.value) return;
+        try { var v = ROOT.localStorage.getItem(RASC + el.getAttribute('data-rascunho')); if (v) { el.value = v; el.dispatchEvent(new Event('rascunho', { bubbles: true })); } } catch (e) {}
+      });
+    }
+  };
+  if (DOC && ROOT.MutationObserver) {
+    DOC.addEventListener('input', function (e) {
+      var el = e.target; if (!el || !el.getAttribute || !el.hasAttribute('data-rascunho')) return;
+      try { var k = RASC + el.getAttribute('data-rascunho'); if (el.value.trim()) ROOT.localStorage.setItem(k, el.value.slice(0, 5000)); else ROOT.localStorage.removeItem(k); } catch (er) {}
+    }, true);
+    new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) rascunho.restaurar(n); }); }); })
+      .observe(DOC.documentElement, { childList: true, subtree: true });
+  }
+
   /* ------------------------------------------------------------------ API pública */
   var Abacaxi = {
     versao: 'abacaxy-2.0.0',
@@ -1191,6 +1239,7 @@
     data: cache,
     pages: pages,
     registerPage: registerPage,
+    rascunho: rascunho,
     loadJSON: loadJSON,
     loadAll: loadAll,
     retryData: retryData,
@@ -1219,12 +1268,14 @@
     var iniciar = function () {
       checarBackend().then(function (h) {
         backend = h;
+        if (tokenVencido()) { salvarToken(''); try { ROOT.sessionStorage.setItem('abacaxy_sessao_fim', '1'); } catch (e) {} }
         if (backend && token()) {
           carregarDoBackend().then(function () { mostrarShell(); boot(); })
             .catch(function () { mostrarGate(); injetarMascote(); initGate(); });
           return;
         }
         mostrarGate(); injetarMascote(); initGate();
+        try { if (ROOT.sessionStorage.getItem('abacaxy_sessao_fim')) { ROOT.sessionStorage.removeItem('abacaxy_sessao_fim'); var se = DOC.getElementById('lg-sessao'); if (se) { se.hidden = false; ROOT.dispatchEvent(new Event('resize')); } } } catch (e) {}
         if (!backend) { var e = DOC.getElementById('login-erro'); if (e) e.textContent = 'O servidor não respondeu. Tente de novo em instantes.'; }
       });
     };
