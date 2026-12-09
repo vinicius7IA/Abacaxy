@@ -645,5 +645,7 @@ html[data-tema="claro"] .mc-escada li.at i { background:conic-gradient(#128bf9 v
 html[data-tema="claro"] .mc-escada li.ok span { color:var(--text-primary, #0b1220); }
 html[data-tema="claro"] .mc-escada li.at span { color:#128bf9; }
 html[data-tema="claro"] .mc-rodape b { color:var(--text-primary, #0b1220); }
+html[data-tema="claro"] .canal-copiar:hover { color:#128bf9; border-color:rgba(18,139,249,.4); background:rgba(18,139,249,.08); }
+html[data-tema="claro"] .canal-copiar.ok { color:#0b1220; background:#128bf9; border-color:#128bf9; }
 /* ---- ajustes à mão (tema-claro-extra.css) ---- */
 

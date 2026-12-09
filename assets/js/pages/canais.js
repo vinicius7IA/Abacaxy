@@ -114,7 +114,7 @@
       var nome = nomeCanal(c), m = c.metricas;
       html += '<article class="canal-card">' + bannerHtml(c, nome) +
         '<div class="canal-body"><div class="canal-id">' + avatarHtml(nome, 64, c) +
-        '<div class="canal-nome"><h3>' + esc(nome) + '</h3><p>' + (c.handle ? esc(c.handle) : 'canal ainda não criado') + (c.instagram ? ' · IG ' + esc(c.instagram) : '') + '</p></div>' + statusBadge(c) + '</div>' +
+        '<div class="canal-nome"><h3>' + esc(nome) + (c.url ? '<button type="button" class="canal-copiar" data-copiar-link="' + esc(c.url) + '" title="Copiar o link do canal" aria-label="Copiar o link de ' + esc(nome) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg></button>' : '') + '</h3><p>' + (c.handle ? esc(c.handle) : 'canal ainda não criado') + (c.instagram ? ' · IG ' + esc(c.instagram) : '') + '</p></div>' + statusBadge(c) + '</div>' +
         '<p class="canal-desc">' + esc(c.descricao_curta || '') + '</p>' +
         '<div class="canal-kpis"><div><b class="num">' + (m && m.inscritos != null ? U.fmtInt(m.inscritos) : '—') + '</b><span>inscritos</span></div><div><b class="num">' + (m && m.views_total != null ? U.fmtInt(m.views_total) : '—') + '</b><span>views</span></div><div><b class="num">' + (m && m.videos_publicos != null ? U.fmtInt(m.videos_publicos) : '—') + '</b><span>vídeos</span></div></div>' +
         '<div class="canal-acoes"><a class="btn btn-secondary btn-sm" href="#/canais/' + esc(c.slug) + '">Ver canal</a>' +
@@ -124,6 +124,14 @@
     html += '</div><p class="caption mt-4">Números da última sincronização com o YouTube. “—” = o YouTube não mostra esse número publicamente (veja no Studio).</p><dialog class="dlg" id="canal-dlg"></dialog>';
     mount.innerHTML = html;
     ligarImagens(mount, function () { renderCanais(params, mount); });
+    mount.querySelectorAll('[data-copiar-link]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var url = b.getAttribute('data-copiar-link');
+        var ok = function () { b.classList.add('ok'); if (ROOT.Abacaxi.toast) ROOT.Abacaxi.toast('Link do canal copiado.'); setTimeout(function () { b.classList.remove('ok'); }, 1500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { window.prompt('Copie o link:', url); });
+        else window.prompt('Copie o link:', url);
+      });
+    });
   }
 
   /* ------------------------------------------------------------------ upload de logo/banner */
