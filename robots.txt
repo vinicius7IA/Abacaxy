@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /vendas.html
+Allow: /termos
+Allow: /privacidade
+Allow: /assets/
+Disallow: /api/
+Disallow: /habblaud/
+Disallow: /entrar
+Disallow: /comecar.html
+Disallow: /obrigado
+Disallow: /obrigado.html
+Disallow: /vendas-v2.html
+Disallow: /brand-book.html
+
+Sitemap: https://abacaxy.vercel.app/sitemap.xml
