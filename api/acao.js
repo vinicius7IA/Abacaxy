@@ -19,6 +19,12 @@ module.exports = async (req, res) => {
       if (!['listar', 'salvar', 'remover'].includes(op) || !['live', 'prompt', 'template', 'brand'].includes(tipo)) return send(res, 400, { erro: 'pedido_invalido' });
       return send(res, 200, await rpc('abacaxi_itens', { p_payload: { op, tipo, id: b.id || null, dados: b.dados || {}, ator } }));
     }
+    if (b.acao === 'logs') {
+      const fontes = ['atividade', 'mcp', 'video', 'reuniao', 'seguranca', 'cliente'];
+      const fonte = fontes.includes(b.fonte) ? b.fonte : null;
+      const antes = b.antes && !isNaN(Date.parse(b.antes)) ? new Date(b.antes).toISOString() : null;
+      return send(res, 200, await rpc('abacaxi_logs', { p_payload: { fonte, antes, q: String(b.q || '').slice(0, 80), limite: 60 } }));
+    }
     if (b.acao === 'fin_remover') return send(res, 200, await rpc('abacaxi_fin_remover', { p_id: b.id, p_ator: ator }));
     // Modo administrador: só o dono. Vê todos os clientes, libera e-mails de compradores e redefine senha.
     if (/^admin_/.test(b.acao || '')) {

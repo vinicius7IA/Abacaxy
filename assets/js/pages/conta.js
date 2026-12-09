@@ -1,4 +1,4 @@
-/* conta.js · #/conta · Conta, acesso por e-mail, equipe e preferências. Nenhum segredo passa por aqui:
+/* conta.js · #/conta (perfil, acesso e equipe) e #/configuracoes (modo administrador, contas, preferências, segurança). Nenhum segredo passa por aqui:
    a senha vai direto para o servidor, que guarda só o código cifrado (scrypt). */
 (function () {
   'use strict';
@@ -39,7 +39,8 @@
     return '<details class="cfg-sec" id="sec-' + id + '"' + (aberta ? ' open' : '') + '><summary><div><b>' + titulo + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="cfg-seta" aria-hidden="true"></span></summary><div class="cfg-corpo">' + corpo + '</div></details>';
   }
 
-  function render(params, mount) {
+  function render(params, mount, tela) {
+    tela = tela || 'conta';
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var ints = (A.data.integracoes && A.data.integracoes.integracoes) || [];
     var eu = null;
@@ -62,16 +63,20 @@
         '<div class="status-row"><span class="' + (eu && eu.por_email ? 'dot-live' : 'dot-off') + '"></span>' + (eu && eu.por_email ? 'Acesso individual por e-mail' : 'Ainda na senha única · crie o acesso por e-mail') + '</div>' +
         '<div class="status-row"><span class="dot-live"></span>Chaves e tokens só no servidor (Vercel)</div><p class="caption mt-2">' + canais.length + ' canais neste painel.</p>';
       var links = '<p><a href="/vendas.html" target="_blank" rel="noopener">Página de vendas</a></p><p><a href="/entrar" target="_blank" rel="noopener">Área do cliente (entrada dos compradores)</a></p><p><a href="/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade" target="_blank" rel="noopener">Privacidade e LGPD</a></p>';
-      mount.innerHTML = '<div class="page-bar"><h1 class="page-title">Conta e configurações</h1></div>' +
-        '<div class="cfg-lista">' +
-          secao('perfil', 'Perfil', 'Sua foto e seu nome', perfil, true) +
-          modo +
-          secao('acesso', 'Acesso e senha', eu && eu.por_email ? 'Entrando por e-mail e senha' : '', cartaoAcesso(eu), false) +
-          secao('contas', 'Contas conectadas', ints.length + ' integrações', contas, false) +
-          secao('pref', 'Preferências', 'Fuso horário e pasta do Drive', pref, false) +
-          secao('seg', 'Segurança', '', seg, false) +
-          secao('links', 'Links e documentos', '', links, false) +
-        '</div>';
+      mount.innerHTML = tela === 'conta'
+        ? '<div class="page-bar"><h1 class="page-title">Conta</h1></div>' +
+          '<div class="cfg-lista">' +
+            secao('perfil', 'Perfil', 'Sua foto e seu nome', perfil, true) +
+            secao('acesso', 'Acesso e senha', eu && eu.por_email ? 'Entrando por e-mail e senha' : '', cartaoAcesso(eu), true) +
+          '</div>'
+        : '<div class="page-bar"><h1 class="page-title">Configurações</h1></div>' +
+          '<div class="cfg-lista">' +
+            modo +
+            secao('contas', 'Contas conectadas', ints.length + ' integrações', contas, !modo) +
+            secao('pref', 'Preferências', 'Fuso horário e pasta do Drive', pref, false) +
+            secao('seg', 'Segurança', '', seg, false) +
+            secao('links', 'Links e documentos', '', links, false) +
+          '</div>';
       ligar();
     }
     /* reduz a foto no navegador (quadrada, 160 px, JPEG) antes de enviar */
@@ -107,7 +112,7 @@
       var tira = mount.querySelector('#pf-tirar'); if (tira) tira.addEventListener('click', function () { salvarFoto(''); });
       var bm = mount.querySelector('#cfg-modo');
       if (bm) bm.addEventListener('click', function () { try { localStorage.setItem('abacaxy_modo', A.modoAdmin() ? 'usuario' : 'admin'); } catch (e) {} A.aplicarModo(true); });
-      mount.querySelector('#c-save').addEventListener('click', function () { set('abacaxy_drive', mount.querySelector('#c-drive').value.trim()); mount.querySelector('#c-ok').textContent = 'Salvo neste navegador.'; });
+      var cs = mount.querySelector('#c-save'); if (cs) cs.addEventListener('click', function () { set('abacaxy_drive', mount.querySelector('#c-drive').value.trim()); mount.querySelector('#c-ok').textContent = 'Salvo neste navegador.'; });
       var bs = mount.querySelector('#ac-sair'); if (bs) bs.addEventListener('click', function () { A.sair(); });
       var f = mount.querySelector('#ac-form');
       if (f) f.addEventListener('submit', function (e) {
@@ -136,5 +141,6 @@
     function carregar() { A.api('/api/conta', { acao: 'eu' }).then(function (j) { eu = j; pintar(); }).catch(function () { eu = { por_email: false, nome: '' }; pintar(); }); }
     pintar(); carregar();
   }
-  A.registerPage({ id: 'conta', rota: '/conta', titulo: 'Conta e configurações', data: ['canais', 'integracoes', 'meta'], render: render });
+  A.registerPage({ id: 'conta', rota: '/conta', titulo: 'Conta', data: ['canais', 'integracoes', 'meta'], render: function (p, m) { render(p, m, 'conta'); } });
+  A.registerPage({ id: 'configuracoes', rota: '/configuracoes', titulo: 'Configurações', data: ['canais', 'integracoes', 'meta'], render: function (p, m) { render(p, m, 'config'); } });
 })();

@@ -487,6 +487,20 @@ footer a{color:var(--t2)}
   .hist h3{font-size:16px}
   .hist p{font-size:14px;line-height:1.5}
 }
+
+/* v2: ícone do Muse acima da headline + headline em 2 linhas */
+.muse-ic{position:relative;display:inline-grid;place-items:center;width:46px;height:46px;border-radius:13px;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 8px 24px -6px rgba(18,139,249,.6);animation:museFlut 3.2s ease-in-out infinite}
+.muse-ic img{width:34px;height:34px;object-fit:contain}
+.muse-ic::before{content:"";position:absolute;inset:-6px;border-radius:17px;border:2px solid rgba(18,139,249,.55);animation:museAnel 2.4s ease-out infinite}
+.muse-ic::after{content:"";position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:#128bf9;border:2px solid #000;animation:museBusca 1.2s ease-in-out infinite}
+@keyframes museFlut{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-4deg)}75%{transform:translateY(-2px) rotate(4deg)}}
+@keyframes museAnel{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes museBusca{50%{transform:scale(.55);opacity:.5}}
+.capa h1.h-2l{margin-top:14px;font-size:clamp(24px,6.7vw,54px);line-height:1.08}
+.h-2l>span{display:block;white-space:nowrap}
+@media (min-width:900px){.capa-txt{max-width:720px}.capa h1.h-2l{font-size:clamp(36px,4.4vw,54px)}}
+@media (prefers-reduced-motion:reduce){.muse-ic,.muse-ic::before,.muse-ic::after{animation:none}}
+#inscricao{overflow-x:clip}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -499,7 +513,8 @@ footer a{color:var(--t2)}
   <div class="brilhos" aria-hidden="true"><i style="left:8%;top:18%;animation-delay:-0.0s"></i><i style="left:14%;top:72%;animation-delay:-0.4s"></i><i style="left:22%;top:40%;animation-delay:-0.7s"></i><i style="left:31%;top:86%;animation-delay:-1.1s"></i><i style="left:38%;top:12%;animation-delay:-1.5s"></i><i style="left:46%;top:58%;animation-delay:-1.9s"></i><i style="left:55%;top:30%;animation-delay:-2.2s"></i><i style="left:61%;top:80%;animation-delay:-2.6s"></i><i style="left:69%;top:48%;animation-delay:-3.0s"></i><i style="left:76%;top:20%;animation-delay:-0.3s"></i><i style="left:84%;top:66%;animation-delay:-0.7s"></i><i style="left:91%;top:36%;animation-delay:-1.1s"></i><i style="left:52%;top:92%;animation-delay:-1.4s"></i><i style="left:27%;top:62%;animation-delay:-1.8s"></i></div>
   <div class="capa-img" role="img" aria-label="Foto do Vinícius"></div>
   <div class="capa-txt">
-    <h1>Você está usando o Muse <span class="grad">do jeito errado.</span></h1>
+    <span class="muse-ic" aria-hidden="true"><img src="/assets/img/marcas/muse.webp" alt="" width="160" height="160"></span>
+    <h1 class="h-2l"><span>Você está usando o Muse</span> <span class="grad">do jeito errado.</span></h1>
     <p class="sub">A maioria usa o Muse como um chat. <b>Eu uso como uma equipe</b> que produz e publica os meus canais no YouTube. No aulão eu te mostro como.</p>
     <div class="compra">
       <a class="btn" href="https://pay.hub.la/yVhhAvypwyOuF07yeUwK" data-checkout>Clique aqui para se inscrever</a>

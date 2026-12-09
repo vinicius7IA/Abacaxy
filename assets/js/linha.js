@@ -109,7 +109,7 @@
     var p = ep.producao || {};
     return '<ul class="ag-ent">' + ETAPAS.map(function (et) {
       var it = p[et.k];
-      return '<li class="' + (it ? it.status : '') + '"><span>' + et.ic + ' ' + et.nome + '</span>' + (it ? '<em>' + (it.status === 'pronto' ? 'pronta' : 'fazendo') + ' · ' + esc(nomeAg(it.por)) + ' · ' + ha(it.em) + '</em>' + (it.url ? ' <a href="' + esc(it.url) + '" target="_blank" rel="noopener">abrir</a>' : '') + (it.texto ? '<details' + (it.texto_parcial ? ' data-ent-full="' + esc(ep.id + '|' + et.k) + '"' : '') + '><summary>ler</summary><pre>' + esc(it.texto) + (it.texto_parcial ? '…\n\n(carregando o texto completo…)' : '') + '</pre></details>' : '') : '<em class="nd">não registrada no app</em>') + '</li>';
+      return '<li class="' + (it ? it.status : '') + '"><span class="ag-ent-n">' + icone(et.k) + et.nome + '</span>' + (it ? '<em>' + (it.status === 'pronto' ? 'pronta' : 'fazendo') + ' · ' + esc(nomeAg(it.por)) + ' · ' + ha(it.em) + '</em>' + (it.url ? ' <a href="' + esc(it.url) + '" target="_blank" rel="noopener">abrir</a>' : '') + (it.texto ? '<details' + (it.texto_parcial ? ' data-ent-full="' + esc(ep.id + '|' + et.k) + '"' : '') + '><summary>ler</summary><pre>' + esc(it.texto) + (it.texto_parcial ? '…\n\n(carregando o texto completo…)' : '') + '</pre></details>' : '') : '<em class="nd">não registrada no app</em>') + '</li>';
     }).join('') + '</ul>';
   }
   function abrirVideo(d, ep, aoMudar) {
@@ -155,5 +155,5 @@
     A.api('/api/acao', { acao: 'entrega_texto', video_id: p[0], etapa: p[1] }).then(function (r) { TEXTOS[ch] = (r && r.texto) || ''; por(TEXTOS[ch]); })
       .catch(function (e) { pre.textContent = pre.textContent.replace(/\(carregando o texto completo…\)$/, '(não consegui carregar o resto: ' + e.message + ')'); });
   }, true);
-  A.linha = { html: html, ligar: ligar, abrirVideo: abrirVideo, entregasHTML: entregasHTML };
+  A.linha = { html: html, ligar: ligar, abrirVideo: abrirVideo, entregasHTML: entregasHTML, etapas: ETAPAS, icone: icone, thumbDe: thumbDe };
 })();
