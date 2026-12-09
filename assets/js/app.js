@@ -281,7 +281,7 @@
       if (item.badge === 'rotinas' && badges.rotinas > 0) {
         badgeHtml = '<span class="nav-badge"><span class="dot"></span>pendente</span>';
       }
-      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca-anim.webp" alt="" width="26" height="26">' : (item.museLogo ? '<img class="nav-muse" src="/assets/img/marcas/muse.webp" alt="">' : (ICONS[item.icon] || ''));
+      var icone = item.baxi ? '<img class="nav-baxi" src="assets/img/caxy/caxy-cabeca-anim.webp" alt="" width="26" height="26">' : (item.museLogo ? '<img class="nav-muse" src="/assets/img/marcas/muse-logo.webp" alt="">' : (ICONS[item.icon] || ''));
       var out = '<a class="nav-item' + (item.baxi ? ' nav-chat' : '') + (ativo ? ' active' : '') + '" href="#' + item.rota + '" title="' + escapeHtml(item.label) + '"' +
         (ativo ? ' aria-current="page"' : '') + '>' +
         icone + '<span>' + escapeHtml(item.label) + '</span>' + '' + badgeHtml + '</a>';

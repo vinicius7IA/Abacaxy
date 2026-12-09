@@ -134,11 +134,12 @@ button, input, select, textarea { font-family: inherit; }
 .nav-section { text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; font-weight: 600; color: var(--text-3); }
 .nav-chat { border-radius: 18px; background: var(--sheen), linear-gradient(135deg, rgba(163,230,53,.15), rgba(250,204,21,.04)); border: 1px solid rgba(163,230,53,.3); }
 .nav-ia { background: var(--degrade); color: #0b1204; }
-.nav-muse { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; background: none; flex-shrink: 0; display: block; }
+.nav-muse { width: 20px; height: 20px; border-radius: 0; object-fit: contain; background: none; flex-shrink: 0; display: block; }
 
 /* ---------- Muse ⇄ Abacaxy */
 .muse-mark { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: var(--glass), rgba(255,255,255,.03); border: 1px solid var(--line-strong); color: var(--text); font-weight: 600; letter-spacing: 0; font-size: 13px; }
-.muse-mark img { width: 24px; height: 24px; border-radius: 7px; display: block; }
+.muse-mark img { width: 24px; height: 24px; border-radius: 0; object-fit: contain; display: block; }
+.muse-mark.sem { padding: 0; background: none; border: 0; }
 .muse-mark.abx { background: rgba(163,230,53,.1); border-color: rgba(163,230,53,.3); color: var(--brand); }
 
 /* ---------- Login */
@@ -1232,6 +1233,7 @@ body.sb-mini .user-card .tema-btn { display: none; }
 .ig-card:hover{border-color:var(--line-strong);transform:translateY(-1px);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
 .ig-logo{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.06);overflow:hidden}
 .ig-logo img{width:36px;height:36px;object-fit:contain}
+.ig-logo.sem{background:none!important}.ig-logo.sem img{width:42px}
 .ig-logo.g{width:60px;height:60px;border-radius:16px}.ig-logo.g img{width:44px;height:44px}
 .ig-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .ig-txt b{font-size:15px;letter-spacing:-.01em}

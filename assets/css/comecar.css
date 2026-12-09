@@ -193,6 +193,7 @@ body.qz-on .assist-btn { display: none !important; }
 .qz-sub { color: var(--sub); font-size: 16px; line-height: 1.55; margin: 0 0 24px; }
 .qz-logos { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
 .qz-lg { width: 56px; height: 56px; border-radius: 16px; object-fit: cover; background: #fff; box-shadow: 0 10px 30px -12px rgba(0,0,0,.8); animation: qz-pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+.qz-lg.qz-sem, .qz-lg[src*="muse-logo"] { background: none; box-shadow: none; border-radius: 0; object-fit: contain; }
 .qz-logos .qz-lg + .qz-seta + .qz-lg { animation-delay: .15s; }
 .qz-seta { color: var(--sub); font-size: 22px; animation: qz-seta 1.4s ease-in-out infinite; }
 .qz-form { display: grid; gap: 14px; }

@@ -649,3 +649,4 @@ html[data-tema="claro"] .canal-copiar:hover { color:#128bf9; border-color:rgba(1
 html[data-tema="claro"] .canal-copiar.ok { color:#0b1220; background:#128bf9; border-color:#128bf9; }
 /* ---- ajustes à mão (tema-claro-extra.css) ---- */
 
+html[data-tema="claro"] .muse-mark.sem { background:none; border:0; }

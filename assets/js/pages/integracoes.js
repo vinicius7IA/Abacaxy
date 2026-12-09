@@ -19,7 +19,7 @@
 
   /* O que cada ferramenta faz e como se conecta (dono e cliente). Sem chaves nem tokens na tela. */
   var FERR = [
-    { id: 'muse', nome: 'Muse', logo: '/assets/img/marcas/muse.webp', faz: 'Os agentes que pesquisam, escrevem, narram, editam e fazem a thumbnail de cada vídeo.',
+    { id: 'muse', nome: 'Muse', logo: '/assets/img/marcas/muse-logo.webp', faz: 'Os agentes que pesquisam, escrevem, narram, editam e fazem a thumbnail de cada vídeo.',
       dono: ['No Muse, abra Conectores e adicione um conector MCP.', 'Endereço: <code>' + esc(URL_MCP) + '</code>', 'Token: o mesmo guardado na Vercel como INGEST_TOKEN. Por segurança ele não aparece aqui.', 'Peça a um agente: “veja a minha rotina no Abacaxy”. A primeira chamada deixa este cartão verde.'],
       cliente: ['Na área do cliente, passo 2, cole a chave de API da conta do Muse. O Abacaxy testa antes de salvar.', 'No Muse, adicione um conector MCP com o endereço e o token que aparecem nesse passo (cada empresa tem o seu).', 'Peça ao agente: “verifique as minhas tarefas no Abacaxy”. Quando ele entrar, o passo fica verde sozinho.'] },
     { id: 'youtube', nome: 'YouTube', logo: '/assets/img/marcas/youtube.webp', faz: 'Lê inscritos, views e vídeos públicos de cada canal. Para clientes, também envia os vídeos como não listados.',
@@ -60,7 +60,7 @@
 
   function cartao(f, st) {
     return '<button type="button" class="ig-card ' + st.e + '" data-ferr="' + f.id + '">' +
-      '<span class="ig-logo"><img src="' + f.logo + '" alt="" width="44" height="44" loading="lazy"></span>' +
+      '<span class="ig-logo' + (f.id === 'muse' ? ' sem' : '') + '"><img src="' + f.logo + '" alt="" width="44" height="44" loading="lazy"></span>' +
       '<span class="ig-txt"><span class="ig-top"><b>' + esc(f.nome) + '</b><span class="ig-tag"><i></i>' + ROT[st.e] + '</span></span><span class="ig-det" data-det="' + f.id + '">' + st.d + '</span></span>' +
       '<span class="ig-seta" aria-hidden="true">›</span></button>';
   }
@@ -69,7 +69,7 @@
     var con = A.conexoes || {}, ags = con.agentes || [];
     var vivo = !cliente && f.id === 'muse' && ags.length ? '<h4>Agentes que chamaram nos últimos 7 dias</h4><ul class="ig-ags">' + ags.slice(0, 12).map(function (a) { return '<li><b>' + esc(a.agente) + '</b><span>' + esc(a.ferramenta || '') + ' · ' + ha(a.ultima) + '</span></li>'; }).join('') + '</ul>' : '';
     dlg.className = 'dlg ig-dlg';
-    dlg.innerHTML = '<div class="dlg-head"><div class="ig-dh"><span class="ig-logo g"><img src="' + f.logo + '" alt="" width="56" height="56"></span><div><h3>' + esc(f.nome) + '</h3>' +
+    dlg.innerHTML = '<div class="dlg-head"><div class="ig-dh"><span class="ig-logo g' + (f.id === 'muse' ? ' sem' : '') + '"><img src="' + f.logo + '" alt="" width="56" height="56"></span><div><h3>' + esc(f.nome) + '</h3>' +
       '<span class="ig-tag ' + st.e + '"><i></i>' + ROT[st.e] + '</span></div></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
       '<p class="ig-faz">' + esc(f.faz) + '</p>' + (cliente ? '' : '<p class="caption">' + st.d + '</p>') +
       '<h4>' + (cliente ? 'Como o cliente conecta' : 'Como está conectado') + '</h4><ol class="ig-passos">' + (cliente ? f.cliente : f.dono).map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ol>' + vivo;

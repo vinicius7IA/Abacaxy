@@ -13,7 +13,7 @@
   var ORDEM = ['muse', 'youtube', 'instagram', 'shopee', 'nicho', 'formato', 'video'];
   var FOTO = { muse: 'd3', youtube: 'd1', instagram: 'd2', shopee: 'd4', nicho: 'd2', formato: 'd1', video: 'd3', pronto: 'd4' };
   var FOTO_M = { d1: 'm1', d2: 'm2', d3: 'm3', d4: 'm4' };
-  var LOGO = { muse: 'muse.webp', youtube: 'youtube.webp', instagram: 'instagram.webp', shopee: 'shopee.webp' };
+  var LOGO = { muse: 'muse-logo.webp', youtube: 'youtube.webp', instagram: 'instagram.webp', shopee: 'shopee.webp' };
 
   /* Exemplos de canal por nicho (referências para escolher; nada disso vira dado da conta sem o cliente escolher). */
   var NICHO_INFO = {
@@ -51,7 +51,7 @@
       '<section class="qz-tela" key="' + id + '">' + corpo + '</section></div>';
   }
   function cab(logo, titulo, texto) {
-    return (logo ? '<div class="qz-logos">' + (logo === 'muse' ? '' : '<img class="qz-lg" src="/assets/img/marcas/muse.webp" alt="Muse"><span class="qz-seta">→</span>') + '<img class="qz-lg" src="/assets/img/marcas/' + LOGO[logo] + '" alt=""></div>' : '') +
+    return (logo ? '<div class="qz-logos">' + (logo === 'muse' ? '' : '<img class="qz-lg qz-sem" src="/assets/img/marcas/muse-logo.webp" alt="Muse"><span class="qz-seta">→</span>') + '<img class="qz-lg" src="/assets/img/marcas/' + LOGO[logo] + '" alt=""></div>' : '') +
       '<h1>' + titulo + '</h1>' + (texto ? '<p class="qz-sub">' + texto + '</p>' : '');
   }
   function caixaPrompt(id, texto) {
@@ -102,7 +102,7 @@
     return '<div class="qz-intro">' + cenas.map(function (c, i) {
       return '<div class="qz-cena" style="--i:' + i + '"><picture><source media="(min-width: 900px)" srcset="/assets/img/login/' + c[0] + '.webp"><img src="/assets/img/login/' + FOTO_M[c[0]] + '.webp" alt=""></picture><div class="qz-cena-txt"><h2>' + c[1] + '</h2><p>' + c[2] + '</p></div></div>';
     }).join('') +
-      '<div class="qz-cena qz-cena-fim" style="--i:4"><img class="qz-intro-logo" src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy"><div class="qz-logos"><img class="qz-lg" src="/assets/img/marcas/muse.webp" alt="Muse"></div><h2>Leva uns 10 minutos</h2><p>7 passos, um de cada vez.</p><button type="button" class="btn qz-bt" data-q="intro-fim">Vamos começar</button></div>' +
+      '<div class="qz-cena qz-cena-fim" style="--i:4"><img class="qz-intro-logo" src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy"><div class="qz-logos"><img class="qz-lg qz-sem" src="/assets/img/marcas/muse-logo.webp" alt="Muse"></div><h2>Leva uns 10 minutos</h2><p>7 passos, um de cada vez.</p><button type="button" class="btn qz-bt" data-q="intro-fim">Vamos começar</button></div>' +
       '<div class="qz-stories">' + [0, 1, 2, 3, 4].map(function (i) { return '<i style="--i:' + i + '"></i>'; }).join('') + '</div>' +
       '<button type="button" class="qz-pular" data-q="intro-fim">Pular</button></div>';
   };
