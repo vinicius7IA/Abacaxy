@@ -4,7 +4,10 @@
 //   e a senha única antiga deixa de valer na hora; depois, só o dono cria acessos para a equipe.
 // {acao:'trocar_senha', atual, nova}
 // {acao:'foto', foto:'data:image/jpeg;base64,...'} -> foto de perfil (até ~45 KB; vazio apaga)
-const { sign, send, rpc, sessaoDono, hashSenha, conferirSenha, senhaFraca, emailValido, limparLegado, dentroDoLimite, origem } = require('./_lib');
+const { env, sign, send, rpc, sessaoDono, hashSenha, conferirSenha, senhaFraca, emailValido, limparLegado, dentroDoLimite, origem } = require('./_lib');
+
+const { despachar, pushConfigurado } = require('./_push');
+const TIPOS_PUSH = ['venda', 'comissao', 'postado', 'revisao', 'novo_tema'];
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
@@ -13,6 +16,22 @@ module.exports = async (req, res) => {
   if (!(await dentroDoLimite('conta:' + origem(req), 20, 600))) return send(res, 429, { erro: 'muitos_pedidos' });
   const b = req.body && typeof req.body === 'object' ? req.body : {};
   try {
+    // notificações no celular (Web Push): a chave pública vai para o navegador; a privada fica só na Vercel
+    if (b.acao === 'push_chave') return send(res, 200, { configurado: pushConfigurado(), chave: env('VAPID_PUBLIC_KEY') || null, tipos: TIPOS_PUSH });
+    if (/^push_/.test(b.acao)) {
+      const sub = b.inscricao || {}, endpoint = String(sub.endpoint || b.endpoint || '');
+      if (!/^https:\/\/[^\s]{10,800}$/.test(endpoint)) return send(res, 400, { erro: 'inscricao_invalida' });
+      if (b.acao === 'push_inscrever') {
+        const k = sub.keys || {};
+        if (!/^[A-Za-z0-9_-]{80,100}$/.test(k.p256dh || '') || !/^[A-Za-z0-9_-]{16,30}$/.test(k.auth || '')) return send(res, 400, { erro: 'inscricao_invalida' });
+        const tipos = (Array.isArray(b.tipos) ? b.tipos : TIPOS_PUSH).filter((t) => TIPOS_PUSH.includes(t));
+        await rpc('abacaxi_push', { p_payload: { op: 'inscrever', endpoint, p256dh: k.p256dh, auth: k.auth, conta: 'dono', usuario: s.uid || null, tipos, aparelho: String(b.aparelho || '').slice(0, 80) } });
+        return send(res, 200, { ok: true });
+      }
+      if (b.acao === 'push_ver') return send(res, 200, (await rpc('abacaxi_push', { p_payload: { op: 'ver', endpoint } })) || { tipos: null });
+      if (b.acao === 'push_remover') { await rpc('abacaxi_push', { p_payload: { op: 'remover', endpoint } }); return send(res, 200, { ok: true }); }
+      if (b.acao === 'push_teste') { await rpc('abacaxi_push', { p_payload: { op: 'teste', endpoint } }); return send(res, 200, { ok: true, ...(await despachar()) }); }
+    }
     if (b.acao === 'eu') {
       const n = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'contar' } });
       const perfil = s.uid ? await rpc('abacaxi_painel_usuario', { p_payload: { op: 'perfil', id: s.uid } }) : null;

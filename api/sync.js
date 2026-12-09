@@ -2,6 +2,7 @@
 // Grava só números públicos: inscritos, views e vídeos. Nunca muda etapa, aprovação ou publicação.
 // Quem pode chamar: o painel (token de sessão), um agente (INGEST_TOKEN) ou o agendamento diário da Vercel.
 const { env, verify, sessaoDono, bearer, safeEqual, rpc, send } = require('./_lib');
+const { despachar } = require('./_push');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const HEADERS = { 'User-Agent': UA, 'Accept-Language': 'pt-BR,pt;q=0.9', Cookie: 'CONSENT=YES+1; SOCS=CAI' };
@@ -48,7 +49,7 @@ function lerInscritos(html) {
   return Number.isFinite(n) ? Math.round(n) : null;
 }
 
-module.exports = async (req, res) => {
+async function processar(req, res) {
   if (req.method !== 'POST' && req.method !== 'GET') return send(res, 405, { erro: 'metodo_nao_permitido' });
   const quem = await autorizado(req);
   if (!quem) return send(res, 401, { erro: 'nao_autorizado' });
@@ -113,5 +114,15 @@ module.exports = async (req, res) => {
       canais: ok.map((x) => ({ id: x.canal.id, nome: x.nome, ...x.canal.metricas, videos_nao_cadastrados: x.canal.metricas.videos_nao_cadastrados.length })) });
   } catch (e) {
     send(res, e.status || 500, { erro: String(e.message).replace(/^supabase_\d+: /, '') });
+  }
+}
+
+// envia os avisos do celular gerados por esta ação antes de responder (a Vercel pode congelar depois da resposta)
+module.exports = async (req, res) => {
+  const json = res.json.bind(res); let corpo, tem = false;
+  res.json = (b) => { corpo = b; tem = true; return res; };
+  try { await processar(req, res); } finally {
+    if (tem && res.statusCode < 400) await despachar().catch(() => {});
+    res.json = json; if (tem) json(corpo);
   }
 };

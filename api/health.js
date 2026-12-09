@@ -1,8 +1,13 @@
 // GET /api/health — público, sem dados: diz se a configuração existe e se o banco responde.
 const { env, send } = require('./_lib');
+const { despachar } = require('./_push');
+let ultimo = 0;
 module.exports = async (req, res) => {
   const versao = (env('VERCEL_GIT_COMMIT_SHA') || 'local').slice(0, 12);
-  if (/[?&]v=1/.test(req.url || '')) { res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { versao }); }
+  if (/[?&]v=1/.test(req.url || '')) {
+    if (Date.now() - ultimo > 20000) { ultimo = Date.now(); await despachar().catch(() => {}); }
+    res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { versao });
+  }
   const cfg = { supabase: !!env('SUPABASE_URL') && !!env('SUPABASE_ANON_KEY') && !!env('ABACAXI_API_KEY'), auth: !!env('SESSION_SECRET'), ingest: !!env('INGEST_TOKEN') };
   let banco = 'nao_configurado';
   if (cfg.supabase) {

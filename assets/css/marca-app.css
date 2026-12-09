@@ -1196,3 +1196,28 @@ html.tema-trocando *, html.tema-trocando *::before, html.tema-trocando *::after 
 .user-card { grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 6px; }
 .user-card .tema-btn, .user-card .sair-btn { width: 32px; height: 32px; padding: 0; }
 body.sb-mini .user-card .tema-btn { display: none; }
+
+/* ---------- Notificações (Conta) ---------- */
+.av-mestre { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 6px; }
+.av-mestre b { display: block; font-size: 14px; }
+.av-mestre small { display: block; color: var(--text-3, #9ca3af); font-size: 12px; margin-top: 2px; }
+.av-lista { display: grid; gap: 2px; margin-top: 8px; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; overflow: hidden; }
+.av-tipo { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 11px 14px; background: rgba(255,255,255,.025); cursor: pointer; position: relative; transition: background .2s, opacity .2s; }
+.av-tipo:hover { background: rgba(255,255,255,.05); }
+.av-tipo.av-off { opacity: .55; cursor: default; }
+.av-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(163,230,53,.12); color: #A3E635; }
+.av-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.av-txt b { display: block; font-size: 13.5px; font-weight: 600; }
+.av-txt small { display: block; color: var(--text-3, #9ca3af); font-size: 12px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-chk { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.av-sw { width: 38px; height: 22px; border-radius: 99px; background: rgba(255,255,255,.14); position: relative; transition: background .2s; }
+.av-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .22s cubic-bezier(.3,.7,.4,1); }
+.av-chk:checked + .av-sw { background: #A3E635; }
+.av-chk:checked + .av-sw::after { transform: translateX(16px); }
+.av-chk:focus-visible + .av-sw { outline: 2px solid #A3E635; outline-offset: 2px; }
+.av-aviso { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: var(--text-2, #cbd5e1); font-size: 13px; line-height: 1.5; }
+.av-instalar { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.22); font-size: 13px; line-height: 1.55; }
+.av-instalar ol { margin: 8px 0 6px; padding-left: 20px; display: grid; gap: 4px; }
+.av-instalar small { color: var(--text-3, #9ca3af); font-size: 12px; }
+.av-share { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.08); vertical-align: -6px; }
+.av-share svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

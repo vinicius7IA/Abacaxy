@@ -573,5 +573,19 @@ html[data-tema="claro"] .vd-mini { background:rgba(15,40,80,0.034); }
 html[data-tema="claro"] .vd-mini.mau b { color:#dc2626; }
 html[data-tema="claro"] .vd-mini.aviso b { color:#b45309; }
 html[data-tema="claro"] .vd-heat i, html[data-tema="claro"] .vd-heat-leg i { background:rgba(15,40,80,0.051); }
+html[data-tema="claro"] .av-mestre small { color:var(--text-3, #64748b); }
+html[data-tema="claro"] .av-lista { border:1px solid rgba(15,40,80,0.0595); }
+html[data-tema="claro"] .av-tipo { background:rgba(15,40,80,0.0213); }
+html[data-tema="claro"] .av-tipo:hover { background:rgba(15,40,80,0.0425); }
+html[data-tema="claro"] .av-ic { background:rgba(18,139,249,.12); color:#128bf9; }
+html[data-tema="claro"] .av-txt small { color:var(--text-3, #64748b); }
+html[data-tema="claro"] .av-sw { background:rgba(15,40,80,0.119); }
+html[data-tema="claro"] .av-sw::after { box-shadow:0 1px 3px rgba(15,40,80,0.105); }
+html[data-tema="claro"] .av-chk:checked + .av-sw { background:#128bf9; }
+html[data-tema="claro"] .av-chk:focus-visible + .av-sw { outline:2px solid #128bf9; }
+html[data-tema="claro"] .av-aviso { background:rgba(15,40,80,0.034); border:1px solid rgba(15,40,80,0.068); color:var(--text-2, #334155); }
+html[data-tema="claro"] .av-instalar { background:rgba(18,139,249,.07); border:1px solid rgba(18,139,249,.22); }
+html[data-tema="claro"] .av-instalar small { color:var(--text-3, #64748b); }
+html[data-tema="claro"] .av-share { background:rgba(15,40,80,0.068); }
 /* ---- ajustes à mão (tema-claro-extra.css) ---- */
 

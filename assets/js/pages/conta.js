@@ -35,6 +35,49 @@
   }
 
   /* Seções em cascata: cada uma abre e fecha (a primeira já vem aberta). */
+  /* ---------- Notificações no celular (Web Push) ---------- */
+  var TIPOS = [
+    ['venda', 'Venda', 'Cada venda nova ou receita recebida'],
+    ['comissao', 'Comissão', 'Afiliados, Shopee, Amazon e Hotmart'],
+    ['postado', 'Postado', 'Quando um vídeo vai ao ar'],
+    ['revisao', 'Revisão', 'Vídeo pronto para você revisar'],
+    ['novo_tema', 'Novo tema encontrado', 'Pauta nova entrou na produção']
+  ];
+  var ICO = {
+    venda: '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/>',
+    comissao: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    postado: '<path d="M4 6h16v12H4z"/><path d="m10 9 5 3-5 3z"/>',
+    revisao: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    novo_tema: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.4 1 2.5h6c0-1.1.3-1.8 1-2.5A6 6 0 0 0 12 3z"/>'
+  };
+  function ehIOS() { var n = navigator; return /iP(hone|ad|od)/.test(n.userAgent) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1); }
+  function instalado() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function pushSuportado() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext; }
+  function chaveBytes(b) { var s = atob(b.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b.length + 3) % 4)); var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function nomeAparelho() { var u = navigator.userAgent; return (/iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || ehIOS() ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Navegador') + (/Edg\//.test(u) ? ' · Edge' : /Chrome\//.test(u) ? ' · Chrome' : /Firefox\//.test(u) ? ' · Firefox' : /Safari\//.test(u) ? ' · Safari' : ''); }
+
+  function cartaoAvisos(st) {
+    var linhas = TIPOS.map(function (t) {
+      var on = st.ligado && st.tipos.indexOf(t[0]) >= 0;
+      return '<label class="av-tipo' + (st.ligado ? '' : ' av-off') + '"><span class="av-ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICO[t[0]] + '</svg></span>' +
+        '<span class="av-txt"><b>' + t[1] + '</b><small>' + t[2] + '</small></span>' +
+        '<input type="checkbox" class="av-chk" data-tipo="' + t[0] + '"' + (on ? ' checked' : '') + (st.ligado ? '' : ' disabled') + '><span class="av-sw" aria-hidden="true"></span></label>';
+    }).join('');
+    var topo;
+    if (st.fase === 'carregando') topo = '<p class="secondary">Verificando este aparelho…</p>';
+    else if (st.fase === 'sem_servidor') topo = '<div class="av-aviso">Os avisos ainda não foram ativados no servidor. Status: não disponível.</div>';
+    else if (st.fase === 'instalar') topo = '<div class="av-instalar"><b>No iPhone, os avisos funcionam com o Abacaxy na Tela de Início</b>' +
+      '<ol><li>Toque em <span class="av-share" aria-label="Compartilhar"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg></span> <b>Compartilhar</b> no Safari</li><li>Escolha <b>Adicionar à Tela de Início</b></li><li>Abra o Abacaxy pelo ícone e volte aqui</li></ol><small>Precisa do iOS 16.4 ou mais novo.</small></div>';
+    else if (st.fase === 'sem_suporte') topo = '<div class="av-aviso">Este navegador não aceita avisos. Use o Chrome no Android ou no computador, ou o Safari no iPhone com o app na Tela de Início.</div>';
+    else if (st.fase === 'bloqueado') topo = '<div class="av-aviso">Os avisos estão bloqueados para o Abacaxy neste aparelho. ' + (ehIOS() ? 'Libere em Ajustes → Notificações → Abacaxy.' : 'Libere no cadeado ao lado do endereço → Notificações → Permitir.') + '</div>';
+    else topo = '<div class="av-mestre"><div><b>' + (st.ligado ? 'Ligadas neste aparelho' : 'Receber avisos neste aparelho') + '</b><small>' + esc(nomeAparelho()) + '</small></div>' +
+      '<button type="button" class="btn ' + (st.ligado ? 'btn-ghost' : 'btn-primary') + ' btn-sm" id="av-ligar"' + (st.ocupado ? ' disabled' : '') + '>' + (st.ocupado ? 'Aguarde…' : st.ligado ? 'Desligar' : 'Ligar avisos') + '</button></div>';
+    var podeTipos = st.fase === 'pronto';
+    return topo + (podeTipos ? '<div class="av-lista">' + linhas + '</div>' +
+      (st.ligado ? '<button type="button" class="btn btn-ghost btn-sm mt-2" id="av-teste">Enviar aviso de teste</button>' : '') : '') +
+      '<p class="caption" id="av-msg" role="status"></p>';
+  }
+
   function secao(id, titulo, sub, corpo, aberta) {
     return '<details class="cfg-sec" id="sec-' + id + '"' + (aberta ? ' open' : '') + '><summary><div><b>' + titulo + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="cfg-seta" aria-hidden="true"></span></summary><div class="cfg-corpo">' + corpo + '</div></details>';
   }
@@ -44,6 +87,74 @@
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var ints = (A.data.integracoes && A.data.integracoes.integracoes) || [];
     var eu = null;
+    var av = { fase: 'carregando', ligado: false, tipos: TIPOS.map(function (t) { return t[0]; }) }, avChave = null, avSub = null;
+    function avPintar(texto, ok) {
+      var c = mount.querySelector('#av-corpo'); if (!c) return;
+      c.innerHTML = cartaoAvisos(av); avLigar();
+      var sm = mount.querySelector('#sec-avisos summary small'); if (sm) sm.textContent = av.ligado ? 'Ligadas neste aparelho' : 'Venda, comissão, postado, revisão e novo tema';
+      if (texto) msg('#av-msg', texto, ok);
+    }
+    function avCarregar() {
+      if (!pushSuportado()) { av.fase = ehIOS() && !instalado() ? 'instalar' : 'sem_suporte'; return avPintar(); }
+      A.api('/api/conta', { acao: 'push_chave' }).then(function (j) {
+        if (!j || !j.configurado || !j.chave) { av.fase = 'sem_servidor'; return avPintar(); }
+        avChave = j.chave;
+        if (Notification.permission === 'denied') { av.fase = 'bloqueado'; return avPintar(); }
+        return navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; })
+          .then(function (reg) { return reg.pushManager.getSubscription(); })
+          .then(function (sub) {
+            avSub = sub; av.fase = 'pronto'; av.ligado = false;
+            if (!sub) return avPintar();
+            return A.api('/api/conta', { acao: 'push_ver', inscricao: sub.toJSON() }).then(function (r) {
+              if (r && r.tipos) { av.ligado = true; av.tipos = r.tipos; avPintar(); }
+              else return avSalvar(true); /* inscrito no navegador mas não no servidor: refaz */
+            });
+          });
+      }).catch(function () { av.fase = 'sem_servidor'; avPintar(); });
+    }
+    function avSalvar(silencioso) {
+      return A.api('/api/conta', { acao: 'push_inscrever', inscricao: avSub.toJSON(), tipos: av.tipos, aparelho: nomeAparelho() })
+        .then(function () { av.ligado = true; avPintar(silencioso ? '' : 'Preferências salvas.', true); });
+    }
+    function avAtivar() {
+      av.ocupado = true; avPintar();
+      Notification.requestPermission().then(function (p) {
+        if (p !== 'granted') { av.ocupado = false; av.fase = p === 'denied' ? 'bloqueado' : 'pronto'; return avPintar(p === 'denied' ? '' : 'Permissão não concedida.'); }
+        return navigator.serviceWorker.ready.then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (s0) { return s0 || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(avChave) }); });
+        }).then(function (sub) {
+          avSub = sub;
+          return A.api('/api/conta', { acao: 'push_inscrever', inscricao: sub.toJSON(), tipos: av.tipos, aparelho: nomeAparelho() });
+        }).then(function () {
+          av.ocupado = false; av.ligado = true; avPintar('Pronto! Mandamos um aviso de teste.', true);
+          return A.api('/api/conta', { acao: 'push_teste', inscricao: avSub.toJSON() });
+        });
+      }).catch(function (err) { av.ocupado = false; avPintar((err && err.message) || 'Não consegui ligar os avisos.'); });
+    }
+    function avDesligar() {
+      av.ocupado = true; avPintar();
+      var sub = avSub, json = sub && sub.toJSON();
+      A.api('/api/conta', { acao: 'push_remover', inscricao: json }).catch(function () {})
+        .then(function () { return sub ? sub.unsubscribe() : true; })
+        .then(function () { avSub = null; av.ocupado = false; av.ligado = false; avPintar('Avisos desligados neste aparelho.', true); })
+        .catch(function () { av.ocupado = false; avPintar('Não consegui desligar agora.'); });
+    }
+    function avLigar() {
+      var b = mount.querySelector('#av-ligar'); if (b) b.addEventListener('click', function () { if (av.ligado) avDesligar(); else avAtivar(); });
+      var t = mount.querySelector('#av-teste');
+      if (t) t.addEventListener('click', function () {
+        t.disabled = true; msg('#av-msg', 'Enviando…', true);
+        A.api('/api/conta', { acao: 'push_teste', inscricao: avSub.toJSON() })
+          .then(function (r) { msg('#av-msg', r && r.enviados ? 'Aviso enviado. Confira a tela do aparelho.' : 'O aviso entrou na fila e chega em instantes.', true); })
+          .catch(function (err) { msg('#av-msg', err.message); }).then(function () { t.disabled = false; });
+      });
+      Array.prototype.forEach.call(mount.querySelectorAll('.av-chk'), function (c) {
+        c.addEventListener('change', function () {
+          av.tipos = Array.prototype.filter.call(mount.querySelectorAll('.av-chk'), function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-tipo'); });
+          avSalvar().catch(function (err) { msg('#av-msg', err.message); });
+        });
+      });
+    }
     function pintar() {
       var dono = A.ehDono && A.ehDono();
       var adm = A.modoAdmin && A.modoAdmin();
@@ -67,6 +178,7 @@
         ? '<div class="page-bar"><h1 class="page-title">Conta</h1></div>' +
           '<div class="cfg-lista">' +
             secao('perfil', 'Perfil', 'Sua foto e seu nome', perfil, true) +
+            secao('avisos', 'Notificações', 'Venda, comissão, postado, revisão e novo tema', '<div id="av-corpo">' + cartaoAvisos(av) + '</div>', true) +
             secao('acesso', 'Acesso e senha', eu && eu.por_email ? 'Entrando por e-mail e senha' : '', cartaoAcesso(eu), true) +
           '</div>'
         : '<div class="page-bar"><h1 class="page-title">Configurações</h1></div>' +
@@ -78,6 +190,7 @@
             secao('links', 'Links e documentos', '', links, false) +
           '</div>';
       ligar();
+      if (tela === 'conta') avLigar();
     }
     /* reduz a foto no navegador (quadrada, 160 px, JPEG) antes de enviar */
     function reduzir(arq) {
@@ -138,6 +251,7 @@
           .then(function () { carregar(); }).catch(function (err) { msg('#eq-msg', err.message); });
       });
     }
+    if (tela === 'conta') setTimeout(avCarregar, 0);
     function carregar() { A.api('/api/conta', { acao: 'eu' }).then(function (j) { eu = j; pintar(); }).catch(function () { eu = { por_email: false, nome: '' }; pintar(); }); }
     pintar(); carregar();
   }

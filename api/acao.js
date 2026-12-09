@@ -4,7 +4,8 @@
 // Financeiro: {acao:'fin_lancar', lancamento:{...}} · {acao:'fin_remover', id}
 // O ator_tipo 'humano' é definido AQUI, no servidor (nunca pelo navegador). Regras de negócio ficam no banco.
 const { sessaoDono, rpc, send, dentroDoLimite, origem, env, hashSenha, emailValido } = require('./_lib');
-module.exports = async (req, res) => {
+const { despachar } = require('./_push');
+async function processar(req, res) {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
   const sessao = await sessaoDono(req);
   if (!sessao) return send(res, 401, { erro: 'nao_autenticado' });
@@ -91,4 +92,14 @@ module.exports = async (req, res) => {
     if (!para) return send(res, 400, { erro: 'acao_invalida' });
     send(res, 200, await rpc('abacaxi_video_etapa', { p_payload: { video_id: b.video_id, etapa: para, nota: b.nota || null, ator, ator_tipo: 'humano' } }));
   } catch (e) { send(res, e.status || 400, { erro: String(e.message).replace(/^supabase_\d+: /, '') }); }
+}
+
+// envia os avisos do celular gerados por esta ação antes de responder (a Vercel pode congelar depois da resposta)
+module.exports = async (req, res) => {
+  const json = res.json.bind(res); let corpo, tem = false;
+  res.json = (b) => { corpo = b; tem = true; return res; };
+  try { await processar(req, res); } finally {
+    if (tem && res.statusCode < 400) await despachar().catch(() => {});
+    res.json = json; if (tem) json(corpo);
+  }
 };

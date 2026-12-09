@@ -2,6 +2,7 @@
 // O Muse conecta aqui com: URL https://<seu-dominio>/api/mcp + header Authorization: Bearer <INGEST_TOKEN>.
 // Leitura = datasets do Supabase. Escrita = eventos REAIS (execuções, snapshots, rotinas) — nunca dados inventados.
 const { env, bearer, safeEqual, rpc, salvarImagem, origem, dentroDoLimite } = require('./_lib');
+const { despachar } = require('./_push');
 
 const SERVER = { name: 'abacaxy', version: '2.0.0' };
 const tx = (o) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o, null, 2) }] });
@@ -206,6 +207,7 @@ module.exports = async (req, res) => {
   const batch = Array.isArray(body);
   if (!body || typeof body !== 'object' || (batch && (!body.length || body.length > 20))) return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'pedido inválido (lote de 1 a 20 chamadas)' } });
   const out = (await Promise.all((batch ? body : [body]).map(handle))).filter(Boolean);
+  if ((batch ? body : [body]).some((m) => m && m.method === 'tools/call')) await despachar().catch(() => {});
   if (!out.length) return res.status(202).end();
   res.status(200).json(batch ? out : out[0]);
 };

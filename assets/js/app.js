@@ -1228,5 +1228,9 @@
       });
     };
     if (DOC.readyState === 'loading') DOC.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+    /* service worker só para os avisos no celular (sem cache de páginas) */
+    if (ROOT.navigator && 'serviceWorker' in ROOT.navigator && ROOT.isSecureContext) {
+      ROOT.addEventListener('load', function () { ROOT.navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    }
   }
 })();
