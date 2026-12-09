@@ -175,6 +175,19 @@ section{padding:56px 0 72px;position:relative}
 .passo .duo img{position:absolute;border-radius:12px}
 .passo .duo img:first-child{left:0;top:0;width:46px;height:46px}
 .passo .duo img:last-child{right:-4px;bottom:-4px;width:26px;height:26px;border-radius:7px;box-shadow:0 0 0 3px #0b0f1a}
+.passo.tem-foto{flex-wrap:wrap;padding:12px 12px 18px}
+.passo.tem-foto>div{margin-left:8px}
+.passo.tem-foto>div+div{margin-left:0;flex:1;min-width:0}
+.passo-foto{flex:0 0 100%;margin:0 0 4px;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#0b1220}
+.passo-foto img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02);transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.passo-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,15,0) 55%,rgba(5,8,15,.55));pointer-events:none}
+.passo.tem-foto:hover .passo-foto img{transform:scale(1.07)}
+@media (max-width:699px){.passo-foto{aspect-ratio:2/1}}
+@media (min-width:700px) and (max-width:899px){
+  .dia .passo.tem-foto:nth-child(3){grid-column:1/-1;flex-wrap:nowrap;align-items:center;gap:18px}
+  .dia .passo.tem-foto:nth-child(3) .passo-foto{flex:0 0 48%;margin:0}
+  .dia .passo.tem-foto:nth-child(3)>div{margin-left:0}
+}
 .passo h3{font-size:17px}
 .passo p{color:var(--t2);font-size:14.5px;font-weight:500;margin-top:4px}
 
@@ -722,15 +735,18 @@ footer a{color:var(--t2)}
       <h2>Você entra no grupo. <span class="cinza">Na terça, dia 15, eu ligo o</span> automático com você.</h2>
     </div>
     <div class="dia">
-      <div class="vidro passo rv">
+      <div class="vidro passo tem-foto rv">
+        <figure class="passo-foto"><img src="/assets/img/vendas/passo-grupo.webp" alt="Pessoa sorrindo enquanto lê mensagens no celular" width="800" height="500" loading="lazy"></figure>
         <div class="ico"><img src="/assets/img/marcas/whatsapp.webp" alt="WhatsApp" width="160" height="160"></div>
         <div><h3>Você entra no grupo privado</h3><p>Por R$ 47 você garante o ingresso do aulão e entra no grupo privado, no WhatsApp. É lá que chega o link do Meet.</p></div>
       </div>
-      <div class="vidro passo forte rv">
+      <div class="vidro passo tem-foto forte rv">
+        <figure class="passo-foto"><img src="/assets/img/vendas/passo-aulao.webp" alt="Pessoa assistindo a uma chamada de vídeo no notebook" width="800" height="500" loading="lazy"></figure>
         <div class="ico"><img src="/assets/img/marcas/meet.webp" alt="Google Meet" width="160" height="160"></div>
         <div><h3>Aulão ao vivo no Google Meet</h3><p>Terça, 15/12, às 9h, por cerca de 2 horas. Ao vivo, você vê como o Muse produz conteúdo e vende por você.</p></div>
       </div>
-      <div class="vidro passo rv">
+      <div class="vidro passo tem-foto rv">
+        <figure class="passo-foto"><img src="/assets/img/vendas/passo-maquina.webp" alt="Criador de conteúdo gravando com o celular no anel de luz" width="800" height="500" loading="lazy"></figure>
         <div class="duo"><img src="/assets/img/marcas/youtube.webp" alt="YouTube" width="160" height="160"><img src="/assets/img/favicon.png" alt="Abacaxy" width="160" height="160"></div>
         <div><h3>Sua máquina montada</h3><p>A gente conecta o seu Muse ao seu canal do YouTube, junto, e a sua máquina de conteúdo começa a rodar.</p></div>
       </div>
