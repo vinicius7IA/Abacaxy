@@ -318,9 +318,7 @@ img[src*="-logo.webp"] { border-radius: 0 !important; box-shadow: none !importan
 /* entrada: mascotes animados no topo */
 .ent-mascotes { position: relative; height: 128px; display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin: -4px auto 14px; }
 .ent-caxy { width: 52px; height: auto; filter: drop-shadow(0 12px 16px rgba(0,0,0,.55)); animation: ent-surge .8s cubic-bezier(.2,.8,.2,1) both, ent-pula 3.2s ease-in-out 1s infinite; transform-origin: 50% 100%; }
-.ent-muse { width: 104px; height: 104px; border-radius: 50%; overflow: hidden; background: #f4f4f2; box-shadow: 0 16px 30px -14px rgba(0,0,0,.7); animation: ent-surge .8s cubic-bezier(.2,.8,.2,1) .15s both; }
-.ent-muse video { width: 100%; height: 100%; object-fit: cover; }
-.ent-balao { position: absolute; left: calc(50% + 46px); top: 0; padding: 6px 11px; border-radius: 12px 12px 12px 3px; background: #fff; color: #111; font-size: 12px; font-weight: 700; box-shadow: 0 10px 20px -8px rgba(0,0,0,.5); animation: ent-surge .6s cubic-bezier(.2,.8,.2,1) .7s both; white-space: nowrap; }
+.ent-balao { position: absolute; left: calc(50% + 30px); top: 6px; padding: 6px 11px; border-radius: 12px 12px 12px 3px; background: #fff; color: #111; font-size: 12px; font-weight: 700; box-shadow: 0 10px 20px -8px rgba(0,0,0,.5); animation: ent-surge .6s cubic-bezier(.2,.8,.2,1) .7s both; white-space: nowrap; }
 @keyframes ent-surge { from { opacity: 0; transform: translateY(18px) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes ent-pula { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-6px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
 /* carregando com mensagens que mudam */
