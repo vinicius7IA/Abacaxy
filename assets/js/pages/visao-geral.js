@@ -286,7 +286,7 @@
       '<div><b>País e cidade da audiência: não disponível</b><span>O YouTube só mostra isso no Studio. Aparece aqui quando o YouTube Analytics for conectado em Integrações.</span><a href="#/integracoes">Integrações →</a></div></div>';
 
     /* funil: quantos itens estão em cada etapa agora */
-    var ETAPAS = ['', 'Pauta', 'Roteiro', 'Capa 3D', 'Thumbnail', 'Descrição', 'Áudio', 'Montagem', 'Revisão humana', 'Aprovado', 'Agendado', 'Publicado'];
+    var ETAPAS = ['', 'Pauta', 'Roteiro', 'Capa', 'Thumbnail', 'Descrição', 'Áudio', 'Montagem', 'Revisão', 'Aprovado', 'Agendado', 'No ar'];
     var funil = [];
     for (var et = 1; et <= 11; et++) (function (n) { var q = eps.filter(function (e) { return e.etapa === n; }).length; funil.push({ nome: ETAPAS[n], v: q, txt: q + (q === 1 ? ' item' : ' itens') + ' nesta etapa', cor: n === 8 ? '#d28e05' : n >= 9 ? '#00a888' : '#338ced' }); })(et);
     var funilCorpo = eps.length ? hbarras(funil) : vazio('Nada na produção com este filtro');

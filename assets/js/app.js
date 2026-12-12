@@ -1357,6 +1357,8 @@
     return s;
   }
   function avatarURL(id) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avatarSVG(id)); }
+  /* cores do retrato (pele, roupa, fundo) para quem desenha o mesmo personagem fazendo uma tarefa (cenas.js) */
+  function avatarCores(id) { var h = hashTxt(id), r = function (n, d) { return Math.floor(h / (d || 1)) % n; }, ci = r(8, 49); return { pele: AV_PELE[r(6)], roupa: AV_ROUPA[ci], fundo: AV_FUNDO[ci] }; }
 
   /* ------------------------------------------------------------------ API pública */
   var Abacaxi = {
@@ -1372,7 +1374,7 @@
     api: api, ehDono: ehDono, modoAdmin: modoAdmin, aplicarModo: aplicarModo, carregarPerfil: carregarPerfil,
     temBackend: function () { return !!backend; },
     museStatus: museStatus,
-    avatar: avatarSVG, avatarURL: avatarURL,
+    avatar: avatarSVG, avatarURL: avatarURL, avatarCores: avatarCores,
     token: token,
     sair: sair,
     utils: {

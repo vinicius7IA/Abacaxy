@@ -1,0 +1,123 @@
+/* cenas.css · agentes fazendo a tarefa de cada etapa (assets/js/cenas.js) + faixa de resumo e blocos novos do quadro de Produção. */
+.cn { display: block; flex: none; border-radius: 9px; overflow: hidden; }
+.cn-p { width: 64px; height: 48px; }
+.cn-g { width: 100%; max-width: 132px; height: auto; aspect-ratio: 96 / 72; margin: 0 auto; }
+.cn-braco { transform-box: view-box; transform-origin: 47px 66px; }
+.cn-fig { transform-box: view-box; transform-origin: 28px 72px; }
+.cn * { transform-box: fill-box; }
+.cn-braco, .cn-fig, .cn-relogio .ponteiro { transform-box: view-box; }
+.cn-relogio .ponteiro { transform-origin: 86px 46px; }
+
+/* parado (cartões fora do topo da coluna): o quadro congelado já mostra a pose; ao passar o mouse, anima */
+.cn:not(.cn-vivo) * { animation-delay: 9999s !important; }   /* ainda não começou = mostra a pose pronta, sem custo de animação */
+.tb-card:hover .cn *, .tb-card:focus-visible .cn * { animation-delay: 0s !important; }
+
+/* base: o corpo respira */
+.cn-vivo .cn-fig, .cn .cn-fig { animation: cn-respira 3.4s ease-in-out infinite; animation-delay: var(--cn-atraso, 0s); }
+@keyframes cn-respira { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.1px); } }
+.cn-pauta .cn-fig { animation-name: cn-inclina; } @keyframes cn-inclina { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-3.5deg); } }
+.cn-roteiro .cn-fig, .cn-descricao .cn-fig, .cn-thumbnail .cn-fig { animation-name: cn-debruca; animation-duration: 2.4s; } @keyframes cn-debruca { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(.8px, .6px) rotate(2.5deg); } }
+.cn-revisao .cn-fig { animation-name: cn-olha; animation-duration: 2.8s; } @keyframes cn-olha { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.6px); } }
+.cn-audio .cn-fig { animation-name: cn-fala; animation-duration: .7s; } @keyframes cn-fala { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+.cn-aprovado .cn-fig { animation-name: cn-orgulho; animation-duration: 2.8s; } @keyframes cn-orgulho { 0%, 100% { transform: translateY(0); } 60% { transform: translateY(-1.6px); } }
+
+/* braços e objetos na mão */
+.cn-braco { animation: cn-varre 2.6s ease-in-out infinite; animation-delay: var(--cn-atraso, 0s); }
+@keyframes cn-varre { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(8deg); } }
+.cn-braco.cn-escreve { animation-name: cn-escreve; animation-duration: .55s; } @keyframes cn-escreve { 0%, 100% { transform: rotate(-2deg) translateX(0); } 50% { transform: rotate(3deg) translateX(1.4px); } }
+.cn-braco.cn-segura { animation-name: cn-segura; animation-duration: 3.2s; } @keyframes cn-segura { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
+.cn-braco.cn-desenha { animation-name: cn-desenha; animation-duration: 1.1s; } @keyframes cn-desenha { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(5deg); } }
+.cn-braco.cn-digita { animation-name: cn-digita; animation-duration: .32s; animation-timing-function: steps(2, end); } @keyframes cn-digita { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }
+.cn-braco.cn-mouse { animation-name: cn-mouse; animation-duration: 2s; } @keyframes cn-mouse { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(4px) rotate(3deg); } }
+.cn-braco.cn-carimba { animation-name: cn-carimba; animation-duration: 2.8s; } @keyframes cn-carimba { 0%, 45%, 100% { transform: rotate(-4deg); } 58%, 72% { transform: rotate(9deg); } }
+.cn-braco.cn-empurra { animation-name: cn-empurra; animation-duration: 3.6s; } @keyframes cn-empurra { 0%, 30% { transform: translateY(0); } 55% { transform: translateY(-5px); } 75%, 100% { transform: translateY(0); } }
+
+/* pauta */
+.cn-barras rect { transform-origin: 50% 100%; animation: cn-cresce 2.4s ease-in-out infinite; } .cn-barras rect:nth-child(2) { animation-delay: .25s; } .cn-barras rect:nth-child(3) { animation-delay: .5s; }
+@keyframes cn-cresce { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+.cn-traco { stroke-dasharray: 80; animation: cn-traca 3s ease-in-out infinite; } @keyframes cn-traca { 0% { stroke-dashoffset: 80; } 60%, 100% { stroke-dashoffset: 0; } }
+/* roteiro: as linhas vão sendo escritas uma depois da outra */
+.cn-linhas path { stroke-dasharray: 24; animation: cn-escrita 4s ease-in-out infinite; }
+.cn-linhas .l2 { animation-delay: .5s; } .cn-linhas .l3 { animation-delay: 1s; } .cn-linhas .l4 { animation-delay: 1.5s; } .cn-linhas .l5 { animation-delay: 2s; }
+@keyframes cn-escrita { 0% { stroke-dashoffset: 24; } 30%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 24; } }
+/* capa: o livro vira mostrando a capa e brilha */
+.cn-livro { transform-origin: 50% 50%; animation: cn-gira 3.4s ease-in-out infinite; } @keyframes cn-gira { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.62); } }
+.cn-brilho { animation: cn-passa 3.4s ease-in-out infinite; } @keyframes cn-passa { 0%, 100% { opacity: 0; transform: translateX(-4px); } 40% { opacity: .5; } 70% { opacity: 0; transform: translateX(26px); } }
+/* thumbnail */
+.cn-thumbnail .cn-traco { stroke-dasharray: 60; animation-duration: 2.2s; }
+.cn-play { transform-origin: 50% 50%; animation: cn-pulsa 1.6s ease-in-out infinite; } @keyframes cn-pulsa { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.cn-paleta circle { animation: cn-pula 1.3s ease-in-out infinite; } .cn-paleta circle:nth-child(2) { animation-delay: .15s; } .cn-paleta circle:nth-child(3) { animation-delay: .3s; } .cn-paleta circle:nth-child(4) { animation-delay: .45s; }
+@keyframes cn-pula { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.4px); } }
+/* descrição: o texto cresce linha por linha, cursor pisca */
+.cn-texto rect { transform-origin: 0 50%; animation: cn-digitado 3.2s ease-in-out infinite; } .cn-texto .t2 { animation-delay: .5s; } .cn-texto .t3 { animation-delay: 1s; }
+@keyframes cn-digitado { 0% { transform: scaleX(.05); } 40%, 85% { transform: scaleX(1); } 100% { transform: scaleX(.05); } }
+.cn-cursor { animation: cn-pisca 1s steps(2, end) infinite; } @keyframes cn-pisca { 50% { opacity: 0; } }
+/* afiliado: etiqueta balança, o elo da corrente pula quando é "pescado", faísca */
+.cn-etiqueta { transform-origin: 20% 10%; animation: cn-balanca 2.2s ease-in-out infinite; } @keyframes cn-balanca { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.cn-elo { animation: cn-salta 1.6s ease-in-out infinite; } @keyframes cn-salta { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-5px) rotate(-8deg); } 60% { transform: translateY(-5px) rotate(8deg); } }
+.cn-faisca { transform-origin: 50% 50%; animation: cn-brilha 1.6s ease-in-out infinite; } @keyframes cn-brilha { 0%, 55%, 100% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.3); opacity: 1; } }
+/* áudio */
+.cn-ondas rect { transform-origin: 50% 50%; animation: cn-onda .8s ease-in-out infinite; } .cn-ondas .o2 { animation-delay: .1s; } .cn-ondas .o3 { animation-delay: .2s; } .cn-ondas .o4 { animation-delay: .3s; }
+@keyframes cn-onda { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1.15); } }
+.cn-arco { animation: cn-eco 1.2s ease-out infinite; } @keyframes cn-eco { 0% { opacity: 0; transform: translateX(-2px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(3px); } }
+/* montagem: a cabeça de leitura percorre a timeline */
+.cn-cabeca { animation: cn-corre 3.6s linear infinite; } @keyframes cn-corre { 0% { transform: translateX(0); } 100% { transform: translateX(31px); } }
+.cn-clipes rect { animation: cn-clipe 3.6s ease-in-out infinite; } .cn-clipes rect:nth-child(even) { animation-delay: .6s; }
+@keyframes cn-clipe { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
+/* revisão: assiste, a barra enche, aparece o check verde */
+.cn-barra { transform-origin: 0 50%; animation: cn-enche 4s ease-in-out infinite; } @keyframes cn-enche { 0% { transform: scaleX(0); } 80%, 100% { transform: scaleX(1); } }
+.cn-check { transform-origin: 50% 50%; animation: cn-aparece 4s ease-in-out infinite; } @keyframes cn-aparece { 0%, 70% { transform: scale(0); opacity: 0; } 85% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.cn-check .ck, .cn-selo .ck { stroke-dasharray: 14; animation: cn-risca 4s ease-in-out infinite; } @keyframes cn-risca { 0%, 78% { stroke-dashoffset: 14; } 95%, 100% { stroke-dashoffset: 0; } }
+/* aprovado: o selo estampa */
+.cn-selo { transform-origin: 50% 50%; animation: cn-estampa 2.8s ease-in-out infinite; } @keyframes cn-estampa { 0%, 50% { transform: scale(0); opacity: 0; } 62% { transform: scale(1.25); opacity: 1; } 72%, 100% { transform: scale(1); opacity: 1; } }
+.cn-selo .ck { animation-duration: 2.8s; }
+/* agendado */
+.cn-dia { transform-origin: 50% 50%; animation: cn-pulsa 1.4s ease-in-out infinite; }
+.cn-relogio .ponteiro { animation: cn-gira-relogio 6s linear infinite; } @keyframes cn-gira-relogio { to { transform: rotate(360deg); } }
+/* no ar: fecha a caixa, ergue e manda para o YouTube */
+.cn-caixa { animation: cn-sobe 3.6s ease-in-out infinite; } @keyframes cn-sobe { 0%, 28% { transform: translateY(0); opacity: 1; } 68% { transform: translateY(-27px); opacity: 1; } 80% { transform: translateY(-29px); opacity: 1; } 90% { transform: translateY(-31px); opacity: 0; } 96% { transform: translateY(0); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.cn-tampa { animation: cn-fecha 3.6s ease-in-out infinite; } @keyframes cn-fecha { 0% { transform: translateY(-6px) rotate(-8deg); } 26%, 100% { transform: translateY(0) rotate(0); } }
+.cn-setas { animation: cn-setas 3.6s ease-in-out infinite; } @keyframes cn-setas { 0%, 40% { opacity: 0; transform: translateY(0); } 60% { opacity: 1; transform: translateY(-8px); } 80%, 100% { opacity: 0; transform: translateY(-14px); } }
+.cn-yt { transform-origin: 50% 50%; animation: cn-yt 3.6s ease-in-out infinite; } @keyframes cn-yt { 0%, 62% { transform: scale(1); } 80% { transform: scale(1.22); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) { .cn *, .cn { animation: none !important; } }
+
+/* ---- quadro de Produção: cabeçalho da coluna com a cena, faixa de resumo, notas novas ---- */
+.tb-cena { padding: 2px 8px 4px; } .tb-cena .cn-g { max-width: 118px; }
+.tb-list.vazia .tb-cena { opacity: .55; filter: grayscale(.35); }
+.tb-list { flex-basis: 262px; }
+.tb-list.l-aprovado .tb-list-in { border-top-color: #22c55e; } .tb-list.l-agendado .tb-list-in { border-top-color: #7c5cff; } .tb-list.l-no_ar .tb-list-in { border-top-color: #ef4444; }
+.tb-list.l-aprovado .tb-count { background: rgba(34,197,94,.18); color: #86efac; font-size: 14px; padding: 2px 10px; }
+.tb-list.l-agendado .tb-count { background: rgba(124,92,255,.22); color: #c4b5fd; font-size: 14px; padding: 2px 10px; }
+.tb-list.l-no_ar .tb-count { background: rgba(239,68,68,.18); color: #fca5a5; font-size: 14px; padding: 2px 10px; }
+.tb-nota.ok { background: rgba(163,230,53,.1); color: #bef264; } a.tb-nota-link { text-decoration: none; display: block; overflow-wrap: anywhere; } a.tb-nota-link:hover { background: rgba(163,230,53,.2); }
+.tb-nota.ag { background: rgba(124,92,255,.16); color: #ddd6fe; display: flex; gap: 6px; align-items: center; font-size: 12.5px; } .tb-nota.ag svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tb-nota svg.tb-ico { width: 13px; height: 13px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tb-bdg.ok { color: #bef264; }
+
+.tb-resumo { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 0 0 12px; }
+.tb-resumo .rs { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; min-width: 150px; padding: 9px 14px; border-radius: 12px; border: 1px solid transparent; }
+.tb-resumo .rs:focus-visible { outline: 2px solid var(--brand); }
+.tb-resumo .rs b { grid-row: 1 / 3; font-size: 30px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tb-resumo .rs span { font-size: 13.5px; font-weight: 700; } .tb-resumo .rs em { font-style: normal; font-size: 11.5px; opacity: .78; }
+.tb-resumo .rs-ap { background: rgba(34,197,94,.13); border-color: rgba(34,197,94,.35); color: #86efac; }
+.tb-resumo .rs-ag { background: rgba(124,92,255,.16); border-color: rgba(124,92,255,.4); color: #c4b5fd; } .tb-resumo .rs-ag.zero { background: rgba(124,92,255,.06); border-style: dashed; }
+.tb-resumo .rs-na { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.35); color: #fca5a5; }
+.tb-resumo .rs-seta { align-self: center; opacity: .5; font-size: 18px; }
+.tb-resumo .rs-alerta { flex: 1 1 220px; align-self: center; margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; background: rgba(245,184,61,.12); color: #fcd34d; }
+
+/* detalhe do cartão: capa x thumbnail, afiliado estruturado */
+.tb-midias { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .tb-midia h5 { font-size: 12px; margin: 0 0 6px; opacity: .8; }
+.tb-midia img { width: 100%; max-height: 150px; object-fit: contain; border-radius: 8px; background: #0b0f14; display: block; } .tb-midia small { display: block; margin-top: 4px; opacity: .7; font-size: 11.5px; }
+.tb-midia-vazio { padding: 22px 8px; text-align: center; font-size: 12.5px; border: 1px dashed rgba(255,255,255,.18); border-radius: 8px; opacity: .8; }
+.tb-afil { margin: 0; display: grid; gap: 4px; } .tb-afil div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; font-size: 13px; } .tb-afil dt { opacity: .7; } .tb-afil dd { margin: 0; overflow-wrap: anywhere; }
+
+/* tema claro */
+html[data-tema="claro"] .tb-resumo .rs-ap { color: #166534; } html[data-tema="claro"] .tb-resumo .rs-ag { color: #5b3fd1; } html[data-tema="claro"] .tb-resumo .rs-na { color: #b91c1c; }
+html[data-tema="claro"] .tb-resumo .rs-alerta { color: #92400e; } html[data-tema="claro"] .tb-nota.ok { color: #3f6212; } html[data-tema="claro"] .tb-nota.ag { color: #4c1d95; }
+html[data-tema="claro"] .tb-list.l-aprovado .tb-count { color: #166534; } html[data-tema="claro"] .tb-list.l-agendado .tb-count { color: #5b3fd1; } html[data-tema="claro"] .tb-list.l-no_ar .tb-count { color: #b91c1c; }
+/* linha de produção: cena no lugar do ícone quando a etapa tem vídeo */
+.lp-st .cn-p { width: 66px; height: 49px; }
+@media (max-width: 640px) { .tb-midias { grid-template-columns: 1fr; } .tb-resumo .rs { flex: 1 1 140px; } .tb-resumo .rs-seta { display: none; } }
+.lp-st { position: relative; } .lp-st .lp-n { position: absolute; top: 6px; right: 7px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; font: 700 10.5px/16px system-ui, sans-serif; font-style: normal; text-align: center; background: rgba(11,13,10,.78); color: #fff; }
+.lp-st b { white-space: normal; line-height: 1.15; }

@@ -74,7 +74,7 @@ Regras que nunca quebram:
 
 Formato: respostas curtas; listas com "•" quando ajudar; valores em R$ no formato brasileiro (R$ 1.234,56); datas dd/mm/aaaa. Pode usar **negrito** com moderação. Quando a resposta vier de dados, termine com uma linha curta indicando a fonte (ex.: "Fonte: fila de produção").
 
-Etapas da produção (1–11): 1 Pauta, 2 Roteiro, 3 Capa/Thumb, 4 Descrição/SEO, 5 Áudio (TTS), 6 Vídeo, 7 Ajustes, 8 Revisão humana, 9 Aprovado (só humano), 10 Agendado, 11 Publicado.`;
+Etapas da produção (numeração 1–11; o quadro tem 12 colunas): 1 Pauta, 2 Roteiro, 3 Capa (do livro/produto), 4 Thumbnail (miniatura do YouTube), 5 Descrição e Link de afiliado (duas colunas), 6 Áudio, 7 Montagem, 8 Revisão, 9 Aprovado (só humano), 10 Agendado, 11 No ar.`;
 
 // ---------------------------------------------------------------- ferramentas
 const str = (v, max) => typeof v === 'string' && v.trim() && v.length <= (max || 2000);
