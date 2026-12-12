@@ -84,7 +84,7 @@
     var comissoes = plats.reduce(function (t, p) { return t + (Number(p.comissoes_brl) || 0); }, 0);
     var links = plats.reduce(function (t, p) { return t + (Number(p.links_ativos) || 0); }, 0);
     var eps = (A.data.episodios && A.data.episodios.episodios) || [];
-    var aprov = {}; eps.forEach(function (e) { if (e.etapa === 10) aprov[e.canal_id] = (aprov[e.canal_id] || 0) + 1; });
+    var aprov = {}; eps.forEach(function (e) { if (e.etapa === 9) aprov[e.canal_id] = (aprov[e.canal_id] || 0) + 1; });
     var monet = canais.filter(function (c) { return c.monetizado === true; }).length;
     var views = canais.reduce(function (t, c) { return t + (Number((c.metricas || {}).views_total) || 0); }, 0);
     var receitaCanal = null; /* sem YouTube Analytics conectado → não disponível */

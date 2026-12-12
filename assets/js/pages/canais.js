@@ -57,7 +57,7 @@
   /* Resumo do momento do canal, montado só com dados (status, bloqueios, vídeos). */
   function situacaoBadge(c) {
     var eps = episodiosDoCanal(c.id);
-    var pub = eps.filter(function (e) { return e.etapa === 12; }).length;
+    var pub = eps.filter(function (e) { return e.etapa === 11; }).length;
     if ((c.bloqueadores || []).length) return '<span class="badge badge-warning">Com pendência · veja “O que trava”</span>';
     if (c.status === 'no_ar') return '<span class="badge badge-success">Ativo · ' + pub + ' vídeo' + (pub === 1 ? '' : 's') + ' no ar</span>';
     if (c.status === 'canal_criado') return '<span class="badge badge-info">Canal criado · falta publicar o 1º vídeo</span>';
@@ -65,7 +65,7 @@
   }
 
   function videosPublicados(c) {
-    return episodiosDoCanal(c.id).filter(function (e) { return e.etapa === 12; })
+    return episodiosDoCanal(c.id).filter(function (e) { return e.etapa === 11; })
       .sort(function (a, b) { return String(b.data_publicacao || '').localeCompare(String(a.data_publicacao || '')); });
   }
 
@@ -330,7 +330,7 @@
   }
 
   function secaoVideosProducao(c) {
-    var eps = episodiosDoCanal(c.id).filter(function (e) { return e.etapa !== 12; })
+    var eps = episodiosDoCanal(c.id).filter(function (e) { return e.etapa !== 11; })
       .sort(function (a, b) { return (b.etapa - a.etapa) || ((a.numero || 0) - (b.numero || 0)); });
     if (!eps.length) {
       return emptyState('Nada em produção', 'Nenhum vídeo deste canal está na fila de produção. Peça ao agente de roteiro (ou ao Caxy) para começar o próximo.');
@@ -424,9 +424,9 @@
     var f = c.monetizado === true ? 3 : c.status === 'no_ar' ? 2 : (c.status === 'em_criacao' || c.status === 'ep1_pronto' || c.status === 'canal_criado') ? 1 : 0;
     var eps = episodiosDoCanal(c.id);
     var cont = { producao: 0, revisao: 0, prontos: 0, publicados: 0 };
-    eps.forEach(function (e) { if (e.etapa === 12) cont.publicados++; else if (e.etapa >= 10) cont.prontos++; else if (e.etapa === 9) cont.revisao++; else cont.producao++; });
-    var destaque = eps.filter(function (e) { return e.etapa === 9 || e.travado; })
-      .concat(eps.filter(function (e) { return (e.etapa === 10 || e.etapa === 11) && !e.travado; }).sort(function (a, b) { return String(a.data_prevista || '9').localeCompare(String(b.data_prevista || '9')); }).slice(0, 3));
+    eps.forEach(function (e) { if (e.etapa === 11) cont.publicados++; else if (e.etapa >= 9) cont.prontos++; else if (e.etapa === 8) cont.revisao++; else cont.producao++; });
+    var destaque = eps.filter(function (e) { return e.etapa === 8 || e.travado; })
+      .concat(eps.filter(function (e) { return (e.etapa === 9 || e.etapa === 10) && !e.travado; }).sort(function (a, b) { return String(a.data_prevista || '9').localeCompare(String(b.data_prevista || '9')); }).slice(0, 3));
     var h = '<div class="section"><h2 class="section-title">Situação agora</h2><div class="card mt-4 cs-card">' +
       '<ol class="vg-fases" aria-label="Fase: ' + esc(FASES_C[f]) + '">' + FASES_C.map(function (x, i) { return '<li class="' + (i < f ? 'feito' : i === f ? 'atual' : '') + '"><span></span>' + esc(x) + '</li>'; }).join('') + '</ol>';
     if ((c.bloqueadores || []).length) {
@@ -440,7 +440,7 @@
       : '<div class="vg-prod vazio">Nenhum vídeo deste canal na fila de produção ainda.</div>';
     if (destaque.length) {
       h += '<ul class="vg-lista cs-lista">' + destaque.map(function (e) {
-        var tag = e.travado ? '<span class="cs-tag t-travado">Travado</span>' : e.etapa === 9 ? '<span class="cs-tag t-revisar">Esperando você</span>' : '<span class="cs-tag">Pronto</span>';
+        var tag = e.travado ? '<span class="cs-tag t-travado">Travado</span>' : e.etapa === 8 ? '<span class="cs-tag t-revisar">Esperando você</span>' : '<span class="cs-tag">Pronto</span>';
         return '<li><div><b>' + esc((e.numero != null ? 'Ep' + e.numero + ' · ' : '') + e.titulo) + '</b><span>' + esc(e.travado ? (e.travado_motivo || 'travado') : (e.etapa_label || '')) + (e.data_prevista ? ' · previsto ' + esc(U.fmtDate(e.data_prevista)) : '') + '</span></div>' + tag + '</li>';
       }).join('') + '</ul>';
     }

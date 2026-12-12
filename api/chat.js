@@ -6,7 +6,7 @@
 //   {acao:'enviar', conversa_id, texto}     -> resposta em streaming (NDJSON, uma linha JSON por evento):
 //        {t:'texto', d}  {t:'ferramenta', nome, rotulo}  {t:'descartar'}  {t:'fim', ferramentas}  {t:'erro', msg}
 // O histórico vem do banco (não do navegador). O Caxy lê os dados reais e só faz ações seguras:
-// comentar em cartão, mover vídeo entre etapas 1–9, registrar lançamento financeiro. NUNCA aprova vídeo (etapa 10 Aprovado é do humano).
+// comentar em cartão, mover vídeo entre etapas 1–8, registrar lançamento financeiro. NUNCA aprova vídeo (etapa 9 é do humano).
 const { env, verify, bearer, rpc, send, sessaoDono, dentroDoLimite, origem } = require('./_lib');
 
 // IA do Caxy: Meta Model API (compatível com o formato Messages). A chave fica SÓ na Vercel (MODEL_API_KEY).
@@ -68,8 +68,8 @@ const SISTEMA = `Você é o Caxy, o mascote e assistente do Abacaxy — a centra
 
 Regras que nunca quebram:
 - Só dados reais. Para qualquer número, status ou fato da operação, consulte as ferramentas antes de responder. Se o dado não existe na plataforma, diga "não disponível" — nunca estime, invente ou arredonde para parecer melhor.
-- Nada é publicado sem aprovação humana. Você NUNCA aprova vídeo (etapa 10 "Aprovado" é exclusiva do humano no quadro de Produção). Se pedirem para aprovar, explique que o próprio usuário aprova no cartão, em Produção.
-- Ações que você pode fazer, e só quando o usuário pedir claramente: comentar num cartão de vídeo, mover um vídeo entre as etapas 1 (Pauta) e 9 (Revisão) — o cartão só avança quando a etapa de onde sai está 100% concluída e o sistema diz o que falta, registrar um lançamento financeiro real (receita ou despesa com valor informado pelo usuário). Antes de registrar dinheiro, confirme valor, data, tipo e categoria se algo estiver ambíguo. Depois de agir, diga exatamente o que foi feito.
+- Nada é publicado sem aprovação humana. Você NUNCA aprova vídeo (etapa 9 "Aprovado" é exclusiva do humano no quadro de Produção). Se pedirem para aprovar, explique que o próprio usuário aprova no cartão, em Produção.
+- Ações que você pode fazer, e só quando o usuário pedir claramente: comentar num cartão de vídeo, mover um vídeo entre as etapas 1 a 8, registrar um lançamento financeiro real (receita ou despesa com valor informado pelo usuário). Antes de registrar dinheiro, confirme valor, data, tipo e categoria se algo estiver ambíguo. Depois de agir, diga exatamente o que foi feito.
 - Não exponha chaves, tokens ou dados internos de configuração.
 
 Formato: respostas curtas; listas com "•" quando ajudar; valores em R$ no formato brasileiro (R$ 1.234,56); datas dd/mm/aaaa. Pode usar **negrito** com moderação. Quando a resposta vier de dados, termine com uma linha curta indicando a fonte (ex.: "Fonte: fila de produção").
@@ -117,12 +117,12 @@ const FERRAMENTAS = [
     validar: (a) => (['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes', 'empresa'].includes(a.conjunto) ? null : 'conjunto inválido'),
     run: async (a) => ds(await rpc('abacaxi_read', {}), a.conjunto) || 'não disponível' },
   { name: 'listar_videos', rotulo: 'Olhando a fila de produção',
-    description: 'Lista os vídeos da fila de produção (resumido). Filtros opcionais: etapa (1–12), canal_id, so_travados. Cada vídeo vem com a etapa única em que está e o que falta para fechá-la.',
-    input_schema: { type: 'object', properties: { etapa: { type: 'integer', minimum: 1, maximum: 12 }, canal_id: { type: 'string' }, so_travados: { type: 'boolean' } } },
-    validar: (a) => (a.etapa != null && !(Number.isInteger(a.etapa) && a.etapa >= 1 && a.etapa <= 12) ? 'etapa deve ser 1–12' : null),
+    description: 'Lista os vídeos da fila de produção (resumido). Filtros opcionais: etapa (1–11), canal_id, so_travados.',
+    input_schema: { type: 'object', properties: { etapa: { type: 'integer', minimum: 1, maximum: 11 }, canal_id: { type: 'string' }, so_travados: { type: 'boolean' } } },
+    validar: (a) => (a.etapa != null && !(Number.isInteger(a.etapa) && a.etapa >= 1 && a.etapa <= 11) ? 'etapa deve ser 1–11' : null),
     run: async (a) => (((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || [])
       .filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.canal_id || e.canal_id === a.canal_id) && (!a.so_travados || e.travado))
-      .map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, etapa_pronta: !!e.etapa_pronta, falta: e.falta || [], travado: !!e.travado, travado_motivo: e.travado_motivo || null, data_prevista: e.data_prevista || null, data_publicacao: e.data_publicacao || null, url_publica: e.url_publica || null, responsavel: e.responsavel || null })) },
+      .map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, travado: !!e.travado, travado_motivo: e.travado_motivo || null, data_prevista: e.data_prevista || null, data_publicacao: e.data_publicacao || null, url_publica: e.url_publica || null, responsavel: e.responsavel || null })) },
   { name: 'ver_historico_video', rotulo: 'Lendo o histórico do vídeo',
     description: 'Histórico de movimentos, aprovações e comentários de um vídeo.',
     input_schema: { type: 'object', properties: { video_id: { type: 'string' } }, required: ['video_id'] },
@@ -149,9 +149,9 @@ const FERRAMENTAS = [
     validar: (a) => (!str(a.video_id, 120) ? 'video_id obrigatório' : !str(a.texto, 4000) ? 'texto obrigatório (até 4000 caracteres)' : null),
     run: async (a, ctx) => rpc('abacaxi_video_comentar', { p_payload: { video_id: a.video_id, texto: a.texto, ator: 'Caxy (a pedido de ' + ctx.nome + ')', ator_tipo: 'agente' } }) },
   { name: 'mover_video', rotulo: 'Movendo o cartão', acao: true,
-    description: 'Move um vídeo entre as etapas 1 (Pauta) e 9 (Revisão; 9 exige o link do vídeo final). Etapas únicas: 1 Pauta, 2 Roteiro, 3 Capa, 4 Thumbnail, 5 Descrição, 6 Link de afiliado, 7 Áudio, 8 Montagem, 9 Revisão. Só avança se a etapa atual estiver 100% concluída. Nunca aprova: etapa 10 em diante é só do humano. Use só quando o usuário pedir.',
-    input_schema: { type: 'object', properties: { video_id: { type: 'string' }, etapa: { type: 'integer', minimum: 1, maximum: 9 }, nota: { type: 'string' } }, required: ['video_id', 'etapa'] },
-    validar: (a) => (!str(a.video_id, 120) ? 'video_id obrigatório' : !(Number.isInteger(a.etapa) && a.etapa >= 1 && a.etapa <= 9) ? 'etapa deve ser 1–9 (aprovar é só do humano)' : null),
+    description: 'Move um vídeo entre as etapas 1 e 8 (8 = mandar para Revisão humana). Nunca aprova: etapa 9 em diante é só do humano. Use só quando o usuário pedir.',
+    input_schema: { type: 'object', properties: { video_id: { type: 'string' }, etapa: { type: 'integer', minimum: 1, maximum: 8 }, nota: { type: 'string' } }, required: ['video_id', 'etapa'] },
+    validar: (a) => (!str(a.video_id, 120) ? 'video_id obrigatório' : !(Number.isInteger(a.etapa) && a.etapa >= 1 && a.etapa <= 8) ? 'etapa deve ser 1–8 (aprovar é só do humano)' : null),
     run: async (a, ctx) => rpc('abacaxi_video_etapa', { p_payload: { video_id: a.video_id, etapa: a.etapa, nota: a.nota || null, ator: 'Caxy (a pedido de ' + ctx.nome + ')', ator_tipo: 'agente' } }) },
   { name: 'registrar_decisao', rotulo: 'Registrando a decisão', acao: true,
     description: 'Registra uma decisão que o Presidente tomou na reunião (fica no app, na Sala de Reunião e em Atividades). Se houver responsável, passe cargo_id (e agente_id, se for uma pessoa específica): vira tarefa na caixa de entrada dela. Use só quando o Presidente disser que decidiu algo.',

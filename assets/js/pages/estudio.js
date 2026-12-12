@@ -24,7 +24,7 @@
 
   function mesaHTML(ep, L) {
     var ag = etapaAgora(ep, L.etapas), th = L.thumbDe(ep), c = canais().filter(function (x) { return x.id === ep.canal_id; })[0] || {};
-    var passos = L.etapas.filter(function (e) { return e.n <= 9; }).map(function (e) {
+    var passos = L.etapas.filter(function (e) { return e.n <= 8; }).map(function (e) {
       var cls = e.n < ep.etapa ? 'ok' : e.n === ep.etapa ? 'agora' : '';
       return '<span class="' + cls + '" title="' + esc(e.nome) + '"></span>';
     }).join('');
@@ -35,7 +35,7 @@
       '<span class="es-midia' + (th ? '' : ' vazia') + '">' + midia + '<span class="es-scan" aria-hidden="true"></span>' +
       (c.logo_url ? '<img class="es-canal" src="' + esc(c.logo_url) + '" alt="' + esc(c.nome || '') + '">' : '') + '</span>' +
       '<span class="es-info"><b>' + esc(ep.titulo || '—') + '</b>' +
-      '<span class="es-passos" aria-label="Etapa ' + ep.etapa + ' de 12">' + passos + '</span>' +
+      '<span class="es-passos" aria-label="Etapa ' + ep.etapa + ' de 8">' + passos + '</span>' +
       '<small>' + (ep.travado ? '<em>Travado</em> · ' : '') + esc(ag.e.nome) + (ep.atualizado_em ? ' · ' + ha(ep.atualizado_em) : '') + '</small></span></button>';
   }
 
@@ -44,9 +44,9 @@
     if (!L || !L.etapas) { mount.innerHTML = '<p class="caption">Carregando…</p>'; return; }
     var filtro = '', limite = LIMITE;
     var todos = eps().slice();
-    var emProd = todos.filter(function (e) { return e.etapa >= 1 && e.etapa <= 9; })
+    var emProd = todos.filter(function (e) { return e.etapa >= 1 && e.etapa <= 8; })
       .sort(function (a, b) { return (b.atualizado_em || '') < (a.atualizado_em || '') ? -1 : 1; });
-    var prontos = todos.filter(function (e) { return e.etapa >= 10 && L.thumbDe(e); })
+    var prontos = todos.filter(function (e) { return e.etapa >= 9 && L.thumbDe(e); })
       .sort(function (a, b) { return (b.atualizado_em || '') < (a.atualizado_em || '') ? -1 : 1; }).slice(0, 14);
     var fazendo = emProd.filter(function (e) { return etapaAgora(e, L.etapas).fazendo; }).length;
     var cs = canais().filter(function (c) { return emProd.some(function (e) { return e.canal_id === c.id; }); });
