@@ -5,6 +5,7 @@
 // O ator_tipo 'humano' é definido AQUI, no servidor (nunca pelo navegador). Regras de negócio ficam no banco.
 const { sessaoDono, rpc, send, dentroDoLimite, origem, env, hashSenha, emailValido } = require('./_lib');
 const { despachar } = require('./_push');
+const { despacharCaxy } = require('./_caxy');
 async function processar(req, res) {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
   const sessao = await sessaoDono(req);
@@ -104,7 +105,7 @@ module.exports = async (req, res) => {
   const json = res.json.bind(res); let corpo, tem = false;
   res.json = (b) => { corpo = b; tem = true; return res; };
   try { await processar(req, res); } finally {
-    if (tem && res.statusCode < 400) await despachar().catch(() => {});
+    if (tem && res.statusCode < 400) { await despachar().catch(() => {}); await despacharCaxy().catch(() => {}); } // aprovação/ajuste chega ao Caxy antes de responder
     res.json = json; if (tem) json(corpo);
   }
 };
