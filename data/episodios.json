@@ -19,7 +19,7 @@
     {
       "id": "dobra-ep01",
       "autor": "James Clear",
-      "etapa": 12,
+      "etapa": 11,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 1,
       "titulo": "Hábitos Atômicos",
@@ -40,7 +40,7 @@
         "atualizado_em": "2026-12-06"
       },
       "thumb_url": "https://i.ytimg.com/vi/ZdILXgbtHx4/hqdefault.jpg",
-      "etapa_label": "No ar",
+      "etapa_label": "Publicado",
       "observacoes": [
         "Vídeo publicado: 31:32 (áudio 1890s)"
       ],
@@ -49,13 +49,12 @@
       "data_prevista": "2026-12-05",
       "travado_motivo": null,
       "data_publicacao": "2026-12-05",
-      "duracao_segundos": 1892,
-      "fase": "no_ar"
+      "duracao_segundos": 1892
     },
     {
       "id": "dobra-ep02",
       "autor": "Morgan Housel",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 2,
       "titulo": "A Psicologia Financeira",
@@ -75,7 +74,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
       ],
@@ -84,13 +83,12 @@
       "data_prevista": "2026-12-06",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 2006,
-      "fase": "aprovado"
+      "duracao_segundos": 2006
     },
     {
       "id": "dobra-ep03",
       "autor": "Robert Kiyosaki",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 3,
       "titulo": "Pai Rico, Pai Pobre",
@@ -110,7 +108,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
       ],
@@ -119,13 +117,12 @@
       "data_prevista": "2026-12-07",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1964,
-      "fase": "aprovado"
+      "duracao_segundos": 1964
     },
     {
       "id": "dobra-ep04",
       "autor": "George S. Clason",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 4,
       "titulo": "O Homem Mais Rico da Babilônia",
@@ -145,7 +142,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
       ],
@@ -154,13 +151,12 @@
       "data_prevista": "2026-12-08",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1852,
-      "fase": "aprovado"
+      "duracao_segundos": 1852
     },
     {
       "id": "dobra-ep05",
       "autor": "Daniel Goleman",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 5,
       "titulo": "Inteligência Emocional",
@@ -180,20 +176,19 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [],
       "url_publica": null,
       "atualizado_em": "2026-12-06",
       "data_prevista": "2026-12-09",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 2101,
-      "fase": "aprovado"
+      "duracao_segundos": 2101
     },
     {
       "id": "dobra-ep06",
       "autor": "Greg McKeown",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 6,
       "titulo": "Essencialismo",
@@ -213,20 +208,19 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [],
       "url_publica": null,
       "atualizado_em": "2026-12-06",
       "data_prevista": "2026-12-10",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 2117,
-      "fase": "aprovado"
+      "duracao_segundos": 2117
     },
     {
       "id": "dobra-ep07",
       "autor": "Carol Dweck",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 7,
       "titulo": "Mindset",
@@ -246,7 +240,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "exemplar novo lacrado"
       ],
@@ -255,13 +249,12 @@
       "data_prevista": "2026-12-11",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1932,
-      "fase": "aprovado"
+      "duracao_segundos": 1932
     },
     {
       "id": "dobra-ep08",
       "autor": "Charles Duhigg",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 8,
       "titulo": "O Poder do Hábito",
@@ -281,7 +274,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
       ],
@@ -290,13 +283,12 @@
       "data_prevista": "2026-12-12",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1927,
-      "fase": "aprovado"
+      "duracao_segundos": 1927
     },
     {
       "id": "dobra-ep09",
       "autor": "James C. Hunter",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 9,
       "titulo": "O Monge e o Executivo",
@@ -316,7 +308,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
       ],
@@ -325,13 +317,12 @@
       "data_prevista": "2026-12-13",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1901,
-      "fase": "aprovado"
+      "duracao_segundos": 1901
     },
     {
       "id": "dobra-ep10",
       "autor": "Gustavo Ferreira",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 10,
       "titulo": "Gatilhos Mentais",
@@ -351,7 +342,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
       ],
@@ -360,13 +351,12 @@
       "data_prevista": "2026-12-14",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1939,
-      "fase": "aprovado"
+      "duracao_segundos": 1939
     },
     {
       "id": "dobra-ep11",
       "autor": "Robert Greene",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 11,
       "titulo": "As 48 Leis do Poder",
@@ -386,7 +376,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "capa dura Rocco, novo lacrado"
       ],
@@ -395,13 +385,12 @@
       "data_prevista": "2026-12-15",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1987,
-      "fase": "aprovado"
+      "duracao_segundos": 1987
     },
     {
       "id": "dobra-ep12",
       "autor": "Paulo Vieira",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 12,
       "titulo": "O Poder da Autorresponsabilidade",
@@ -421,7 +410,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Editora Gente"
       ],
@@ -430,13 +419,12 @@
       "data_prevista": "2026-12-16",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1872,
-      "fase": "aprovado"
+      "duracao_segundos": 1872
     },
     {
       "id": "dobra-ep13",
       "autor": "Cristiane Correa",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 13,
       "titulo": "Sonho Grande",
@@ -456,7 +444,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Primeira Pessoa"
       ],
@@ -465,13 +453,12 @@
       "data_prevista": "2026-12-17",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 2007,
-      "fase": "aprovado"
+      "duracao_segundos": 2007
     },
     {
       "id": "dobra-ep14",
       "autor": "Ben Horowitz",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 14,
       "titulo": "O Lado Difícil das Situações Difíceis",
@@ -491,7 +478,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "WMF Martins Fontes, novo"
       ],
@@ -500,13 +487,12 @@
       "data_prevista": "2026-12-18",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1864,
-      "fase": "aprovado"
+      "duracao_segundos": 1864
     },
     {
       "id": "dobra-ep15",
       "autor": "Tony Robbins",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 15,
       "titulo": "Inabalável",
@@ -526,7 +512,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Best Seller, novo lacrado"
       ],
@@ -535,13 +521,12 @@
       "data_prevista": "2026-12-19",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1839,
-      "fase": "aprovado"
+      "duracao_segundos": 1839
     },
     {
       "id": "dobra-ep16",
       "autor": "Simon Sinek",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 16,
       "titulo": "Comece pelo Porquê",
@@ -561,7 +546,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Sextante, edição comemorativa"
       ],
@@ -570,13 +555,12 @@
       "data_prevista": "2026-12-20",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1818,
-      "fase": "aprovado"
+      "duracao_segundos": 1818
     },
     {
       "id": "dobra-ep17",
       "autor": "Stephen Covey",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 17,
       "titulo": "Os 7 Hábitos das Pessoas Altamente Eficazes",
@@ -596,7 +580,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
       ],
@@ -605,13 +589,12 @@
       "data_prevista": "2026-12-21",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1927,
-      "fase": "aprovado"
+      "duracao_segundos": 1927
     },
     {
       "id": "dobra-ep18",
       "autor": "Napoleon Hill",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 18,
       "titulo": "Pense e Enriqueça",
@@ -631,7 +614,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Citadel",
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
@@ -641,13 +624,12 @@
       "data_prevista": "2026-12-22",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1817,
-      "fase": "aprovado"
+      "duracao_segundos": 1817
     },
     {
       "id": "dobra-ep19",
       "autor": "Hal Elrod",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 19,
       "titulo": "O Milagre da Manhã",
@@ -667,7 +649,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Renderizado a 5 fps — aguardando re-render a 30 fps (ep2 primeiro)"
       ],
@@ -676,13 +658,12 @@
       "data_prevista": "2026-12-23",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1700,
-      "fase": "aprovado"
+      "duracao_segundos": 1700
     },
     {
       "id": "dobra-ep20",
       "autor": "Daniel Kahneman",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 20,
       "titulo": "Rápido e Devagar",
@@ -702,7 +683,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Companhia das Letras"
       ],
@@ -711,13 +692,12 @@
       "data_prevista": "2026-12-24",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1750,
-      "fase": "aprovado"
+      "duracao_segundos": 1750
     },
     {
       "id": "dobra-ep21",
       "autor": "Tim Ferriss",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 21,
       "titulo": "Trabalhe 4 Horas por Semana",
@@ -737,7 +717,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Planeta, edição BR 'Ampliado e Atualizado', ISBN 9788542211566"
       ],
@@ -746,13 +726,12 @@
       "data_prevista": "2026-12-25",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1643,
-      "fase": "aprovado"
+      "duracao_segundos": 1643
     },
     {
       "id": "dobra-ep22",
       "autor": "Mark Manson",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 22,
       "titulo": "A Sutil Arte de Ligar o F*da-se",
@@ -772,7 +751,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Intrínseca — maior comissão do catálogo"
       ],
@@ -781,13 +760,12 @@
       "data_prevista": "2026-12-26",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1639,
-      "fase": "aprovado"
+      "duracao_segundos": 1639
     },
     {
       "id": "dobra-ep23",
       "autor": "Thiago Nigro",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 23,
       "titulo": "Do Mil ao Milhão",
@@ -807,7 +785,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "HarperCollins"
       ],
@@ -816,13 +794,12 @@
       "data_prevista": "2026-12-27",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1643,
-      "fase": "aprovado"
+      "duracao_segundos": 1643
     },
     {
       "id": "dobra-ep24",
       "autor": "Jim Collins",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 24,
       "titulo": "Empresas Feitas para Vencer",
@@ -842,7 +819,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "HSM, novo lacrado"
       ],
@@ -851,13 +828,12 @@
       "data_prevista": "2026-12-28",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1894,
-      "fase": "aprovado"
+      "duracao_segundos": 1894
     },
     {
       "id": "dobra-ep25",
       "autor": "Dale Carnegie",
-      "etapa": 10,
+      "etapa": 9,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 25,
       "titulo": "Como Fazer Amigos e Influenciar Pessoas",
@@ -877,7 +853,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Aprovado",
+      "etapa_label": "Pronto p/ upload",
       "observacoes": [
         "Pé da Letra, 936 vendas"
       ],
@@ -886,13 +862,12 @@
       "data_prevista": "2026-12-29",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 1844,
-      "fase": "aprovado"
+      "duracao_segundos": 1844
     },
     {
       "id": "dobra-ep26",
       "autor": "Eric Ries",
-      "etapa": 9,
+      "etapa": 8,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 26,
       "titulo": "A Startup Enxuta",
@@ -912,7 +887,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Revisão",
+      "etapa_label": "Revisão humana",
       "observacoes": [
         "Sextante; áudio travado — TTS sobrecarregado"
       ],
@@ -921,13 +896,12 @@
       "data_prevista": "2026-12-30",
       "travado_motivo": "áudio: TTS sobrecarregado, 4 tentativas falhadas em 06/12 (chunks 53/35/7/37)",
       "data_publicacao": null,
-      "duracao_segundos": null,
-      "fase": "revisao"
+      "duracao_segundos": null
     },
     {
       "id": "dobra-ep27",
       "autor": "Caio Carneiro",
-      "etapa": 9,
+      "etapa": 8,
       "fonte": "quadro-producao-dobra-da-pagina.md (atualizado 06/12/2026 ~12:20) + Shopee (links buscados 05-06/12/2026)",
       "numero": 27,
       "titulo": "Seja Foda",
@@ -947,7 +921,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Revisão",
+      "etapa_label": "Revisão humana",
       "observacoes": [
         "Buzz"
       ],
@@ -956,8 +930,7 @@
       "data_prevista": "2026-12-31",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": null,
-      "fase": "revisao"
+      "duracao_segundos": null
     },
     {
       "id": "dobra-ep28",
@@ -982,7 +955,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Descrição",
+      "etapa_label": "Descrição + afiliado",
       "observacoes": [
         "Intrínseca"
       ],
@@ -991,8 +964,7 @@
       "data_prevista": "2027-01-01",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": null,
-      "fase": "descricao"
+      "duracao_segundos": null
     },
     {
       "id": "dobra-ep29",
@@ -1017,7 +989,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Descrição",
+      "etapa_label": "Descrição + afiliado",
       "observacoes": [
         "edição BR 'Negocie como se sua vida dependesse disso', Sextante"
       ],
@@ -1026,8 +998,7 @@
       "data_prevista": "2027-01-02",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": null,
-      "fase": "descricao"
+      "duracao_segundos": null
     },
     {
       "id": "dobra-ep30",
@@ -1052,7 +1023,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Descrição",
+      "etapa_label": "Descrição + afiliado",
       "observacoes": [
         "HarperCollins, edição revisada, 193 vendas"
       ],
@@ -1061,13 +1032,12 @@
       "data_prevista": "2027-01-03",
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": null,
-      "fase": "descricao"
+      "duracao_segundos": null
     },
     {
       "id": "explicando-financas-ep01",
       "autor": null,
-      "etapa": 9,
+      "etapa": 8,
       "fonte": "workspace/explicando-financas/ep1-como-o-dinheiro-funciona/ (verificação em disco 06/12)",
       "numero": 1,
       "titulo": "Como o dinheiro funciona",
@@ -1080,7 +1050,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Revisão",
+      "etapa_label": "Revisão humana",
       "observacoes": [
         "Vídeo v1 estático pronto (505,16s); v2 em renderização durante a auditoria 06/12 ~12:33 — re-verificar",
         "Canal ainda não criado (bloqueado pela verificação de identidade)"
@@ -1090,13 +1060,12 @@
       "data_prevista": null,
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 505,
-      "fase": "revisao"
+      "duracao_segundos": 505
     },
     {
       "id": "infantil-cristao-ep01",
       "autor": null,
-      "etapa": 9,
+      "etapa": 8,
       "fonte": "workspace/canal-infantil-cristao/ep1-arca-de-noe/ (verificação em disco 06/12) + MEMORY.md (formato final 06/12 12:43)",
       "numero": 1,
       "titulo": "A Arca de Noé (Gênesis 6-9)",
@@ -1109,7 +1078,7 @@
         "views": null,
         "atualizado_em": null
       },
-      "etapa_label": "Revisão",
+      "etapa_label": "Revisão humana",
       "observacoes": [
         "EP1 SENDO REFEITO no formato final (dark, mín. 10 min) — versão atual 4min21s com imagens paradas (decisão do Vinícius 06/12 12:43)",
         "Próximo episódio: Davi e Golias",
@@ -1120,12 +1089,11 @@
       "data_prevista": null,
       "travado_motivo": null,
       "data_publicacao": null,
-      "duracao_segundos": 261,
-      "fase": "revisao"
+      "duracao_segundos": 261
     },
     {
       "id": "dobra-short3-ep01",
-      "etapa": 12,
+      "etapa": 11,
       "fonte": "producao-extra.json (biblioteca: pub-dobra-short3-ep01)",
       "numero": 3,
       "titulo": "Você não sobe ao nível dos objetivos",
@@ -1133,18 +1101,17 @@
       "travado": false,
       "canal_id": "dobra",
       "thumb_url": "https://i.ytimg.com/vi/ZVZSAVmFAxs/hqdefault.jpg",
-      "etapa_label": "No ar",
+      "etapa_label": "Publicado",
       "observacoes": [
         "Short do Ep1. Agendado 05/12 23:00; público em 06/12 ~08:52."
       ],
       "url_publica": "https://youtube.com/shorts/ZVZSAVmFAxs",
       "travado_motivo": null,
-      "data_publicacao": "2026-12-05",
-      "fase": "no_ar"
+      "data_publicacao": "2026-12-05"
     },
     {
       "id": "dobra-short2-ep01",
-      "etapa": 12,
+      "etapa": 11,
       "fonte": "producao-extra.json (biblioteca: pub-dobra-short2-ep01)",
       "numero": 2,
       "titulo": "1% melhor todo dia vira 37 vezes melhor",
@@ -1152,18 +1119,17 @@
       "travado": false,
       "canal_id": "dobra",
       "thumb_url": "https://i.ytimg.com/vi/-S_XSGi0mus/hqdefault.jpg",
-      "etapa_label": "No ar",
+      "etapa_label": "Publicado",
       "observacoes": [
         "Short do Ep1. Agendado 05/12 22:15; público em 06/12 ~08:52."
       ],
       "url_publica": "https://youtube.com/shorts/-S_XSGi0mus",
       "travado_motivo": null,
-      "data_publicacao": "2026-12-05",
-      "fase": "no_ar"
+      "data_publicacao": "2026-12-05"
     },
     {
       "id": "dobra-short1-ep01",
-      "etapa": 12,
+      "etapa": 11,
       "fonte": "producao-extra.json (biblioteca: pub-dobra-short1-ep01)",
       "numero": 1,
       "titulo": "Por que todo mundo fala de Hábitos Atômicos?",
@@ -1171,14 +1137,13 @@
       "travado": false,
       "canal_id": "dobra",
       "thumb_url": "https://i.ytimg.com/vi/eqhFfcgMgNg/hqdefault.jpg",
-      "etapa_label": "No ar",
+      "etapa_label": "Publicado",
       "observacoes": [
         "Short do Ep1 (Hábitos Atômicos). Público; verificado em 06/12 ~08:52."
       ],
       "url_publica": "https://youtube.com/shorts/eqhFfcgMgNg",
       "travado_motivo": null,
-      "data_publicacao": "2026-12-05",
-      "fase": "no_ar"
+      "data_publicacao": "2026-12-05"
     }
   ],
   "atualizado_em": "2026-12-06"

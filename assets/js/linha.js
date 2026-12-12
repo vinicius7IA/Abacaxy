@@ -21,16 +21,17 @@
     agendado: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v3l2 1"/>',
     publicado: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'
   };
-  /* 12 etapas ÚNICAS: n = posição = etapa do cartão. Nenhuma junta duas coisas. */
+  /* n = etapa antiga (1–11, a que agentes/MCP usam); k = fase (coluna do quadro). Descrição e Link de afiliado são etapa 5. */
   var ETAPAS = [
     { n: 1, k: 'pauta', nome: 'Pauta', f: 'p' }, { n: 2, k: 'roteiro', nome: 'Roteiro', f: 'p' },
     { n: 3, k: 'capa', nome: 'Capa', f: 'p' }, { n: 4, k: 'thumbnail', nome: 'Thumbnail', f: 'p' },
-    { n: 5, k: 'descricao', nome: 'Descrição', f: 'p' }, { n: 6, k: 'afiliado', nome: 'Link de afiliado', f: 'p' },
-    { n: 7, k: 'audio', nome: 'Áudio', f: 'p' }, { n: 8, k: 'montagem', nome: 'Montagem', f: 'p' },
-    { n: 9, k: 'revisao', nome: 'Revisão', f: 'r' }, { n: 10, k: 'aprovado', nome: 'Aprovado', f: 's' },
-    { n: 11, k: 'agendado', nome: 'Agendado', f: 's' }, { n: 12, k: 'no_ar', nome: 'No ar', f: 's' }
+    { n: 5, k: 'descricao', nome: 'Descrição', f: 'p' }, { n: 5, k: 'afiliado', nome: 'Link de afiliado', f: 'p' },
+    { n: 6, k: 'audio', nome: 'Áudio', f: 'p' }, { n: 7, k: 'montagem', nome: 'Montagem', f: 'p' },
+    { n: 8, k: 'revisao', nome: 'Revisão', f: 'r' }, { n: 9, k: 'aprovado', nome: 'Aprovado', f: 's' },
+    { n: 10, k: 'agendado', nome: 'Agendado', f: 's' }, { n: 11, k: 'no_ar', nome: 'No ar', f: 's' }
   ];
-  function faseDe(ep) { return ETAPAS[Math.min(Math.max(ep.etapa || 1, 1), 12) - 1].k; }
+  var FASE_PADRAO = ['', 'pauta', 'roteiro', 'capa', 'thumbnail', 'descricao', 'audio', 'montagem', 'revisao', 'aprovado', 'agendado', 'no_ar'];
+  function faseDe(ep) { return ep.fase && ETAPAS.some(function (e) { return e.k === ep.fase && e.n === ep.etapa; }) ? ep.fase : FASE_PADRAO[ep.etapa]; }
   function icone(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || '') + '</svg>'; }
   var NOME_ETAPA = {}; ETAPAS.forEach(function (e) { NOME_ETAPA[e.k] = e.nome; });
   function esc(v) { return A.utils.escapeHtml(v); }
@@ -62,7 +63,7 @@
 
   /* Esteira: capas reais dos vídeos em produção passando da esquerda para a direita. */
   function esteira(lista) {
-    var vivos = lista.filter(function (e) { return e.etapa >= 1 && e.etapa <= 9 && thumbDe(e); })
+    var vivos = lista.filter(function (e) { return e.etapa >= 1 && e.etapa <= 8 && thumbDe(e); })
       .sort(function (a, b) { return String(b.atualizado_em || '').localeCompare(String(a.atualizado_em || '')); }).slice(0, 8);
     if (!vivos.length) return '';
     var dur = Math.max(16, vivos.length * 3.2);
@@ -72,9 +73,9 @@
   }
   function html(filtro) {
     var lista = filtro ? eps().filter(filtro) : eps();
-    var rev = lista.filter(function (e) { return e.etapa === 9; });
-    var ag = lista.filter(function (e) { return e.etapa === 11; }).sort(function (a, b) { return String(a.agendado_para || '9').localeCompare(String(b.agendado_para || '9')); });
-    var apr = lista.filter(function (e) { return e.etapa === 10; });
+    var rev = lista.filter(function (e) { return e.etapa === 8; });
+    var ag = lista.filter(function (e) { return e.etapa === 10; }).sort(function (a, b) { return String(a.agendado_para || '9').localeCompare(String(b.agendado_para || '9')); });
+    var apr = lista.filter(function (e) { return e.etapa === 9; });
     var muse = A.museStatus ? A.museStatus() : { estado: 'nunca', texto: '' };
 
     var entregas = [];
@@ -120,13 +121,13 @@
   }
   function entregasHTML(ep) {
     var p = ep.producao || {};
-    return '<ul class="ag-ent">' + ETAPAS.slice(0, 8).map(function (et) {
+    return '<ul class="ag-ent">' + ETAPAS.map(function (et) {
       var it = p[et.k];
       return '<li class="' + (it ? it.status : '') + '"><span class="ag-ent-n">' + icone(et.k) + et.nome + '</span>' + (it ? '<em>' + (it.status === 'pronto' ? 'pronta' : 'fazendo') + ' · ' + esc(nomeAg(it.por)) + ' · ' + ha(it.em) + '</em>' + (it.url ? ' <a href="' + esc(it.url) + '" target="_blank" rel="noopener">abrir</a>' : '') + (it.texto ? '<details' + (it.texto_parcial ? ' data-ent-full="' + esc(ep.id + '|' + et.k) + '"' : '') + '><summary>ler</summary><pre>' + esc(it.texto) + (it.texto_parcial ? '…\n\n(carregando o texto completo…)' : '') + '</pre></details>' : '') : '<em class="nd">não registrada no app</em>') + '</li>';
     }).join('') + '</ul>';
   }
   function abrirVideo(d, ep, aoMudar) {
-    var rev = ep.etapa === 9;
+    var rev = ep.etapa === 8;
     d.className = 'dlg ag-dlg';
     d.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">' + esc(canal(ep.canal_id).nome || '') + ' · ' + esc(ep.etapa_label || '') + '</span><h3>' + esc(ep.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-x type="button" aria-label="Fechar">✕</button></div>' +
       playerHTML(ep) +

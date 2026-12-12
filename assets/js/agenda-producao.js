@@ -26,7 +26,7 @@
     eps.forEach(function (ep) {
       var ag = ep.agendado_para ? new Date(ep.agendado_para) : null;
       if (ag && isNaN(ag)) ag = null;
-      if (ep.etapa >= 12) {
+      if (ep.etapa >= 11) {
         var d = ep.data_publicacao || (ag ? iso(ag) : null);
         if (d) out.push({ ep: ep, tipo: 'publicado', dia: d.slice(0, 10), hora: ag && iso(ag) === d.slice(0, 10) ? ag.getHours() * 60 + ag.getMinutes() : null });
       } else if (ag) {

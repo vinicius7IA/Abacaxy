@@ -68,8 +68,8 @@
 
   function respAtrasados() {
     var travados = episodios().filter(function (e) { return e.travado; });
-    var fase1 = episodios().filter(function (e) { return e.etapa === 5 || e.etapa === 6; });
-    var aguardando = episodios().filter(function (e) { return e.etapa === 10; });
+    var fase1 = episodios().filter(function (e) { return e.etapa === 5; });
+    var aguardando = episodios().filter(function (e) { return e.etapa === 9; });
     var linhas = [];
     travados.forEach(function (e) {
       linhas.push('• Ep' + e.numero + ' · ' + e.titulo + ': TRAVADO na etapa "' + (e.etapa_label || 'Áudio (TTS)') + '". Motivo: ' + (e.travado_motivo || 'não registrado') + '.');
@@ -369,7 +369,7 @@
         ? [['📊', 'Como está a operação hoje?'], ['🎬', 'Quais vídeos estão esperando minha revisão?'], ['💸', 'Quanto gastamos este mês?'], ['🤖', 'O que os agentes fizeram hoje?']]
         : [['📊', 'Quantos canais temos monetizados?'], ['🎬', 'Quais vídeos estão atrasados?'], ['🛒', 'Quanto vendemos pela Shopee?'], ['🤖', 'O que os agentes estão fazendo agora?']];
       var eps = (Abacaxi.data.episodios && Abacaxi.data.episodios.episodios) || [];
-      var nRev = eps.filter(function (e) { return e.etapa === 9; }).length, nTrav = eps.filter(function (e) { return e.travado; }).length;
+      var nRev = eps.filter(function (e) { return e.etapa === 8; }).length, nTrav = eps.filter(function (e) { return e.travado; }).length;
       var aprov = (nRev || nTrav) ? '<div class="cx-pend">' +
         (nRev ? '<a class="cx-pend-i" href="#/producao"><b>' + nRev + '</b> vídeo' + (nRev > 1 ? 's esperam' : ' espera') + ' sua aprovação<span>Revisar →</span></a>' : '') +
         (nTrav ? '<a class="cx-pend-i alerta" href="#/visao-geral"><b>' + nTrav + '</b> travado' + (nTrav > 1 ? 's' : '') + ' precisando de você<span>Ver →</span></a>' : '') + '</div>' : '';
