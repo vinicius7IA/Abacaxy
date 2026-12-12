@@ -22,7 +22,7 @@
   function publicados() {
     var eps = (A.data.episodios && A.data.episodios.episodios) || [], lista = [], vistos = {};
     eps.forEach(function (e) {
-      if (e.etapa !== 11 || !e.url_publica) return;
+      if (e.etapa !== 12 || !e.url_publica) return;
       var id = ytId(e.url_publica); if (id) vistos[id] = 1;
       lista.push({ titulo: e.titulo, canal: e.canal_id, formato: e.formato || 'longo', url: e.url_publica, thumb: thumbDe(e.url_publica, e.thumb_url), data: e.data_publicacao || e.data_prevista, views: e.metricas && e.metricas.views, cadastrado: true });
     });
