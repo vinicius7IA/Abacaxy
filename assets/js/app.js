@@ -1257,8 +1257,34 @@
         return carregarDoBackend().then(function () { versaoAtual = chave; atualizarTela(); atualizarRodape(); loadAll(['episodios', 'integracoes']).then(atualizarBadges).catch(function () {}); });
       }).catch(function () {}).then(function () { sincronizando = false; });
     };
-    ciclo(); setInterval(ciclo, 12000);
+    /* Realtime (Supabase Broadcast): o banco avisa "algo mudou" (sem dados) e o painel relê só o que mudou pelo mesmo
+       caminho do polling (versão -> carregarDoBackend -> atualizarTela). Com o canal aberto, o polling vira só rede de
+       segurança (a cada ~48 s); se o canal cair, volta aos 12 s sozinho. A chave pública do canal só vem para quem tem sessão. */
+    var rtAberto = false, rtTick = 0, rtTimer = null, rtEspera = 1500, rtWs = null;
+    var rtAviso = function () { clearTimeout(rtTimer); rtTimer = setTimeout(ciclo, 350); };
+    function rtConectar() {
+      if (!ROOT.WebSocket || tokenVencido()) return;
+      fetch('/api/data?realtime=1', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+        if (!c || !c.ativo) return;
+        var ws = new WebSocket(c.url + '?apikey=' + encodeURIComponent(c.apikey) + '&vsn=1.0.0'), hb = null, ref = 1;
+        rtWs = ws;
+        var env = function (topic, event, payload) { try { ws.send(JSON.stringify({ topic: topic, event: event, payload: payload, ref: String(ref++), join_ref: '1' })); } catch (e) {} };
+        ws.onopen = function () {
+          env('realtime:' + c.topico, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { enabled: false }, postgres_changes: [], private: false } });
+          hb = setInterval(function () { env('phoenix', 'heartbeat', {}); }, 25000);
+        };
+        ws.onmessage = function (m) {
+          var d; try { d = JSON.parse(m.data); } catch (e) { return; }
+          if (d.event === 'phx_reply' && d.topic === 'realtime:' + c.topico && d.payload && d.payload.status === 'ok') { rtAberto = true; rtEspera = 1500; rtAviso(); }
+          else if (d.event === 'broadcast' && d.payload && d.payload.event === 'mudou') rtAviso();
+        };
+        ws.onclose = function () { clearInterval(hb); rtAberto = false; if (rtWs === ws) { rtWs = null; setTimeout(rtConectar, rtEspera); rtEspera = Math.min(rtEspera * 2, 60000); } };
+        ws.onerror = function () { try { ws.close(); } catch (e) {} };
+      }).catch(function () { setTimeout(rtConectar, rtEspera); rtEspera = Math.min(rtEspera * 2, 60000); });
+    }
+    ciclo(); setInterval(function () { if (rtAberto && (++rtTick % 4)) return; ciclo(); }, 12000);
     DOC.addEventListener('visibilitychange', function () { if (!DOC.hidden) ciclo(); });
+    rtConectar();
   }
 
   /* ------------------------------------------------------------------ rascunhos

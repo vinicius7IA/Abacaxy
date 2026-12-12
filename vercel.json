@@ -29,7 +29,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com; connect-src 'self' wss://mttpfbxnlsfqvbfiilin.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         },
         {
           "key": "Cross-Origin-Resource-Policy",
@@ -87,6 +87,14 @@
   },
   "rewrites": [
     {
+      "source": "/api/webhooks/youtube/renovar",
+      "destination": "/api/eventos?via=renovar"
+    },
+    {
+      "source": "/api/webhooks/youtube",
+      "destination": "/api/eventos?via=youtube"
+    },
+    {
       "source": "/api/oauth",
       "destination": "/api/cliente?via=oauth"
     },
@@ -99,5 +107,11 @@
       "destination": "/comecar"
     }
   ],
-  "cleanUrls": true
+  "cleanUrls": true,
+  "crons": [
+    {
+      "path": "/api/webhooks/youtube/renovar",
+      "schedule": "0 9 */3 * *"
+    }
+  ]
 }
