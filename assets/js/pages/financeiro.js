@@ -87,7 +87,7 @@
     var dAno = soma(oc, function (o) { return o.mes.slice(0, 4) === ano && o.f.tipo === 'despesa'; });
     var em12 = function (o) { return o.mes >= meses[0]; };
     var d12 = soma(oc, function (o) { return em12(o) && o.f.tipo === 'despesa'; });
-    var pub12 = eps.filter(function (e) { return e.etapa >= 11 && (!e.data_publicacao || mesKey(e.data_publicacao) >= meses[0]); }).length;
+    var pub12 = eps.filter(function (e) { return e.etapa >= 12 && (!e.data_publicacao || mesKey(e.data_publicacao) >= meses[0]); }).length;
     var vazio = !lista.length;
     var delta = function (a, b, inv) { if (!b) return '<span class="caption">sem mês anterior</span>'; var p = (a - b) / b * 100; if (!p) return '<span class="caption">igual ao mês anterior</span>'; return '<span class="' + ((p >= 0) !== !!inv ? 'up' : 'down') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(0) + '% vs mês anterior</span>'; };
 

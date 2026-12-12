@@ -6,32 +6,32 @@
 (function () {
   'use strict';
   var A = window.Abacaxi;
-  /* Quadro de 12 colunas. `etapa` (1–11) segue a numeração antiga que agentes/MCP usam; `fase` é a coluna.
-     Descrição e Link de afiliado são colunas separadas da MESMA etapa 5. */
-  var LABEL = ['', 'Pauta', 'Roteiro', 'Capa', 'Thumbnail', 'Descrição', 'Áudio', 'Montagem', 'Revisão', 'Aprovado', 'Agendado', 'No ar'];
+  /* 12 ETAPAS ÚNICAS, nenhuma combina duas coisas. `etapa` = posição 1–12 = coluna. Cada etapa tem campo, status, responsável e critério de
+     pronto (o banco calcula `falta`, `etapa_pronta` e `etapas_status` de cada cartão); o cartão só avança com a etapa de onde sai 100% concluída. */
+  var LABEL = ['', 'Pauta', 'Roteiro', 'Capa', 'Thumbnail', 'Descrição', 'Link de afiliado', 'Áudio', 'Montagem', 'Revisão', 'Aprovado', 'Agendado', 'No ar'];
   var GRUPOS = { producao: { nome: 'Agentes produzem', cor: '#8b5cf6' }, revisao: { nome: 'Você revisa', cor: '#f5b83d' }, publicacao: { nome: 'Publicação', cor: '#a3e635' } };
-  var LISTAS = [
-    { id: 'pauta', nome: 'Pauta', etapas: [1], drop: 1, grupo: 'producao' },
-    { id: 'roteiro', nome: 'Roteiro', etapas: [2], drop: 2, grupo: 'producao' },
-    { id: 'capa', nome: 'Capa', etapas: [3], drop: 3, grupo: 'producao' },
-    { id: 'thumbnail', nome: 'Thumbnail', etapas: [4], drop: 4, grupo: 'producao' },
-    { id: 'descricao', nome: 'Descrição', etapas: [5], drop: 5, grupo: 'producao' },
-    { id: 'afiliado', nome: 'Link de afiliado', etapas: [5], drop: 5, grupo: 'producao' },
-    { id: 'audio', nome: 'Áudio', etapas: [6], drop: 6, grupo: 'producao' },
-    { id: 'montagem', nome: 'Montagem', etapas: [7], drop: 7, grupo: 'producao' },
-    { id: 'revisao', nome: 'Revisão', etapas: [8], drop: 8, grupo: 'revisao' },
-    { id: 'aprovado', nome: 'Aprovado', etapas: [9], drop: 9, grupo: 'publicacao' },
-    { id: 'agendado', nome: 'Agendado', etapas: [10], drop: 10, grupo: 'publicacao' },
-    { id: 'no_ar', nome: 'No ar', etapas: [11], drop: 11, grupo: 'publicacao' }
+  var ETAPAS = [
+    { id: 'pauta', nome: 'Pauta', grupo: 'producao', resp: 'Pauteiro', campo: 'pauta (texto)', pronto: 'entrega pronta com o texto da pauta' },
+    { id: 'roteiro', nome: 'Roteiro', grupo: 'producao', resp: 'Roteirista do canal', campo: 'roteiro (texto)', pronto: 'entrega pronta com o texto do roteiro' },
+    { id: 'capa', nome: 'Capa', grupo: 'producao', resp: 'Diretor de arte', campo: 'capa_url', pronto: 'imagem da CAPA do livro/produto (diferente da thumbnail)' },
+    { id: 'thumbnail', nome: 'Thumbnail', grupo: 'producao', resp: 'Diretor de arte', campo: 'thumb_url', pronto: 'imagem da MINIATURA do YouTube (diferente da capa)' },
+    { id: 'descricao', nome: 'Descrição', grupo: 'producao', resp: 'Descrição', campo: 'descrição (texto)', pronto: 'título, descrição e tags prontos' },
+    { id: 'afiliado', nome: 'Link de afiliado', grupo: 'producao', resp: 'Gerente de afiliados', campo: 'afiliado', pronto: 'link + sub_id + comissão (%)' },
+    { id: 'audio', nome: 'Áudio', grupo: 'producao', resp: 'Locutor', campo: 'áudio (arquivo)', pronto: 'link do ARQUIVO do áudio' },
+    { id: 'montagem', nome: 'Montagem', grupo: 'producao', resp: 'Editor', campo: 'montagem (arquivo) + video_revisao_url', pronto: 'ARQUIVO do vídeo final + vídeo Não listado no YouTube' },
+    { id: 'revisao', nome: 'Revisão', grupo: 'revisao', resp: 'Você ou Assistente de Aprovação', campo: 'revisão', pronto: 'vídeo assistido e aprovado' },
+    { id: 'aprovado', nome: 'Aprovado', grupo: 'publicacao', resp: 'Você', campo: 'checklist de upload', pronto: 'aprovação + vídeo + thumbnail + descrição + afiliado' },
+    { id: 'agendado', nome: 'Agendado', grupo: 'publicacao', resp: 'Publicador', campo: 'agendado_para', pronto: 'data e hora reais do agendamento no Studio' },
+    { id: 'no_ar', nome: 'No ar', grupo: 'publicacao', resp: 'Publicador', campo: 'url_publica + data_publicacao', pronto: 'link público e data de publicação' }
   ];
-  var FASE_PADRAO = ['', 'pauta', 'roteiro', 'capa', 'thumbnail', 'descricao', 'audio', 'montagem', 'revisao', 'aprovado', 'agendado', 'no_ar'];
-  /* coluna do cartão: o campo fase do servidor; sem ele (modo local/JSON antigo), a coluna padrão da etapa */
-  function faseDe(ep) {
-    var l = null; for (var i = 0; i < LISTAS.length; i++) if (LISTAS[i].id === ep.fase) l = LISTAS[i];
-    return l && l.etapas[0] === ep.etapa ? l.id : FASE_PADRAO[ep.etapa] || 'pauta';
-  }
-  function ordemDe(ep) { var f = faseDe(ep); for (var i = 0; i < LISTAS.length; i++) if (LISTAS[i].id === f) return i + 1; return 1; }
-  var RESP = { 1: 'dobra-caca-oportunidades', 2: 'dobra-producao-noturna', 3: 'dobra-producao-noturna', 4: 'dobra-producao-noturna', 5: 'dobra-caca-oportunidades', 6: 'dobra-producao-noturna', 7: 'dobra-producao-noturna', 8: 'humano', 9: 'dobra-monetizacao-check-diario', 10: 'dobra-monetizacao-check-diario', 11: 'dobra-monetizacao-check-diario' };
+  var LISTAS = ETAPAS.map(function (e, i) { return { id: e.id, nome: e.nome, etapas: [i + 1], drop: i + 1, grupo: e.grupo }; });
+  function faseDe(ep) { return LISTAS[Math.min(Math.max((ep.etapa || 1), 1), 12) - 1].id; }
+  function ordemDe(ep) { return Math.min(Math.max((ep.etapa || 1), 1), 12); }
+  var STATUS_ROT = { pronta: 'pronta', fazendo: 'fazendo', pendente: 'pendente', sem_prova: 'passou sem prova' };
+  var ALERTAS = {
+    capa_igual_thumb: 'capa = thumbnail', aprovado_sem_agendamento: 'aprovado sem agendamento', audio_pronto_sem_arquivo: 'áudio pronto sem arquivo',
+    montagem_pronta_sem_arquivo: 'montagem pronta sem arquivo', sem_afiliado: 'sem link de afiliado'
+  };
   var COR_CANAL = { dobra: '#ef4444', 'prima-rica': '#eab308', 'infantil-cristao': '#38bdf8', 'professor-historia': '#a16207', 'explicando-financas': '#eab308', 'goat-gta6': '#d946ef' };
   var CURTO = { dobra: 'Dobra', 'prima-rica': 'Prima Rica', 'infantil-cristao': 'Bíblia Kids', 'professor-historia': 'Prof. História', 'explicando-financas': 'Explicando Finanças', 'goat-gta6': 'GOAT GTA 6' };
   var PALETA_EXTRA = ['#22c55e', '#f97316', '#8b5cf6', '#14b8a6', '#ec4899'];
@@ -44,7 +44,7 @@
   var FORMATO = { longo: 'Vídeo longo', short: 'Short', reel: 'Reel', carrossel: 'Carrossel', post: 'Post', story: 'Story', trailer: 'Trailer' };
   var TONS = ['#6b705c', '#2f4156', '#8b6f5a', '#4a5a52', '#5b6470', '#7a5c4a', '#3b4252'];
   var LOCAL_KEY = 'abacaxy_fluxo_local';
-  var filtros = { busca: '', canal: '', formato: '', membro: '', atrasados: false };
+  var filtros = { busca: '', canal: '', formato: '', membro: '', atrasados: false, alerta: '' };
   var recolhidas = {};
   var QUADRO = null; /* quadro aberto: { mount, recarregar } · o tempo real só troca os cartões, sem perder a rolagem */
   var compacto = localStorage.getItem('abacaxy_quadro_compacto') === '1';
@@ -115,7 +115,7 @@
   function lerLocal() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); } catch (e) { return {}; } }
   function gravarLocal(m) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(m)); } catch (e) {} }
   function listaDe(x) {
-    var id = typeof x === 'object' ? faseDe(x) : typeof x === 'string' ? x : FASE_PADRAO[x];
+    var id = typeof x === 'object' ? faseDe(x) : typeof x === 'string' ? x : (LISTAS[x - 1] || LISTAS[0]).id;
     for (var i = 0; i < LISTAS.length; i++) if (LISTAS[i].id === id) return LISTAS[i];
     return LISTAS[0];
   }
@@ -132,10 +132,10 @@
   function agente(id) {
     if (id === 'humano') return { id: 'humano', nome: 'Você', humano: true };
     var l = (A.data.agentes && A.data.agentes.agentes) || [];
-    for (var i = 0; i < l.length; i++) if (l[i].id === id) return { id: id, nome: l[i].nome };
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return { id: id, nome: l[i].nome_pessoa || l[i].nome, cargo: l[i].nome };
     return { id: id, nome: id };
   }
-  function membro(ep) { return agente(ep.responsavel || RESP[ep.etapa] || 'humano'); }
+  function membro(ep) { return agente(ep.responsavel_etapa || ep.responsavel || 'humano'); }
   function avatar(ag, grande) {
     var cls = 'tb-av' + (grande ? ' lg' : '');
     if (ag.humano) return '<span class="' + cls + ' hum" title="Você">EU</span>';
@@ -143,7 +143,7 @@
     var ini = ag.nome.split(' ').filter(function (w) { return w.length > 2; }).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase();
     return '<span class="' + cls + '" style="background:' + TONS[h % TONS.length] + '" title="' + esc(ag.nome) + '">' + esc(ini) + '</span>';
   }
-  function atrasado(ep) { return ep.data_prevista && ep.etapa < 9 && ep.data_prevista.slice(0, 10) < hoje(); }
+  function atrasado(ep) { return ep.data_prevista && ep.etapa < 10 && ep.data_prevista.slice(0, 10) < hoje(); }
   function prazoCurto(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + ' ' + ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m[2] - 1] : ''; }
 
   var IC = {
@@ -166,17 +166,18 @@
     if (filtros.formato && (ep.formato || 'longo') !== filtros.formato) return false;
     if (filtros.membro && membro(ep).id !== filtros.membro) return false;
     if (filtros.atrasados && !atrasado(ep) && !ep.travado) return false;
+    if (filtros.alerta && (ep.alertas || []).indexOf(filtros.alerta) < 0) return false;
     if (filtros.busca && ((ep.titulo || '') + ' ' + (ep.autor || '') + ' ep' + ep.numero + ' ' + nomeCanal(ep.canal_id)).toLowerCase().indexOf(filtros.busca.toLowerCase()) < 0) return false;
     return true;
   }
-  function filtrosAtivos() { return ['membro'].filter(function (k) { return filtros[k]; }).length + (filtros.atrasados ? 1 : 0) + (filtros.busca ? 1 : 0); }
+  function filtrosAtivos() { return ['membro', 'alerta'].filter(function (k) { return filtros[k]; }).length + (filtros.atrasados ? 1 : 0) + (filtros.busca ? 1 : 0); }
 
   /* ---------------------------------------------------------------- cartão */
   function cartaoHTML(ep, idx) {
     var fmt = ep.formato || 'longo', lista = listaDe(ep), m = membro(ep), rev = ep.revisao;
     var passos = ordemDe(ep), cor = corDe(ep.canal_id);
     var badges = '';
-    if (ep.data_prevista && ep.etapa < 11) badges += '<span class="tb-bdg' + (atrasado(ep) ? ' late' : '') + '" title="Prazo">' + IC.relogio + prazoCurto(ep.data_prevista) + '</span>';
+    if (ep.data_prevista && ep.etapa < 12) badges += '<span class="tb-bdg' + (atrasado(ep) ? ' late' : '') + '" title="Prazo">' + IC.relogio + prazoCurto(ep.data_prevista) + '</span>';
     if (ep.observacoes && ep.observacoes.length) badges += '<span class="tb-bdg" title="Tem descrição">' + IC.texto + '</span>';
     badges += '<span class="tb-bdg' + (passos === 12 ? ' done' : '') + '" title="Processo: etapa ' + passos + ' de 12">' + IC.check + passos + '/12</span>';
     if (ep.comentarios_n) badges += '<span class="tb-bdg" title="Comentários">' + IC.balao + ep.comentarios_n + '</span>';
@@ -185,24 +186,29 @@
     if (ep.etapa_sub) badges += '<span class="tb-bdg" title="Subestado">' + esc(ep.etapa_sub) + '</span>';
     if (ep.url_publica) badges += '<span class="tb-bdg" title="No ar">' + IC.link + '</span>';
     else if (ep.video_revisao_url) badges += '<span class="tb-bdg" title="Vídeo para revisão enviado">▶</span>';
-    else if (ep.etapa >= 9 && ep.etapa < 11) badges += '<span class="tb-bdg semlink" title="Aprovado sem link do vídeo para revisão">sem link</span>';
+    else if (ep.etapa >= 10 && ep.etapa < 12) badges += '<span class="tb-bdg semlink" title="Aprovado sem link do vídeo para revisão">sem link</span>';
     var capa = capaDe(ep);
     if (!capa && ep.etapa >= 5) badges += '<span class="tb-bdg semlink" title="O agente ainda não enviou a thumbnail deste vídeo">sem thumb</span>';
     var nProd = ep.producao ? Object.keys(ep.producao).filter(function (k) { return ep.producao[k].status === 'pronto'; }).length : 0;
     if (nProd) badges += '<span class="tb-bdg" title="Etapas com entrega registrada"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>' + nProd + '/8</span>';
     var nota = '';
-    if (rev && rev.status === 'ajuste' && ep.etapa < 8) nota = '<p class="tb-nota warn">↩ Ajuste: ' + esc(rev.nota) + '</p>';
+    if (rev && rev.status === 'ajuste' && ep.etapa < 9) nota = '<p class="tb-nota warn">↩ Ajuste: ' + esc(rev.nota) + '</p>';
     if (ep.travado) nota = '<p class="tb-nota bad"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>' + esc(ep.travado_motivo || 'Travado') + '</p>';
-    if (lista.id === 'afiliado' && !ep.travado) nota += ep.afiliado && ep.afiliado.url
+    if (false) nota += ep.afiliado && ep.afiliado.url
       ? '<p class="tb-nota ok">' + IC.afiliado.replace('<svg', '<svg class="tb-ico"') + ' ' + esc(hostLink(ep.afiliado.url)) + (ep.afiliado.sub_id ? ' · sub_id ' + esc(ep.afiliado.sub_id) : '') + (ep.afiliado.comissao_pct != null ? ' · ' + esc(ep.afiliado.comissao_pct) + '%' : '') + '</p>'
       : '<p class="tb-nota warn">Descrição pronta · falta registrar o link de afiliado</p>';
-    if (lista.id === 'aprovado' && !ep.travado) nota += '<p class="tb-nota warn">Falta agendar no Studio</p>';
     if (lista.id === 'agendado') nota += ep.agendado_para
       ? '<p class="tb-nota ag"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Sai ' + esc(quandoAg(ep.agendado_para)) + '</b></p>'
       : '<p class="tb-nota warn">Agendado · sem data/hora do Studio registrada</p>';
     if (lista.id === 'no_ar') nota += ep.url_publica
       ? '<a class="tb-nota ok tb-nota-link" href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">▶ ' + esc(hostLink(ep.url_publica)) + ' ↗</a>'
       : '<p class="tb-nota warn">No ar · sem link público registrado</p>';
+    /* etapa única: o que FALTA para fechar esta etapa (calculado no banco) e quem é o responsável */
+    if (lista.id !== 'revisao' && lista.id !== 'agendado' && lista.id !== 'no_ar') {
+      if (ep.falta && ep.falta.length) nota += '<p class="tb-nota warn" title="' + esc(ep.falta.join(' · ')) + '"><b>Falta:</b> ' + esc(ep.falta[0]) + (ep.falta.length > 1 ? ' <i>(+' + (ep.falta.length - 1) + ')</i>' : '') + '</p>';
+      else if (ep.etapa_pronta) nota += '<p class="tb-nota ok">✓ Etapa 100% concluída</p>';
+    } else if ((lista.id === 'agendado' || lista.id === 'no_ar') && ep.falta && ep.falta.length && (lista.id === 'agendado' ? !ep.agendado_para : !ep.url_publica)) nota += '<p class="tb-nota warn" title="' + esc(ep.falta.join(' · ')) + '"><b>Falta:</b> ' + esc(ep.falta[0]) + '</p>';
+    nota += '<p class="tb-resp" title="Responsável por esta etapa">' + IC.robo + esc(m.nome) + '</p>' + pontosHTML(ep);
     if (lista.id === 'revisao') nota += ep.video_revisao_url ? '<p class="tb-nota ok">▶ Vídeo pronto para assistir · toque no cartão</p>' : '<p class="tb-nota warn">O agente ainda não enviou o vídeo</p>';
     var acoes = lista.id === 'revisao' ? '<div class="tb-acoes"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>' : '';
     return '<article class="tb-card' + (ep.travado ? ' travado' : '') + '" draggable="true" data-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(ep.titulo) + '">' +
@@ -214,6 +220,22 @@
       '<div class="tb-foot"><div class="tb-bdgs">' + badges + '</div>' + (A.cenas ? A.cenas.html(lista.id, { tam: 'p', vivo: idx < 3, atraso: idx }) : avatar(m)) + '</div>' + acoes + '</div></article>';
   }
 
+  /* 12 pontinhos: o status de CADA etapa do cartão (verde pronta · azul fazendo · cinza pendente · âmbar passou sem prova) */
+  function pontosHTML(ep) {
+    var st = ep.etapas_status; if (!st) return '';
+    return '<div class="tb-pontos" role="img" aria-label="Status de cada etapa">' + ETAPAS.map(function (e, i) {
+      var v = st[e.id] || 'pendente'; return '<i class="pt-' + v + (i + 1 === ep.etapa ? ' atual' : '') + '" title="' + (i + 1) + '. ' + esc(e.nome) + ': ' + esc(STATUS_ROT[v] || v) + '"></i>';
+    }).join('') + '</div>';
+  }
+  /* auditoria do quadro: o que está errado nos cartões, com contagem; clicar filtra */
+  function auditoriaHTML(eps) {
+    var n = {}; eps.forEach(function (e) { (e.alertas || []).forEach(function (a) { n[a] = (n[a] || 0) + 1; }); });
+    var ks = Object.keys(ALERTAS).filter(function (k) { return n[k]; });
+    if (!ks.length) return '';
+    return '<div class="tb-audit" role="group" aria-label="Auditoria do quadro"><span class="au-t">Auditoria</span>' + ks.map(function (k) {
+      return '<button type="button" class="au' + (filtros.alerta === k ? ' on' : '') + '" data-alerta="' + k + '" title="Mostrar só estes cartões"><b>' + n[k] + '</b> ' + esc(ALERTAS[k]) + '</button>';
+    }).join('') + (filtros.alerta ? '<button type="button" class="au-limpa" data-alerta="">limpar</button>' : '') + '</div>';
+  }
   /* faixa de resumo: deixa óbvio quantos estão aprovados, quantos agendados e quantos já estão no ar */
   function resumoHTML(eps) {
     var n = {}; LISTAS.forEach(function (l) { n[l.id] = 0; }); eps.forEach(function (e) { n[faseDe(e)]++; });
@@ -265,7 +287,7 @@
     return '<div class="tb-player vazio"><b>Vídeo enviado</b><a class="btn btn-secondary btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">Abrir vídeo ↗</a></div>';
   }
   function secaoVideo(ep) {
-    if (ep.etapa < 7 && !ep.video_revisao_url) return '';
+    if (ep.etapa < 8 && !ep.video_revisao_url) return '';
     return '<section class="tb-sec tb-sec-video"><h4>▶ Vídeo para revisão</h4>' + playerHTML(ep) +
       (ep.video_revisao_url ? '<a class="tb-dim tb-vlink" href="' + esc(ep.video_revisao_url) + '" target="_blank" rel="noopener">Abrir no YouTube ↗</a>' : '') +
       '<details class="tb-vform"><summary>' + (ep.video_revisao_url ? 'Trocar link do vídeo' : 'Colar o link do vídeo') + '</summary><form class="tb-vlinkf"><input class="input" type="url" inputmode="url" placeholder="https://youtu.be/…" value="' + esc(ep.video_revisao_url || '') + '" aria-label="Link do vídeo para revisão"><button class="btn btn-secondary btn-sm" type="submit">Salvar</button></form></details></section>';
@@ -274,10 +296,12 @@
   /* ---------------------------------------------------------------- detalhe do cartão (modal) */
   function detalheHTML(ep) {
     var m = membro(ep), lista = listaDe(ep), fmt = ep.formato || 'longo', rev = ep.revisao, cor = corDe(ep.canal_id);
-    var check = '', ord = ordemDe(ep);
+    var check = '', ord = ordemDe(ep), st = ep.etapas_status || {};
     for (var i = 1; i <= 12; i++) {
-      var feito = ord > i || ord === 12, atual = ord === i && i !== 12;
-      check += '<li class="' + (feito ? 'ok' : atual ? 'now' : '') + '"><span class="bx">' + (feito ? '✓' : '') + '</span>' + esc(LISTAS[i - 1].nome) + (atual ? ' <em>agora</em>' : '') + (i === 9 ? ' <small>· humano</small>' : '') + '</li>';
+      var E = ETAPAS[i - 1], v = st[E.id] || (ord > i ? 'pronta' : 'pendente'), atual = ord === i && i !== 12, feito = v === 'pronta' && ord >= i || (ord === 12 && i === 12);
+      var cls = atual ? 'now' : v === 'pronta' ? 'ok' : v === 'sem_prova' ? 'sp' : '';
+      check += '<li class="' + cls + '"><span class="bx">' + (v === 'pronta' ? '✓' : v === 'sem_prova' ? '!' : '') + '</span><div><b>' + i + '. ' + esc(E.nome) + '</b>' + (atual ? ' <em>agora</em>' : '') + ' <small>· ' + esc(STATUS_ROT[v] || v) + '</small>' +
+        '<div class="tb-crit">' + esc(E.campo) + ' · ' + esc(E.pronto) + (atual && ep.falta && ep.falta.length ? '<br><span class="tb-falta">Falta: ' + ep.falta.map(esc).join(' · ') + '</span>' : '') + '</div></div></li>';
     }
     var pct = Math.round(ord / 12 * 100);
     var mover = '<select class="select" id="tb-mover" aria-label="Mover para">' + LISTAS.map(function (l) { return '<option value="' + l.id + '"' + (l === lista ? ' selected' : '') + '>' + esc(l.nome) + '</option>'; }).join('') + '</select>';
@@ -306,7 +330,7 @@
       '<label class="tb-side-f"><span>Mover para</span>' + mover + '</label>' +
       (ep.url_publica ? '<a class="btn btn-secondary btn-sm" href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">' + IC.link + 'Abrir publicado</a>' : '') +
       (ep.afiliado && ep.afiliado.url ? '<a class="btn btn-secondary btn-sm" href="' + esc(ep.afiliado.url) + '" target="_blank" rel="noopener">Link de afiliado</a>' : '') +
-      '<h5>Automação</h5><p class="tb-dim tb-auto">' + IC.robo + (ep.etapa <= 7 ? 'O agente avança este cartão sozinho até a Revisão humana.' : ep.etapa === 8 ? 'Aguardando aprovação: você ou o Assistente de Aprovação.' : ep.etapa <= 10 ? 'O agente de publicação agenda e publica sozinho.' : 'Concluído.') + '</p>' +
+      '<h5>Automação</h5><p class="tb-dim tb-auto">' + IC.robo + (ep.etapa <= 8 ? 'O agente avança este cartão sozinho quando a etapa fecha 100%.' : ep.etapa === 9 ? 'Aguardando aprovação: você ou o Assistente de Aprovação.' : ep.etapa <= 11 ? 'O agente de publicação agenda e publica quando a etapa fecha.' : 'Concluído.') + '</p>' +
       '</aside></div></div>';
   }
 
@@ -343,14 +367,16 @@
     return evs.map(function (v) {
       var quem = v.ator_tipo === 'humano' ? { id: 'humano', nome: v.ator, humano: true } : agente(v.ator);
       var txt = v.acao === 'comentario' ? '<div class="tb-bal">' + esc(v.nota) + '</div>'
-        : '<span>' + (v.acao === 'aprovar' || v.para_etapa === 9 ? 'aprovou' : v.acao === 'ajuste' ? 'pediu ajuste' : 'moveu de <b>' + esc(LABEL[v.de_etapa] || '—') + '</b> para <b>' + esc(LABEL[v.para_etapa] || '—') + '</b>' + (v.de_etapa === 5 && v.para_etapa === 5 ? ' <small>(' + esc(v.nota || 'coluna') + ')</small>' : '')) + '</span>' + (v.nota ? '<div class="tb-bal">' + esc(v.nota) + '</div>' : '');
+        : '<span>' + (v.acao === 'aprovar' || v.para_etapa === 10 ? 'aprovou' : v.acao === 'ajuste' ? 'pediu ajuste' : 'moveu de <b>' + esc(LABEL[v.de_etapa] || '—') + '</b> para <b>' + esc(LABEL[v.para_etapa] || '—') + '</b>' + '') + '</span>' + (v.nota ? '<div class="tb-bal">' + esc(v.nota) + '</div>' : '');
       return '<div class="tb-ev">' + avatar(quem) + '<div><b>' + esc(quem.nome) + '</b> ' + txt + '<time>' + esc(A.utils.fmtDateTime(v.quando)) + '</time></div></div>';
     }).join('');
   }
 
   function validar(ep, para) {
-    if (para === 9 && ep.etapa !== 8) return 'Só vídeos em Revisão humana podem ser aprovados.';
-    if ((para === 10 || para === 11) && ep.etapa < 9) return 'Publicar ou agendar exige aprovação humana antes.';
+    if (para === 10 && ep.etapa !== 9) return 'Só vídeos em Revisão podem ser aprovados.';
+    if ((para === 11 || para === 12) && ep.etapa < 10) return 'Agendar ou publicar exige aprovação humana antes.';
+    /* o cartão só avança quando a etapa de onde sai está 100% concluída (o servidor repete a checagem) */
+    if (para > ep.etapa && !(ep.etapa === 9 && para === 10) && !(ep.etapa === 10 && para === 12) && ep.falta && ep.falta.length) return 'Etapa ' + ep.etapa + ' (' + LABEL[ep.etapa] + ') não está 100% concluída. Falta: ' + ep.falta.join('; ');
     return null;
   }
 
@@ -368,7 +394,7 @@
     }
     var eps = lerEps();
     var membros = {}; eps.forEach(function (e) { var m = membro(e); membros[m.id] = m; });
-    var nRev = eps.filter(function (e) { return e.etapa === 8; }).length;
+    var nRev = eps.filter(function (e) { return e.etapa === 9; }).length;
 
     mount.innerHTML =
       '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() +
@@ -395,12 +421,12 @@
     function desenhar() {
       var sx = board.scrollLeft, sy = {};
       board.querySelectorAll('.tb-list').forEach(function (l) { var c = l.querySelector('.tb-cards'); if (c) sy[l.getAttribute('data-lista')] = c.scrollTop; });
-      mount.querySelector('#tb-resumo').innerHTML = resumoHTML(eps);
+      mount.querySelector('#tb-resumo').innerHTML = resumoHTML(eps) + auditoriaHTML(eps);
       board.innerHTML = quadroHTML(eps); board.scrollLeft = sx;
       board.querySelectorAll('.tb-list').forEach(function (l) { var c = l.querySelector('.tb-cards'), y = sy[l.getAttribute('data-lista')]; if (c && y) c.scrollTop = y; });
       var n = filtrosAtivos(), fn = mount.querySelector('#tb-fn'); fn.textContent = n ? n : ''; fn.hidden = !n;
       var ln = mount.querySelector('#tb-local'); if (ln) ln.hidden = !Object.keys(lerLocal()).length;
-      var nr = eps.filter(function (e) { return e.etapa === 8; }).length, rb = mount.querySelector('[data-irrev]');
+      var nr = eps.filter(function (e) { return e.etapa === 9; }).length, rb = mount.querySelector('[data-irrev]');
       if (rb) { rb.hidden = !nr; rb.textContent = nr + ' para revisar'; }
     }
     /* no PC o quadro ocupa a altura da tela; cada lista rola por dentro (como no Trello) */
@@ -414,16 +440,16 @@
     if (window.innerWidth < 768 && !filtros.busca) { var cheia = board.querySelector('.tb-list:not(.vazia)'); if (cheia) board.scrollLeft = posLista(cheia) - 16; }
     QUADRO = { mount: mount, recarregar: function () { if (arrastado) return; eps = lerEps(); desenhar(); } };
 
-    function aplicar(ep, para, nota, fase) {
+    function aplicar(ep, para, nota) {
       var erro = validar(ep, para); if (erro) { toast(erro, true); return; }
-      if (ep.etapa === 8 && para < 8 && !nota) { abrirRevisao(ep, 'ajuste'); return; }
-      var acao = para === 9 ? 'aprovar' : (ep.etapa === 8 && para < 8 ? 'ajuste' : 'mover');
-      var msg = acao === 'aprovar' ? 'Aprovado: vai para a fila de publicação.' : acao === 'ajuste' ? 'Ajuste enviado ao agente.' : 'Movido para ' + listaDe(fase || para).nome + '.';
+      if (ep.etapa === 9 && para < 9 && !nota) { abrirRevisao(ep, 'ajuste'); return; }
+      var acao = para === 10 ? 'aprovar' : (ep.etapa === 9 && para < 9 ? 'ajuste' : 'mover');
+      var msg = acao === 'aprovar' ? 'Aprovado: vai para a fila de publicação.' : acao === 'ajuste' ? 'Ajuste enviado ao agente.' : 'Movido para ' + LABEL[para] + '.';
       if (online) {
-        return A.api('/api/acao', acao === 'mover' && fase ? { acao: 'mover_fase', video_id: ep.id, fase: fase, nota: nota || null } : { acao: acao, video_id: ep.id, etapa: para, nota: nota || null }).then(function (r) { Object.assign(ep, r.video); desenhar(); toast(msg); if (dlg.open) abrirCartao(ep); })
+        return A.api('/api/acao', { acao: acao, video_id: ep.id, etapa: para, nota: nota || null }).then(function (r) { Object.assign(ep, r.video); desenhar(); toast(msg); if (dlg.open) abrirCartao(ep); })
           .catch(function (e) { toast(e.message, true); });
       }
-      var m = lerLocal(), agora = new Date().toISOString(), mud = { etapa: para, etapa_label: listaDe(fase || para).nome, fase: fase || FASE_PADRAO[para] };
+      var m = lerLocal(), agora = new Date().toISOString(), mud = { etapa: para, etapa_label: LABEL[para], fase: LISTAS[para - 1].id };
       if (acao !== 'mover') mud.revisao = { status: acao === 'aprovar' ? 'aprovado' : 'ajuste', por: 'Você (local)', em: agora, nota: nota || null };
       m[ep.id] = Object.assign(m[ep.id] || {}, mud); gravarLocal(m); Object.assign(ep, mud); desenhar(); toast(msg + ' (modo local)');
       if (dlg.open) abrirCartao(ep);
@@ -440,7 +466,7 @@
       dlg2.querySelector('#rev-ok').onclick = function () {
         var nota = dlg2.querySelector('#rev-nota').value.trim();
         if (aj && !nota) { var t = dlg2.querySelector('#rev-nota'); t.focus(); t.placeholder = 'A nota é obrigatória para pedir ajuste'; return; }
-        dlg2.close(); if (A.rascunho) A.rascunho.limpar('rev:' + ep.id); aplicar(ep, aj ? 7 : 9, nota || null);
+        dlg2.close(); if (A.rascunho) A.rascunho.limpar('rev:' + ep.id); aplicar(ep, aj ? 8 : 10, nota || null);
       };
     }
 
@@ -462,9 +488,9 @@
       mv.onchange = function () {
         var destino = listaDe(mv.value), para = destino.drop;
         if (destino === listaDe(ep)) return;
-        if (para === 9 && ep.etapa === 8) { abrirRevisao(ep, 'aprovar'); return; }
-        if (ep.etapa === 8 && para < 8) { abrirRevisao(ep, 'ajuste'); return; }
-        aplicar(ep, para, null, destino.id);
+        if (para === 10 && ep.etapa === 9) { abrirRevisao(ep, 'aprovar'); return; }
+        if (ep.etapa === 9 && para < 9) { abrirRevisao(ep, 'ajuste'); return; }
+        aplicar(ep, para);
       };
       dlg.querySelector('.tb-coment').onsubmit = function (ev) {
         ev.preventDefault();
@@ -548,9 +574,10 @@
     var fpanel = mount.querySelector('#tb-fpanel'), fbtn = mount.querySelector('#tb-fbtn');
     fbtn.onclick = function () { fpanel.hidden = !fpanel.hidden; fbtn.setAttribute('aria-expanded', String(!fpanel.hidden)); encaixar(); };
     fpanel.querySelectorAll('[data-f]').forEach(function (el) { el.onchange = function () { var k = el.getAttribute('data-f'); filtros[k] = el.type === 'checkbox' ? el.checked : el.value; desenhar(); }; });
-    mount.querySelector('#tb-limpar').onclick = function () { filtros = { busca: '', canal: '', formato: '', membro: '', atrasados: false }; render(params, mount); };
+    mount.querySelector('#tb-limpar').onclick = function () { filtros = { busca: '', canal: '', formato: '', membro: '', atrasados: false, alerta: '' }; render(params, mount); };
     mount.querySelector('#tb-auto').onclick = abrirAutomacao;
     mount.querySelector('#tb-resumo').addEventListener('click', function (e) {
+      var al = e.target.closest('[data-alerta]'); if (al) { filtros.alerta = filtros.alerta === al.getAttribute('data-alerta') ? '' : al.getAttribute('data-alerta'); desenhar(); return; }
       var b = e.target.closest('[data-ir]'); if (!b) return;
       var l = board.querySelector('.l-' + b.getAttribute('data-ir')); if (l) { board.scrollTo({ left: posLista(l) - 8, behavior: 'smooth' }); l.classList.add('flash'); setTimeout(function () { l.classList.remove('flash'); }, 1200); }
     });
@@ -598,7 +625,7 @@
       var l = e.target.closest('.tb-list');
       if (!l) { e.dataTransfer.dropEffect = 'none'; return; }
       var ep = achar(arrastado), para = Number(l.getAttribute('data-drop')), mesma = ep && faseDe(ep) === l.getAttribute('data-fase');
-      var proibido = ep && !mesma && validar(ep, para) && !(para === 9 && ep.etapa === 8);
+      var proibido = ep && !mesma && validar(ep, para) && !(para === 10 && ep.etapa === 9);
       e.dataTransfer.dropEffect = proibido || mesma ? 'none' : 'move';
       board.querySelectorAll('.tb-list.over,.tb-list.nao').forEach(function (x) { if (x !== l) x.classList.remove('over', 'nao'); });
       l.classList.toggle('over', !proibido && !mesma); l.classList.toggle('nao', !!proibido);
@@ -613,9 +640,9 @@
       var ep = achar(e.dataTransfer.getData('text/plain') || arrastado), para = Number(l.getAttribute('data-drop'));
       limparArrasto(); arrastado = null;
       if (!ep || faseDe(ep) === l.getAttribute('data-fase')) return;
-      if (para === 9 && ep.etapa === 8) { abrirRevisao(ep, 'aprovar'); return; }
-      if (ep.etapa === 8 && para < 8) { abrirRevisao(ep, 'ajuste'); return; }
-      aplicar(ep, para, null, l.getAttribute('data-fase'));
+      if (para === 10 && ep.etapa === 9) { abrirRevisao(ep, 'aprovar'); return; }
+      if (ep.etapa === 9 && para < 9) { abrirRevisao(ep, 'ajuste'); return; }
+      aplicar(ep, para);
     });
     /* arrastar o quadro com o mouse no fundo (como no Trello) */
     var pan = null;

@@ -93,7 +93,7 @@ async function processar(req, res) {
     }
     if (b.acao === 'historico') return send(res, 200, await rpc('abacaxi_video_historico', { p_video: b.video_id }));
     if (b.acao === 'mover_fase') return send(res, 200, await rpc('abacaxi_video_fase', { p_payload: { video_id: b.video_id, fase: b.fase, nota: b.nota || null, ator, ator_tipo: 'humano' } }));
-    const para = b.acao === 'aprovar' ? 9 : b.acao === 'ajuste' ? 7 : Number(b.etapa);
+    const para = b.acao === 'aprovar' ? 10 : b.acao === 'ajuste' ? 8 : Number(b.etapa);
     if (!para) return send(res, 400, { erro: 'acao_invalida' });
     send(res, 200, await rpc('abacaxi_video_etapa', { p_payload: { video_id: b.video_id, etapa: para, nota: b.nota || null, ator, ator_tipo: 'humano' } }));
   } catch (e) { send(res, e.status || 400, { erro: String(e.message).replace(/^supabase_\d+: /, '') }); }

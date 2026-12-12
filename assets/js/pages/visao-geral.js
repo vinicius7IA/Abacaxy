@@ -187,10 +187,10 @@
     var soma = function (campo) { var t = null; sel.forEach(function (c) { var v = c.metricas && c.metricas[campo]; if (v != null) t = (t || 0) + Number(v); }); return t; };
     var inscritos = soma('inscritos'), views = soma('views_total');
     var semInscr = sel.filter(function (c) { return !c.metricas || c.metricas.inscritos == null; }).length;
-    var publicados = eps.filter(function (e) { return e.etapa === 11; });
+    var publicados = eps.filter(function (e) { return e.etapa === 12; });
     var pubPer = publicados.filter(function (e) { return noPeriodo(dataPub(e)); }).length;
-    var producao = eps.filter(function (e) { return e.etapa >= 1 && e.etapa <= 7; }).length;
-    var revisao = eps.filter(function (e) { return e.etapa === 8; }).length;
+    var producao = eps.filter(function (e) { return e.etapa >= 1 && e.etapa <= 8; }).length;
+    var revisao = eps.filter(function (e) { return e.etapa === 9; }).length;
     var monet = sel.filter(function (c) { return c.monetizado === true; }).length;
     var af = (D().afiliados && D().afiliados.plataformas) || [];
     var vendas = null, comissoes = null, links = 0;
@@ -250,10 +250,10 @@
 
     /* rosca: fila de produção (ordinal → uma cor só, clara → escura) */
     var fases = [
-      { nome: 'Produzindo', f: function (e) { return e.etapa >= 1 && e.etapa <= 7; }, cor: '#a9cdf5' },
-      { nome: 'Sua revisão', f: function (e) { return e.etapa === 8; }, cor: '#6aa9ee' },
-      { nome: 'Prontos/agendados', f: function (e) { return e.etapa === 9 || e.etapa === 10; }, cor: '#338ced' },
-      { nome: 'Publicados', f: function (e) { return e.etapa === 11; }, cor: '#1c5fae' }
+      { nome: 'Produzindo', f: function (e) { return e.etapa >= 1 && e.etapa <= 8; }, cor: '#a9cdf5' },
+      { nome: 'Sua revisão', f: function (e) { return e.etapa === 9; }, cor: '#6aa9ee' },
+      { nome: 'Prontos/agendados', f: function (e) { return e.etapa === 10 || e.etapa === 11; }, cor: '#338ced' },
+      { nome: 'Publicados', f: function (e) { return e.etapa === 12; }, cor: '#1c5fae' }
     ].map(function (x) { var n = eps.filter(x.f).length; return { nome: x.nome, curto: x.nome, v: n, cor: x.cor, txt: n + (n === 1 ? ' vídeo' : ' vídeos') }; });
     var roscaFila = '<div class="vd-rosca-box">' + wrap(rosca(fases, String(eps.length), 'vídeos'), 'Vídeos por fase') +
       legenda(fases.map(function (i) { return { nome: i.nome, cor: i.cor, valor: i.v }; })) + '</div>';
@@ -286,20 +286,20 @@
       '<div><b>País e cidade da audiência: não disponível</b><span>O YouTube só mostra isso no Studio. Aparece aqui quando o YouTube Analytics for conectado em Integrações.</span><a href="#/integracoes">Integrações →</a></div></div>';
 
     /* funil: quantos itens estão em cada etapa agora */
-    var ETAPAS = ['', 'Pauta', 'Roteiro', 'Capa', 'Thumbnail', 'Descrição', 'Áudio', 'Montagem', 'Revisão', 'Aprovado', 'Agendado', 'No ar'];
+    var ETAPAS = ['', 'Pauta', 'Roteiro', 'Capa', 'Thumbnail', 'Descrição', 'Link de afiliado', 'Áudio', 'Montagem', 'Revisão', 'Aprovado', 'Agendado', 'No ar'];
     var funil = [];
-    for (var et = 1; et <= 11; et++) (function (n) { var q = eps.filter(function (e) { return e.etapa === n; }).length; funil.push({ nome: ETAPAS[n], v: q, txt: q + (q === 1 ? ' item' : ' itens') + ' nesta etapa', cor: n === 8 ? '#d28e05' : n >= 9 ? '#00a888' : '#338ced' }); })(et);
+    for (var et = 1; et <= 12; et++) (function (n) { var q = eps.filter(function (e) { return e.etapa === n; }).length; funil.push({ nome: ETAPAS[n], v: q, txt: q + (q === 1 ? ' item' : ' itens') + ' nesta etapa', cor: n === 9 ? '#d28e05' : n >= 10 ? '#00a888' : '#338ced' }); })(et);
     var funilCorpo = eps.length ? hbarras(funil) : vazio('Nada na produção com este filtro');
 
     /* formatos: o que está sendo produzido e o que foi publicado no período */
     var porFmt = {};
-    eps.forEach(function (e) { var f = e.formato || 'longo'; porFmt[f] = porFmt[f] || { total: 0, pub: 0 }; porFmt[f].total++; if (e.etapa === 11 && noPeriodo(dataPub(e))) porFmt[f].pub++; });
+    eps.forEach(function (e) { var f = e.formato || 'longo'; porFmt[f] = porFmt[f] || { total: 0, pub: 0 }; porFmt[f].total++; if (e.etapa === 12 && noPeriodo(dataPub(e))) porFmt[f].pub++; });
     var fmtItens = Object.keys(FORMATOS).filter(function (f) { return porFmt[f]; }).map(function (f) { return { nome: FORMATOS[f], v: porFmt[f].total, rot: U.fmtInt(porFmt[f].total) + '<small> · ' + porFmt[f].pub + ' no ar</small>', txt: porFmt[f].total + ' no total · ' + porFmt[f].pub + ' publicados em ' + rotPeriodo() }; });
     var fmtCorpo = fmtItens.length ? hbarras(fmtItens, { cor: '#e76624' }) + '<p class="vd-nota">Formatos sem nenhum item não aparecem.</p>' : vazio('Nenhum conteúdo com este filtro');
 
     /* prazos e aprovações */
     var hoje = hojeISO(), em7 = somaDias(hoje, 7);
-    var abertos = eps.filter(function (e) { return e.etapa < 9; });
+    var abertos = eps.filter(function (e) { return e.etapa < 10; });
     var atras = abertos.filter(function (e) { return e.data_prevista && e.data_prevista.slice(0, 10) < hoje; }).length;
     var vence7 = abertos.filter(function (e) { return e.data_prevista && e.data_prevista.slice(0, 10) >= hoje && e.data_prevista.slice(0, 10) <= em7; }).length;
     var depois = abertos.filter(function (e) { return e.data_prevista && e.data_prevista.slice(0, 10) > em7; }).length;
@@ -318,7 +318,7 @@
     eps.forEach(function (e) {
       var c = String(e.criado_em || '').slice(0, 10), p = dataPub(e);
       if (c && noPeriodo(c)) { var k = semana(c); sem[k] = sem[k] || { ent: 0, pub: 0 }; sem[k].ent++; }
-      if (p && e.etapa === 11 && noPeriodo(p)) { var k2 = semana(p); sem[k2] = sem[k2] || { ent: 0, pub: 0 }; sem[k2].pub++; }
+      if (p && e.etapa === 12 && noPeriodo(p)) { var k2 = semana(p); sem[k2] = sem[k2] || { ent: 0, pub: 0 }; sem[k2].pub++; }
     });
     var semanas = Object.keys(sem).sort().slice(-12);
     var ritmoCorpo = semanas.length ? wrap(agrupadas(semanas, sem), 'Entraram na fila e foram ao ar por semana',
@@ -391,9 +391,9 @@
     var r = { total: eps.length, producao: 0, revisao: 0, prontos: 0, publicados: 0, travados: 0, eps: eps };
     eps.forEach(function (e) {
       if (e.travado) r.travados++;
-      if (e.etapa === 11) r.publicados++;
-      else if (e.etapa >= 9) r.prontos++;
-      else if (e.etapa === 8) r.revisao++;
+      if (e.etapa === 12) r.publicados++;
+      else if (e.etapa >= 10) r.prontos++;
+      else if (e.etapa === 9) r.revisao++;
       else r.producao++;
     });
     return r;
@@ -432,7 +432,7 @@
 
   function blocoPrecisa(canais, eps) {
     var itens = [];
-    var revisao = eps.filter(function (e) { return e.etapa === 8; });
+    var revisao = eps.filter(function (e) { return e.etapa === 9; });
     if (revisao.length) {
       var porCanal = {};
       revisao.forEach(function (e) { porCanal[e.canal_id] = (porCanal[e.canal_id] || 0) + 1; });
@@ -475,7 +475,7 @@
 
   function proximas(canais, eps) {
     var nome = {}; canais.forEach(function (c) { nome[c.id] = c; });
-    var lista = eps.filter(function (e) { return e.etapa < 11 && e.data_prevista; })
+    var lista = eps.filter(function (e) { return e.etapa < 12 && e.data_prevista; })
       .sort(function (a, b) { return a.data_prevista < b.data_prevista ? -1 : a.data_prevista > b.data_prevista ? 1 : (a.numero || 0) - (b.numero || 0); }).slice(0, 6);
     var corpo = lista.length ? '<ul class="vg-lista">' + lista.map(function (e) {
       var c = nome[e.canal_id] || {};

@@ -11,11 +11,11 @@ Em vez de um agente ler tudo de 5 em 5 minutos, quem faz o fato avisa o app na h
 
 | tipo | dados (* obrigatório) | efeito |
 |---|---|---|
-| `video.publicado` | video_id*, canal_id, url_publica*, data_publicacao | etapa 11 + url + data (aceita card nas etapas 8–11) |
-| `video.agendado` | video_id*, canal_id, agendado_para*, url_publica | etapa 10 (exige aprovado) |
-| `video.aprovado` | video_id*, canal_id, agente_id, nota | etapa 9 (agente_id precisa ser do cargo assistente-aprovacao, mesma regra do MCP) |
-| `video.upload_revisao` | video_id*, canal_id, video_revisao_url*, thumb_url | etapa 8 + link (e thumb) |
-| `video.etapa_mudou` | video_id*, canal_id, etapa* (1–8), nota | move o card |
+| `video.publicado` | video_id*, canal_id, url_publica*, data_publicacao | etapa 12 No ar + url + data (aceita card da Revisão em diante) |
+| `video.agendado` | video_id*, canal_id, agendado_para*, url_publica | etapa 11 Agendado (exige Aprovado com checklist de upload completo) |
+| `video.aprovado` | video_id*, canal_id, agente_id, nota | etapa 10 Aprovado (agente_id precisa ser do cargo assistente-aprovacao, mesma regra do MCP) |
+| `video.upload_revisao` | video_id*, canal_id, video_revisao_url*, thumb_url | etapa 9 Revisão + link (e thumb); exige Montagem 100% (arquivo do vídeo + vídeo Não listado) |
+| `video.etapa_mudou` | video_id*, canal_id, etapa* (1–9) ou fase, nota | move o card |
 | `metricas.snapshot` | data*, fonte_coleta, canais:{canal_id:{inscritos,views_total,videos_publicos}}, shopee:{vendas_brl,cliques_30d} | UPSERT por dia; null não apaga, ausente não mexe |
 | `venda.registrada` | valor_brl*, origem, produto, data | receita realizada em Financeiro (dispara o aviso/celebração) |
 

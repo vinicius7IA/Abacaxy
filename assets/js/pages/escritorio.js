@@ -388,7 +388,7 @@
     var agentesPorId = {}; ((A.data.agentes && A.data.agentes.agentes) || []).forEach(function (a) { agentesPorId[a.id] = a; });
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var eps = (A.data.episodios && A.data.episodios.episodios) || [];
-    return { m: montar(emp, agentesPorId, canais), q: quadro(emp, agentesPorId), emp: emp, agentesPorId: agentesPorId, mount: mount, params: params, emRevisao: eps.filter(function (e) { return e.etapa === 8; }).length };
+    return { m: montar(emp, agentesPorId, canais), q: quadro(emp, agentesPorId), emp: emp, agentesPorId: agentesPorId, mount: mount, params: params, emRevisao: eps.filter(function (e) { return e.etapa === 9; }).length };
   }
   function ligarPartes(ctx) {
     var ag = ctx.mount.querySelector('.esc-agora');
