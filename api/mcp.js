@@ -3,6 +3,7 @@
 // Leitura = datasets do Supabase. Escrita = eventos REAIS (execuções, snapshots, rotinas) — nunca dados inventados.
 const { env, bearer, safeEqual, rpc, salvarImagem, origem, dentroDoLimite } = require('./_lib');
 const { despachar } = require('./_push');
+const { despacharCaxy } = require('./_caxy');
 
 const SERVER = { name: 'abacaxy', version: '2.0.0' };
 // Quadro de 12 etapas. `etapa` (1–11) segue igual para agentes antigos; `fase` é a coluna nova (Descrição e Link de afiliado são ambas etapa 5).
@@ -108,6 +109,17 @@ const TOOLS = [
     run: async (a) => {
       if (a.fase == null && a.etapa == null) throw new Error('informe etapa (1-11) ou fase');
       return tx(await rpc(a.fase != null ? 'abacaxi_video_fase' : 'abacaxi_video_etapa', { p_payload: { ...a, ator_tipo: 'agente' } }));
+    } },
+  { name: 'abacaxy_notificacoes_caxy', description: 'CANAL DE LEITURA IMEDIATA DO CAXY: decisões de revisão feitas no painel (Vinícius) ou por abacaxy_aprovar_video, uma notificação por decisão: tipo aprovacao | ajuste, com video_id, canal_id, titulo, aprovador, decidido_em, nota e agendado_para. acao=listar (padrão): devolve as pendentes (ainda não entregues) e as que o webhook falhou; incluir_enviadas=true traz também as entregues. acao=marcar_entregue com id (ou ids): marca como lida/entregue para não aparecer de novo. Chame no começo de cada execução do Caxy e ao ser acordado. A mesma decisão nunca gera duas notificações.',
+    inputSchema: { type: 'object', properties: { acao: { type: 'string', enum: ['listar', 'marcar_entregue'] }, id: { type: 'string', description: 'id da notificação (marcar_entregue)' }, ids: { type: 'array', items: { type: 'string' }, description: 'vários ids (marcar_entregue)' }, incluir_enviadas: { type: 'boolean' }, limite: { type: 'integer', minimum: 1, maximum: 200 } } },
+    run: async (a) => {
+      if (a.acao === 'marcar_entregue') {
+        if (!a.id && !(a.ids && a.ids.length)) throw new Error('informe id ou ids da notificação');
+        const re = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if ([a.id].concat(a.ids || []).filter(Boolean).some((x) => !re.test(String(x)))) throw new Error('id de notificação inválido (uuid)');
+        return tx(await rpc('abacaxi_caxy_notif', { p_payload: { op: 'entregue', id: a.id || null, ids: a.ids || null } }));
+      }
+      return tx(await rpc('abacaxi_caxy_notif', { p_payload: { op: 'listar', incluir_enviadas: !!a.incluir_enviadas, limite: a.limite || null } }));
     } },
   { name: 'abacaxy_video_history', description: 'Histórico de movimentos/aprovações de um vídeo.', inputSchema: { type: 'object', required: ['video_id'], properties: { video_id: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_video_historico', { p_video: a.video_id })) },
@@ -227,7 +239,7 @@ module.exports = async (req, res) => {
   const batch = Array.isArray(body);
   if (!body || typeof body !== 'object' || (batch && (!body.length || body.length > 20))) return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'pedido inválido (lote de 1 a 20 chamadas)' } });
   const out = (await Promise.all((batch ? body : [body]).map(handle))).filter(Boolean);
-  if ((batch ? body : [body]).some((m) => m && m.method === 'tools/call')) await despachar().catch(() => {});
+  if ((batch ? body : [body]).some((m) => m && m.method === 'tools/call')) { await despachar().catch(() => {}); await despacharCaxy().catch(() => {}); }
   if (!out.length) return res.status(202).end();
   res.status(200).json(batch ? out : out[0]);
 };

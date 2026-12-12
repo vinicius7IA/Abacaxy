@@ -6,6 +6,7 @@
 const crypto = require('crypto');
 const { env, bearer, safeEqual, rpc, send, origem, dentroDoLimite } = require('./_lib');
 const { despachar } = require('./_push');
+const { despacharCaxy } = require('./_caxy');
 
 const HUB = 'https://pubsubhubbub.appspot.com/subscribe';
 const CANAIS = {
@@ -117,7 +118,7 @@ module.exports = async (req, res) => {
     else await eventos(req, res);
   } finally {
     // avisos do celular (venda, vídeo publicado...) saem antes de responder: a Vercel pode congelar depois
-    if (tem && res.statusCode < 400 && via !== 'renovar') await despachar().catch(() => {});
+    if (tem && res.statusCode < 400 && via !== 'renovar') { await despachar().catch(() => {}); await despacharCaxy().catch(() => {}); }
     res.json = json; if (tem) json(corpo);
   }
 };
