@@ -6,20 +6,31 @@
 (function () {
   'use strict';
   var A = window.Abacaxi;
-  var LABEL = ['', 'Pauta', 'Roteiro', 'Capa 3D', 'Thumbnail', 'Descrição + afiliado', 'Áudio (TTS)', 'Montagem do vídeo', 'Revisão humana', 'Aprovado', 'Agendado', 'Publicado'];
-  var FASES = { producao: { nome: 'Agentes produzem', cor: '#8b5cf6' }, revisao: { nome: 'Você revisa', cor: '#f5b83d' }, publicacao: { nome: 'Publicação automática', cor: '#a3e635' } };
+  /* Quadro de 12 colunas. `etapa` (1–11) segue a numeração antiga que agentes/MCP usam; `fase` é a coluna.
+     Descrição e Link de afiliado são colunas separadas da MESMA etapa 5. */
+  var LABEL = ['', 'Pauta', 'Roteiro', 'Capa', 'Thumbnail', 'Descrição', 'Áudio', 'Montagem', 'Revisão', 'Aprovado', 'Agendado', 'No ar'];
+  var GRUPOS = { producao: { nome: 'Agentes produzem', cor: '#8b5cf6' }, revisao: { nome: 'Você revisa', cor: '#f5b83d' }, publicacao: { nome: 'Publicação', cor: '#a3e635' } };
   var LISTAS = [
-    { id: 'pauta', nome: 'Pauta', etapas: [1], drop: 1, fase: 'producao' },
-    { id: 'roteiro', nome: 'Roteiro', etapas: [2], drop: 2, fase: 'producao' },
-    { id: 'arte', nome: 'Capa e thumbnail', etapas: [3, 4], drop: 3, fase: 'producao' },
-    { id: 'descricao', nome: 'Descrição + afiliado', etapas: [5], drop: 5, fase: 'producao' },
-    { id: 'audio', nome: 'Áudio', etapas: [6], drop: 6, fase: 'producao' },
-    { id: 'montagem', nome: 'Montagem', etapas: [7], drop: 7, fase: 'producao' },
-    { id: 'revisao', nome: 'Revisão humana', etapas: [8], drop: 8, fase: 'revisao' },
-    { id: 'aprovados', nome: 'Aprovados', etapas: [9], drop: 9, fase: 'publicacao' },
-    { id: 'agendados', nome: 'Agendados', etapas: [10], drop: 10, fase: 'publicacao' },
-    { id: 'publicados', nome: 'Publicados', etapas: [11], drop: 11, fase: 'publicacao' }
+    { id: 'pauta', nome: 'Pauta', etapas: [1], drop: 1, grupo: 'producao' },
+    { id: 'roteiro', nome: 'Roteiro', etapas: [2], drop: 2, grupo: 'producao' },
+    { id: 'capa', nome: 'Capa', etapas: [3], drop: 3, grupo: 'producao' },
+    { id: 'thumbnail', nome: 'Thumbnail', etapas: [4], drop: 4, grupo: 'producao' },
+    { id: 'descricao', nome: 'Descrição', etapas: [5], drop: 5, grupo: 'producao' },
+    { id: 'afiliado', nome: 'Link de afiliado', etapas: [5], drop: 5, grupo: 'producao' },
+    { id: 'audio', nome: 'Áudio', etapas: [6], drop: 6, grupo: 'producao' },
+    { id: 'montagem', nome: 'Montagem', etapas: [7], drop: 7, grupo: 'producao' },
+    { id: 'revisao', nome: 'Revisão', etapas: [8], drop: 8, grupo: 'revisao' },
+    { id: 'aprovado', nome: 'Aprovado', etapas: [9], drop: 9, grupo: 'publicacao' },
+    { id: 'agendado', nome: 'Agendado', etapas: [10], drop: 10, grupo: 'publicacao' },
+    { id: 'no_ar', nome: 'No ar', etapas: [11], drop: 11, grupo: 'publicacao' }
   ];
+  var FASE_PADRAO = ['', 'pauta', 'roteiro', 'capa', 'thumbnail', 'descricao', 'audio', 'montagem', 'revisao', 'aprovado', 'agendado', 'no_ar'];
+  /* coluna do cartão: o campo fase do servidor; sem ele (modo local/JSON antigo), a coluna padrão da etapa */
+  function faseDe(ep) {
+    var l = null; for (var i = 0; i < LISTAS.length; i++) if (LISTAS[i].id === ep.fase) l = LISTAS[i];
+    return l && l.etapas[0] === ep.etapa ? l.id : FASE_PADRAO[ep.etapa] || 'pauta';
+  }
+  function ordemDe(ep) { var f = faseDe(ep); for (var i = 0; i < LISTAS.length; i++) if (LISTAS[i].id === f) return i + 1; return 1; }
   var RESP = { 1: 'dobra-caca-oportunidades', 2: 'dobra-producao-noturna', 3: 'dobra-producao-noturna', 4: 'dobra-producao-noturna', 5: 'dobra-caca-oportunidades', 6: 'dobra-producao-noturna', 7: 'dobra-producao-noturna', 8: 'humano', 9: 'dobra-monetizacao-check-diario', 10: 'dobra-monetizacao-check-diario', 11: 'dobra-monetizacao-check-diario' };
   var COR_CANAL = { dobra: '#ef4444', 'prima-rica': '#eab308', 'infantil-cristao': '#38bdf8', 'professor-historia': '#a16207', 'explicando-financas': '#eab308', 'goat-gta6': '#d946ef' };
   var CURTO = { dobra: 'Dobra', 'prima-rica': 'Prima Rica', 'infantil-cristao': 'Bíblia Kids', 'professor-historia': 'Prof. História', 'explicando-financas': 'Explicando Finanças', 'goat-gta6': 'GOAT GTA 6' };
@@ -103,7 +114,18 @@
   function hoje() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function lerLocal() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); } catch (e) { return {}; } }
   function gravarLocal(m) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(m)); } catch (e) {} }
-  function listaDe(etapa) { for (var i = 0; i < LISTAS.length; i++) if (LISTAS[i].etapas.indexOf(etapa) >= 0) return LISTAS[i]; return LISTAS[0]; }
+  function listaDe(x) {
+    var id = typeof x === 'object' ? faseDe(x) : typeof x === 'string' ? x : FASE_PADRAO[x];
+    for (var i = 0; i < LISTAS.length; i++) if (LISTAS[i].id === id) return LISTAS[i];
+    return LISTAS[0];
+  }
+  /* "sáb, 14 dez · 15:00" no horário de Brasília (agendado_para vem do Studio) */
+  function quandoAg(iso) {
+    var d = new Date(iso); if (!iso || isNaN(d)) return '';
+    var o = { timeZone: 'America/Bahia' };
+    return d.toLocaleDateString('pt-BR', Object.assign({ weekday: 'short', day: '2-digit', month: 'short' }, o)).replace('.', '') + (/T\d/.test(iso) ? ' · ' + d.toLocaleTimeString('pt-BR', Object.assign({ hour: '2-digit', minute: '2-digit' }, o)) : '');
+  }
+  function hostLink(u) { try { return new URL(u).host.replace(/^www\./, '') + new URL(u).pathname.replace(/\/$/, ''); } catch (e) { return u; } }
   function nomeCanal(id) { var l = (A.data.canais && A.data.canais.canais) || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i].nome; return CURTO[id] || id; }
   function logoCanal(id) { var l = (A.data.canais && A.data.canais.canais) || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i].logo_url || ''; return ''; }
 
@@ -130,6 +152,7 @@
     balao: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
     texto: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
+    afiliado: '<svg viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg>',
     robo: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>',
     filtro: '<svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>',
     mais: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
@@ -149,48 +172,73 @@
   function filtrosAtivos() { return ['membro'].filter(function (k) { return filtros[k]; }).length + (filtros.atrasados ? 1 : 0) + (filtros.busca ? 1 : 0); }
 
   /* ---------------------------------------------------------------- cartão */
-  function cartaoHTML(ep) {
-    var fmt = ep.formato || 'longo', lista = listaDe(ep.etapa), m = membro(ep), rev = ep.revisao;
-    var passos = Math.min(ep.etapa, 11), cor = corDe(ep.canal_id);
+  function cartaoHTML(ep, idx) {
+    var fmt = ep.formato || 'longo', lista = listaDe(ep), m = membro(ep), rev = ep.revisao;
+    var passos = ordemDe(ep), cor = corDe(ep.canal_id);
     var badges = '';
     if (ep.data_prevista && ep.etapa < 11) badges += '<span class="tb-bdg' + (atrasado(ep) ? ' late' : '') + '" title="Prazo">' + IC.relogio + prazoCurto(ep.data_prevista) + '</span>';
     if (ep.observacoes && ep.observacoes.length) badges += '<span class="tb-bdg" title="Tem descrição">' + IC.texto + '</span>';
-    badges += '<span class="tb-bdg' + (passos === 11 ? ' done' : '') + '" title="Processo: ' + passos + ' de 11 etapas">' + IC.check + passos + '/11</span>';
+    badges += '<span class="tb-bdg' + (passos === 12 ? ' done' : '') + '" title="Processo: etapa ' + passos + ' de 12">' + IC.check + passos + '/12</span>';
     if (ep.comentarios_n) badges += '<span class="tb-bdg" title="Comentários">' + IC.balao + ep.comentarios_n + '</span>';
-    if (ep.url_publica) badges += '<span class="tb-bdg" title="Publicado">' + IC.link + '</span>';
+    if (ep.capa_url) badges += '<span class="tb-bdg" title="Capa do livro/produto registrada (separada da thumbnail)">capa</span>';
+    if (ep.afiliado && ep.afiliado.url) badges += '<span class="tb-bdg ok" title="Link de afiliado' + (ep.afiliado.comissao_pct != null ? ' · comissão ' + ep.afiliado.comissao_pct + '%' : '') + '">' + IC.afiliado + (ep.afiliado.comissao_pct != null ? ep.afiliado.comissao_pct + '%' : '') + '</span>';
+    if (ep.etapa_sub) badges += '<span class="tb-bdg" title="Subestado">' + esc(ep.etapa_sub) + '</span>';
+    if (ep.url_publica) badges += '<span class="tb-bdg" title="No ar">' + IC.link + '</span>';
     else if (ep.video_revisao_url) badges += '<span class="tb-bdg" title="Vídeo para revisão enviado">▶</span>';
-    else if (ep.etapa >= 9) badges += '<span class="tb-bdg semlink" title="Aprovado sem link do vídeo para revisão">sem link</span>';
+    else if (ep.etapa >= 9 && ep.etapa < 11) badges += '<span class="tb-bdg semlink" title="Aprovado sem link do vídeo para revisão">sem link</span>';
     var capa = capaDe(ep);
     if (!capa && ep.etapa >= 5) badges += '<span class="tb-bdg semlink" title="O agente ainda não enviou a thumbnail deste vídeo">sem thumb</span>';
     var nProd = ep.producao ? Object.keys(ep.producao).filter(function (k) { return ep.producao[k].status === 'pronto'; }).length : 0;
-    if (nProd) badges += '<span class="tb-bdg" title="Etapas com entrega registrada"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>' + nProd + '/7</span>';
+    if (nProd) badges += '<span class="tb-bdg" title="Etapas com entrega registrada"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>' + nProd + '/8</span>';
     var nota = '';
     if (rev && rev.status === 'ajuste' && ep.etapa < 8) nota = '<p class="tb-nota warn">↩ Ajuste: ' + esc(rev.nota) + '</p>';
     if (ep.travado) nota = '<p class="tb-nota bad"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>' + esc(ep.travado_motivo || 'Travado') + '</p>';
+    if (lista.id === 'afiliado' && !ep.travado) nota += ep.afiliado && ep.afiliado.url
+      ? '<p class="tb-nota ok">' + IC.afiliado.replace('<svg', '<svg class="tb-ico"') + ' ' + esc(hostLink(ep.afiliado.url)) + (ep.afiliado.sub_id ? ' · sub_id ' + esc(ep.afiliado.sub_id) : '') + (ep.afiliado.comissao_pct != null ? ' · ' + esc(ep.afiliado.comissao_pct) + '%' : '') + '</p>'
+      : '<p class="tb-nota warn">Descrição pronta · falta registrar o link de afiliado</p>';
+    if (lista.id === 'aprovado' && !ep.travado) nota += '<p class="tb-nota warn">Falta agendar no Studio</p>';
+    if (lista.id === 'agendado') nota += ep.agendado_para
+      ? '<p class="tb-nota ag"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Sai ' + esc(quandoAg(ep.agendado_para)) + '</b></p>'
+      : '<p class="tb-nota warn">Agendado · sem data/hora do Studio registrada</p>';
+    if (lista.id === 'no_ar') nota += ep.url_publica
+      ? '<a class="tb-nota ok tb-nota-link" href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">▶ ' + esc(hostLink(ep.url_publica)) + ' ↗</a>'
+      : '<p class="tb-nota warn">No ar · sem link público registrado</p>';
     if (lista.id === 'revisao') nota += ep.video_revisao_url ? '<p class="tb-nota ok">▶ Vídeo pronto para assistir · toque no cartão</p>' : '<p class="tb-nota warn">O agente ainda não enviou o vídeo</p>';
     var acoes = lista.id === 'revisao' ? '<div class="tb-acoes"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>' : '';
     return '<article class="tb-card' + (ep.travado ? ' travado' : '') + '" draggable="true" data-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(ep.titulo) + '">' +
       (capa && !compacto ? '<div class="tb-capa' + (fmt === 'short' ? ' vert' : '') + '"><img src="' + esc(capa) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>' : '') +
       '<div class="tb-card-in"><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span>' +
       (fmt !== 'longo' ? '<span class="tb-lbl f-' + fmt + '">' + FORMATO[fmt] + '</span>' : '') +
-      (lista.id === 'arte' ? '<span class="tb-lbl neutro">' + esc(LABEL[ep.etapa]) + '</span>' : '') + '</div>' +
+      '</div>' +
       '<h4>' + (ep.numero != null && fmt === 'longo' ? '<span class="tb-num">#' + ep.numero + '</span> ' : '') + esc(ep.titulo) + '</h4>' + nota +
-      '<div class="tb-foot"><div class="tb-bdgs">' + badges + '</div>' + avatar(m) + '</div>' + acoes + '</div></article>';
+      '<div class="tb-foot"><div class="tb-bdgs">' + badges + '</div>' + (A.cenas ? A.cenas.html(lista.id, { tam: 'p', vivo: idx < 3, atraso: idx }) : avatar(m)) + '</div>' + acoes + '</div></article>';
   }
 
+  /* faixa de resumo: deixa óbvio quantos estão aprovados, quantos agendados e quantos já estão no ar */
+  function resumoHTML(eps) {
+    var n = {}; LISTAS.forEach(function (l) { n[l.id] = 0; }); eps.forEach(function (e) { n[faseDe(e)]++; });
+    var sem = eps.filter(function (e) { return faseDe(e) === 'aprovado'; }).length;
+    return '<div class="tb-resumo" role="group" aria-label="Fila de publicação">' +
+      '<button type="button" class="rs rs-ap" data-ir="aprovado"><b>' + n.aprovado + '</b><span>Aprovados</span><em>esperando horário</em></button>' +
+      '<span class="rs-seta" aria-hidden="true">→</span>' +
+      '<button type="button" class="rs rs-ag' + (n.agendado ? '' : ' zero') + '" data-ir="agendado"><b>' + n.agendado + '</b><span>Agendados</span><em>' + (n.agendado ? 'com data/hora do Studio' : 'nenhum agendado') + '</em></button>' +
+      '<span class="rs-seta" aria-hidden="true">→</span>' +
+      '<button type="button" class="rs rs-na" data-ir="no_ar"><b>' + n.no_ar + '</b><span>No ar</span><em>link público</em></button>' +
+      (sem > n.agendado && sem > 3 ? '<p class="rs-alerta"><b>' + sem + ' aprovados</b> para ' + n.agendado + ' agendado' + (n.agendado === 1 ? '' : 's') + ': falta agendar no Studio.</p>' : '') + '</div>';
+  }
   function quadroHTML(eps) {
-    var fase = null;
+    var grupo = null;
     return LISTAS.map(function (l) {
-      var cards = eps.filter(function (e) { return passa(e) && l.etapas.indexOf(e.etapa) >= 0; });
-      var total = eps.filter(function (e) { return l.etapas.indexOf(e.etapa) >= 0; }).length;
-      var f = FASES[l.fase], novaFase = fase !== l.fase; fase = l.fase;
-      var rec = recolhidas[l.id];
-      return '<section class="tb-list' + (rec ? ' rec' : '') + (total ? '' : ' vazia') + ' l-' + l.id + (novaFase ? ' fase-ini' : '') + '" data-drop="' + l.drop + '" data-lista="' + l.id + '" style="--fase:' + f.cor + '">' +
-        (novaFase ? '<div class="tb-fase">' + esc(f.nome) + '</div>' : '<div class="tb-fase vazia"></div>') +
+      var cards = eps.filter(function (e) { return passa(e) && faseDe(e) === l.id; });
+      var total = eps.filter(function (e) { return faseDe(e) === l.id; }).length;
+      var f = GRUPOS[l.grupo], novoGrupo = grupo !== l.grupo; grupo = l.grupo;
+      var rec = recolhidas[l.id], cena = A.cenas ? A.cenas.html(l.id, { tam: 'g', vivo: total > 0 }) : '';
+      return '<section class="tb-list' + (rec ? ' rec' : '') + (total ? '' : ' vazia') + ' l-' + l.id + (novoGrupo ? ' fase-ini' : '') + '" data-drop="' + l.drop + '" data-fase="' + l.id + '" data-lista="' + l.id + '" style="--fase:' + f.cor + '">' +
+        (novoGrupo ? '<div class="tb-fase">' + esc(f.nome) + '</div>' : '<div class="tb-fase vazia"></div>') +
         '<div class="tb-list-in"><header class="tb-list-h">' + (rec
           ? '<button type="button" class="tb-list-t" data-recolher="' + l.id + '" title="Abrir a lista ' + esc(l.nome) + '" aria-expanded="false">' + IC.abrir + '<span>' + esc(l.nome) + '</span><span class="tb-count">' + (cards.length !== total ? cards.length + '/' : '') + total + '</span></button>'
           : '<div class="tb-list-t"><span>' + esc(l.nome) + '</span><span class="tb-count">' + (cards.length !== total ? cards.length + '/' : '') + total + '</span></div><button type="button" class="tb-rec" data-recolher="' + l.id + '" title="Fechar a lista" aria-label="Fechar a lista ' + esc(l.nome) + '" aria-expanded="true">' + IC.fechar + '</button>') + '</header>' +
-        (rec ? '' : '<div class="tb-cards">' + (cards.length ? cards.map(cartaoHTML).join('') : '<div class="tb-empty">' + (l.id === 'revisao' ? 'Nada para revisar' : 'Sem cartões') + '</div>') + '</div>' +
+        (rec ? '' : (cena ? '<div class="tb-cena">' + cena + '</div>' : '') + '<div class="tb-cards">' + (cards.length ? cards.map(cartaoHTML).join('') : '<div class="tb-empty">' + (l.id === 'revisao' ? 'Nada para revisar' : l.id === 'agendado' ? 'Nenhum vídeo agendado' : 'Sem cartões') + '</div>') + '</div>' +
           (l.id === 'pauta' ? '<button type="button" class="tb-add" data-novo>' + IC.mais + 'Adicionar cartão</button>' : '')) +
         '</div></section>';
     }).join('');
@@ -225,14 +273,14 @@
 
   /* ---------------------------------------------------------------- detalhe do cartão (modal) */
   function detalheHTML(ep) {
-    var m = membro(ep), lista = listaDe(ep.etapa), fmt = ep.formato || 'longo', rev = ep.revisao, cor = corDe(ep.canal_id);
-    var check = '';
-    for (var i = 1; i <= 11; i++) {
-      var feito = ep.etapa > i || ep.etapa === 11, atual = ep.etapa === i && i !== 11;
-      check += '<li class="' + (feito ? 'ok' : atual ? 'now' : '') + '"><span class="bx">' + (feito ? '✓' : '') + '</span>' + esc(LABEL[i]) + (atual ? ' <em>agora</em>' : '') + (i === 8 ? ' <small>· humano</small>' : '') + '</li>';
+    var m = membro(ep), lista = listaDe(ep), fmt = ep.formato || 'longo', rev = ep.revisao, cor = corDe(ep.canal_id);
+    var check = '', ord = ordemDe(ep);
+    for (var i = 1; i <= 12; i++) {
+      var feito = ord > i || ord === 12, atual = ord === i && i !== 12;
+      check += '<li class="' + (feito ? 'ok' : atual ? 'now' : '') + '"><span class="bx">' + (feito ? '✓' : '') + '</span>' + esc(LISTAS[i - 1].nome) + (atual ? ' <em>agora</em>' : '') + (i === 9 ? ' <small>· humano</small>' : '') + '</li>';
     }
-    var pct = Math.round(Math.min(ep.etapa, 11) / 11 * 100);
-    var mover = '<select class="select" id="tb-mover" aria-label="Mover para">' + LISTAS.map(function (l) { return '<option value="' + l.drop + '"' + (l === lista ? ' selected' : '') + '>' + esc(l.nome) + '</option>'; }).join('') + '</select>';
+    var pct = Math.round(ord / 12 * 100);
+    var mover = '<select class="select" id="tb-mover" aria-label="Mover para">' + LISTAS.map(function (l) { return '<option value="' + l.id + '"' + (l === lista ? ' selected' : '') + '>' + esc(l.nome) + '</option>'; }).join('') + '</select>';
     var desc = (ep.observacoes || []).map(function (o) { return '<p>' + esc(o) + '</p>'; }).join('') || '<p class="tb-dim">Sem descrição.</p>';
     return '<div class="tb-modal">' +
       (capaDe(ep) ? '<div class="tb-m-capa"><span class="tb-m-capa-bg" style="background-image:url(&quot;' + esc(encodeURI(capaDe(ep)).replace(/["'()]/g, escape)) + '&quot;)"></span><img src="' + esc(capaDe(ep)) + '" alt=""></div>' : '<div class="tb-m-capa cor" style="--c:' + cor + '"></div>') +
@@ -246,6 +294,7 @@
       (ep.duracao_segundos ? '<div><h5>Duração</h5><span>' + esc(A.utils.fmtDuration(ep.duracao_segundos)) + '</span></div>' : '') + '</div>' +
       (ep.travado ? '<div class="tb-alerta"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>' + esc(ep.travado_motivo || 'Vídeo travado') + '</div>' : '') +
       (rev ? '<div class="tb-alerta ' + (rev.status === 'aprovado' ? 'ok' : 'warn') + '">' + (rev.status === 'aprovado' ? '✓ Aprovado' : '↩ Ajuste pedido') + ' por ' + esc(rev.por) + ' · ' + esc(A.utils.fmtDateTime(rev.em)) + (rev.nota ? '<br>' + esc(rev.nota) : '') + '</div>' : (ep.etapa >= 9 && ep.etapa <= 10 ? '<div class="tb-alerta warn">Aprovado antes do fluxo de revisão: sem registro de aprovação' + (ep.video_revisao_url ? '' : ' e sem link do vídeo para revisão') + '.</div>' : '')) +
+      secaoMidia(ep) + secaoAfiliado(ep) + secaoPublicacao(ep) +
       '<section class="tb-sec"><h4>' + IC.texto + 'Descrição</h4><div class="tb-desc">' + desc + (ep.autor ? '<p><b>Livro / autor:</b> ' + esc(ep.autor) + '</p>' : '') + '</div></section>' +
       (A.linha ? '<section class="tb-sec"><h4>Entregas de cada etapa</h4>' + A.linha.entregasHTML(ep) + '</section>' : '') +
       '<section class="tb-sec"><h4>' + IC.check + 'Processo <span class="tb-dim">' + pct + '%</span></h4><div class="tb-prog"><i style="width:' + pct + '%"></i></div><ul class="tb-checklist">' + check + '</ul></section>' +
@@ -261,12 +310,40 @@
       '</aside></div></div>';
   }
 
+  /* capa do livro/produto e thumbnail (miniatura do YouTube) são coisas diferentes: campos, entregas e status separados */
+  function stat(ep, k) { var it = (ep.producao || {})[k]; return it ? (it.status === 'pronto' ? 'pronta' : 'em andamento') : 'sem entrega'; }
+  function secaoMidia(ep) {
+    var capa = ep.capa_url, thumb = ep.thumb_url || (ytId(ep.url_publica) || ytId(ep.video_revisao_url) ? capaDe(ep) : '');
+    function bloco(titulo, url, k, vazio) {
+      return '<div class="tb-midia"><h5>' + titulo + '</h5>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener"><img src="' + esc(url) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>' : '<div class="tb-midia-vazio">' + vazio + '</div>') + '<small>' + stat(ep, k) + '</small></div>';
+    }
+    return '<section class="tb-sec"><h4>Capa e thumbnail <span class="tb-dim">· coisas diferentes</span></h4><div class="tb-midias">' +
+      bloco('Capa do livro/produto', capa, 'capa', 'Sem capa registrada') + bloco('Thumbnail do YouTube', thumb, 'thumbnail', 'Sem thumbnail') + '</div></section>';
+  }
+  function secaoAfiliado(ep) {
+    var a = ep.afiliado || {};
+    if (!a.url && ordemDe(ep) < 5) return '';
+    var linhas = [['Link', a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(hostLink(a.url)) + ' ↗</a>' : '<span class="tb-dim">ainda não registrado</span>'],
+      ['sub_id', a.sub_id ? esc(a.sub_id) : '<span class="tb-dim">—</span>'],
+      ['Comissão', a.comissao_pct != null ? esc(a.comissao_pct) + '%' + (a.comissao_por_venda_brl != null ? ' · R$ ' + esc(String(a.comissao_por_venda_brl).replace('.', ',')) + ' por venda' : '') : '<span class="tb-dim">—</span>']];
+    if (a.loja || a.plataforma) linhas.push(['Loja', esc([a.plataforma, a.loja].filter(Boolean).join(' · '))]);
+    if (a.preco_brl != null) linhas.push(['Preço', 'R$ ' + esc(String(a.preco_brl).replace('.', ','))]);
+    return '<section class="tb-sec"><h4>' + IC.afiliado + 'Link de afiliado <span class="tb-dim">· ' + stat(ep, 'afiliado') + '</span></h4><dl class="tb-afil">' + linhas.map(function (l) { return '<div><dt>' + l[0] + '</dt><dd>' + l[1] + '</dd></div>'; }).join('') + '</dl></section>';
+  }
+  function secaoPublicacao(ep) {
+    var f = faseDe(ep);
+    if (f === 'agendado') return '<section class="tb-sec"><h4>Agendado</h4><p>' + (ep.agendado_para ? '<b>Sai ' + esc(quandoAg(ep.agendado_para)) + '</b> <span class="tb-dim">(horário de Brasília, do Studio)</span>' : '<span class="tb-dim">Sem data/hora do Studio registrada.</span>') + '</p></section>';
+    if (f === 'no_ar') return '<section class="tb-sec"><h4>No ar</h4><p>' + (ep.url_publica ? '<a href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">' + esc(ep.url_publica) + ' ↗</a>' : '<span class="tb-dim">Sem link público registrado.</span>') + (ep.data_publicacao ? '<br><span class="tb-dim">Publicado em ' + esc(A.utils.fmtDate(ep.data_publicacao)) + (ep.agendado_para ? ' · agendado para ' + esc(quandoAg(ep.agendado_para)) : '') + '</span>' : '') + '</p></section>';
+    if (f === 'aprovado') return '<section class="tb-sec"><h4>Aprovado</h4><p class="tb-dim">' + (ep.etapa_sub ? esc(ep.etapa_sub) + ' · ' : '') + 'ainda não agendado no Studio.</p></section>';
+    return '';
+  }
+
   function histHTML(evs) {
     if (!evs || !evs.length) return '<p class="tb-dim">Nenhum movimento registrado ainda.</p>';
     return evs.map(function (v) {
       var quem = v.ator_tipo === 'humano' ? { id: 'humano', nome: v.ator, humano: true } : agente(v.ator);
       var txt = v.acao === 'comentario' ? '<div class="tb-bal">' + esc(v.nota) + '</div>'
-        : '<span>' + (v.acao === 'aprovar' || v.para_etapa === 9 ? 'aprovou' : v.acao === 'ajuste' ? 'pediu ajuste' : 'moveu de <b>' + esc(LABEL[v.de_etapa] || '—') + '</b> para <b>' + esc(LABEL[v.para_etapa] || '—') + '</b>') + '</span>' + (v.nota ? '<div class="tb-bal">' + esc(v.nota) + '</div>' : '');
+        : '<span>' + (v.acao === 'aprovar' || v.para_etapa === 9 ? 'aprovou' : v.acao === 'ajuste' ? 'pediu ajuste' : 'moveu de <b>' + esc(LABEL[v.de_etapa] || '—') + '</b> para <b>' + esc(LABEL[v.para_etapa] || '—') + '</b>' + (v.de_etapa === 5 && v.para_etapa === 5 ? ' <small>(' + esc(v.nota || 'coluna') + ')</small>' : '')) + '</span>' + (v.nota ? '<div class="tb-bal">' + esc(v.nota) + '</div>' : '');
       return '<div class="tb-ev">' + avatar(quem) + '<div><b>' + esc(quem.nome) + '</b> ' + txt + '<time>' + esc(A.utils.fmtDateTime(v.quando)) + '</time></div></div>';
     }).join('');
   }
@@ -306,7 +383,7 @@
       '<label class="tb-chk"><input type="checkbox" data-f="atrasados"' + (filtros.atrasados ? ' checked' : '') + '> Só atrasados ou travados</label>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="tb-limpar">Limpar filtros</button></div>' +
       (!online ? '<div class="local-note" id="tb-local"' + (Object.keys(local).length ? '' : ' hidden') + '>Modo local: aprovações e movimentos ficam só neste navegador. <button type="button" class="btn btn-ghost btn-sm" id="tb-desfazer">Desfazer tudo</button></div>' : '') +
-      '<div class="tb-board" id="tb-board"></div>' +
+      '<div id="tb-resumo"></div><div class="tb-board" id="tb-board"></div>' +
       '<dialog id="tb-dlg" class="dlg tb-dlg"></dialog><dialog id="tb-dlg2" class="dlg"></dialog><div class="toast" id="tb-toast" hidden></div>';
 
     ligarModo(params, mount); ligarFiltros(params, mount);
@@ -318,6 +395,7 @@
     function desenhar() {
       var sx = board.scrollLeft, sy = {};
       board.querySelectorAll('.tb-list').forEach(function (l) { var c = l.querySelector('.tb-cards'); if (c) sy[l.getAttribute('data-lista')] = c.scrollTop; });
+      mount.querySelector('#tb-resumo').innerHTML = resumoHTML(eps);
       board.innerHTML = quadroHTML(eps); board.scrollLeft = sx;
       board.querySelectorAll('.tb-list').forEach(function (l) { var c = l.querySelector('.tb-cards'), y = sy[l.getAttribute('data-lista')]; if (c && y) c.scrollTop = y; });
       var n = filtrosAtivos(), fn = mount.querySelector('#tb-fn'); fn.textContent = n ? n : ''; fn.hidden = !n;
@@ -336,16 +414,16 @@
     if (window.innerWidth < 768 && !filtros.busca) { var cheia = board.querySelector('.tb-list:not(.vazia)'); if (cheia) board.scrollLeft = posLista(cheia) - 16; }
     QUADRO = { mount: mount, recarregar: function () { if (arrastado) return; eps = lerEps(); desenhar(); } };
 
-    function aplicar(ep, para, nota) {
+    function aplicar(ep, para, nota, fase) {
       var erro = validar(ep, para); if (erro) { toast(erro, true); return; }
       if (ep.etapa === 8 && para < 8 && !nota) { abrirRevisao(ep, 'ajuste'); return; }
       var acao = para === 9 ? 'aprovar' : (ep.etapa === 8 && para < 8 ? 'ajuste' : 'mover');
-      var msg = acao === 'aprovar' ? 'Aprovado: vai para a fila de publicação.' : acao === 'ajuste' ? 'Ajuste enviado ao agente.' : 'Movido para ' + listaDe(para).nome + '.';
+      var msg = acao === 'aprovar' ? 'Aprovado: vai para a fila de publicação.' : acao === 'ajuste' ? 'Ajuste enviado ao agente.' : 'Movido para ' + listaDe(fase || para).nome + '.';
       if (online) {
-        return A.api('/api/acao', { acao: acao, video_id: ep.id, etapa: para, nota: nota || null }).then(function (r) { Object.assign(ep, r.video); desenhar(); toast(msg); if (dlg.open) abrirCartao(ep); })
+        return A.api('/api/acao', acao === 'mover' && fase ? { acao: 'mover_fase', video_id: ep.id, fase: fase, nota: nota || null } : { acao: acao, video_id: ep.id, etapa: para, nota: nota || null }).then(function (r) { Object.assign(ep, r.video); desenhar(); toast(msg); if (dlg.open) abrirCartao(ep); })
           .catch(function (e) { toast(e.message, true); });
       }
-      var m = lerLocal(), agora = new Date().toISOString(), mud = { etapa: para, etapa_label: LABEL[para] };
+      var m = lerLocal(), agora = new Date().toISOString(), mud = { etapa: para, etapa_label: listaDe(fase || para).nome, fase: fase || FASE_PADRAO[para] };
       if (acao !== 'mover') mud.revisao = { status: acao === 'aprovar' ? 'aprovado' : 'ajuste', por: 'Você (local)', em: agora, nota: nota || null };
       m[ep.id] = Object.assign(m[ep.id] || {}, mud); gravarLocal(m); Object.assign(ep, mud); desenhar(); toast(msg + ' (modo local)');
       if (dlg.open) abrirCartao(ep);
@@ -382,11 +460,11 @@
       dlg.querySelector('[data-fechar]').onclick = function () { dlg.close(); };
       var mv = dlg.querySelector('#tb-mover');
       mv.onchange = function () {
-        var para = Number(mv.value);
-        if (listaDe(para) === listaDe(ep.etapa)) return;
+        var destino = listaDe(mv.value), para = destino.drop;
+        if (destino === listaDe(ep)) return;
         if (para === 9 && ep.etapa === 8) { abrirRevisao(ep, 'aprovar'); return; }
         if (ep.etapa === 8 && para < 8) { abrirRevisao(ep, 'ajuste'); return; }
-        aplicar(ep, para);
+        aplicar(ep, para, null, destino.id);
       };
       dlg.querySelector('.tb-coment').onsubmit = function (ev) {
         ev.preventDefault();
@@ -441,8 +519,8 @@
       var regra = function (q, e) { return '<li><span class="tb-q">' + q + '</span><span class="tb-e">' + e + '</span></li>'; };
       dlg2.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">Automação</span><h3>Regras deste quadro</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
         '<p class="tb-dim">Estas regras rodam no banco de dados: nem um agente, nem o painel conseguem pular.</p><ul class="tb-regras">' +
-        regra('Quando um vídeo entra em Pauta', 'os agentes levam o cartão por Roteiro → Capa → Thumbnail → Descrição → Áudio → Montagem; cada etapa entregue (texto ou arquivo) fica registrada no cartão') +
-        regra('Quando a montagem termina', 'o agente sobe o vídeo no YouTube como <b>Não listado</b>, cola o link no cartão e só então move para <b>Revisão humana</b>') +
+        regra('Quando um vídeo entra em Pauta', 'os agentes levam o cartão por Roteiro → Capa → Thumbnail → Descrição → Link de afiliado → Áudio → Montagem; cada etapa entregue (texto ou arquivo) fica registrada no cartão') +
+        regra('Quando a montagem termina', 'o agente sobe o vídeo no YouTube como <b>Não listado</b>, cola o link no cartão e só então move para <b>Revisão</b>') +
         regra('Se um vídeo for para revisão sem o link', 'o banco recusa: você sempre recebe algo para assistir') +
         regra('Quando você aprova', 'o cartão vai para <b>Aprovados</b> e o agente de publicação agenda e publica') +
         regra('Quando você pede ajuste', 'o cartão volta para <b>Montagem</b> com a sua nota (nota obrigatória)') +
@@ -472,6 +550,10 @@
     fpanel.querySelectorAll('[data-f]').forEach(function (el) { el.onchange = function () { var k = el.getAttribute('data-f'); filtros[k] = el.type === 'checkbox' ? el.checked : el.value; desenhar(); }; });
     mount.querySelector('#tb-limpar').onclick = function () { filtros = { busca: '', canal: '', formato: '', membro: '', atrasados: false }; render(params, mount); };
     mount.querySelector('#tb-auto').onclick = abrirAutomacao;
+    mount.querySelector('#tb-resumo').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ir]'); if (!b) return;
+      var l = board.querySelector('.l-' + b.getAttribute('data-ir')); if (l) { board.scrollTo({ left: posLista(l) - 8, behavior: 'smooth' }); l.classList.add('flash'); setTimeout(function () { l.classList.remove('flash'); }, 1200); }
+    });
     var irrev = mount.querySelector('[data-irrev]');
     if (irrev) irrev.onclick = function () { var l = board.querySelector('.l-revisao'); if (l) { board.scrollTo({ left: posLista(l) - 8, behavior: 'smooth' }); l.classList.add('flash'); setTimeout(function () { l.classList.remove('flash'); }, 1200); } };
     var desf = mount.querySelector('#tb-desfazer');
@@ -483,6 +565,7 @@
       var r = e.target.closest('[data-recolher]') || (e.target.closest('.tb-list.rec') && e.target.closest('.tb-list.rec').querySelector('[data-recolher]'));
       if (r) { var id = r.getAttribute('data-recolher'); recolhidas[id] = !recolhidas[id]; try { localStorage.setItem('abacaxy_listas_recolhidas', JSON.stringify(recolhidas)); } catch (x) {} desenhar(); return; }
       if (e.target.closest('[data-novo]')) { abrirNovo(); return; }
+      if (e.target.closest('a[href]')) return;
       var card = e.target.closest('.tb-card'); if (!card) return;
       var ep = achar(card.getAttribute('data-id')); if (ep) abrirCartao(ep);
     });
@@ -514,7 +597,7 @@
       if (e.clientX < rb.left + 70) board.scrollLeft -= 22; else if (e.clientX > rb.right - 70) board.scrollLeft += 22;
       var l = e.target.closest('.tb-list');
       if (!l) { e.dataTransfer.dropEffect = 'none'; return; }
-      var ep = achar(arrastado), para = Number(l.getAttribute('data-drop')), mesma = ep && listaDe(ep.etapa) === listaDe(para);
+      var ep = achar(arrastado), para = Number(l.getAttribute('data-drop')), mesma = ep && faseDe(ep) === l.getAttribute('data-fase');
       var proibido = ep && !mesma && validar(ep, para) && !(para === 9 && ep.etapa === 8);
       e.dataTransfer.dropEffect = proibido || mesma ? 'none' : 'move';
       board.querySelectorAll('.tb-list.over,.tb-list.nao').forEach(function (x) { if (x !== l) x.classList.remove('over', 'nao'); });
@@ -529,10 +612,10 @@
       var l = e.target.closest('.tb-list'); if (!l) return; e.preventDefault();
       var ep = achar(e.dataTransfer.getData('text/plain') || arrastado), para = Number(l.getAttribute('data-drop'));
       limparArrasto(); arrastado = null;
-      if (!ep || listaDe(ep.etapa) === listaDe(para)) return;
+      if (!ep || faseDe(ep) === l.getAttribute('data-fase')) return;
       if (para === 9 && ep.etapa === 8) { abrirRevisao(ep, 'aprovar'); return; }
       if (ep.etapa === 8 && para < 8) { abrirRevisao(ep, 'ajuste'); return; }
-      aplicar(ep, para);
+      aplicar(ep, para, null, l.getAttribute('data-fase'));
     });
     /* arrastar o quadro com o mouse no fundo (como no Trello) */
     var pan = null;

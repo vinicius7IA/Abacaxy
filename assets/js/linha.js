@@ -13,6 +13,7 @@
     capa: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
     thumbnail: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>',
     descricao: '<path d="M4 6h16M4 10h16M4 14h10M4 18h6"/>',
+    afiliado: '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
     audio: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     montagem: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
     revisao: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -20,14 +21,17 @@
     agendado: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v3l2 1"/>',
     publicado: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'
   };
+  /* n = etapa antiga (1–11, a que agentes/MCP usam); k = fase (coluna do quadro). Descrição e Link de afiliado são etapa 5. */
   var ETAPAS = [
     { n: 1, k: 'pauta', nome: 'Pauta', f: 'p' }, { n: 2, k: 'roteiro', nome: 'Roteiro', f: 'p' },
     { n: 3, k: 'capa', nome: 'Capa', f: 'p' }, { n: 4, k: 'thumbnail', nome: 'Thumbnail', f: 'p' },
-    { n: 5, k: 'descricao', nome: 'Descrição', f: 'p' }, { n: 6, k: 'audio', nome: 'Áudio', f: 'p' },
-    { n: 7, k: 'montagem', nome: 'Montagem', f: 'p' }, { n: 8, k: 'revisao', nome: 'Sua revisão', f: 'r' },
-    { n: 9, k: 'aprovado', nome: 'Aprovado', f: 's' }, { n: 10, k: 'agendado', nome: 'Agendado', f: 's' },
-    { n: 11, k: 'publicado', nome: 'No YouTube', f: 's' }
+    { n: 5, k: 'descricao', nome: 'Descrição', f: 'p' }, { n: 5, k: 'afiliado', nome: 'Link de afiliado', f: 'p' },
+    { n: 6, k: 'audio', nome: 'Áudio', f: 'p' }, { n: 7, k: 'montagem', nome: 'Montagem', f: 'p' },
+    { n: 8, k: 'revisao', nome: 'Revisão', f: 'r' }, { n: 9, k: 'aprovado', nome: 'Aprovado', f: 's' },
+    { n: 10, k: 'agendado', nome: 'Agendado', f: 's' }, { n: 11, k: 'no_ar', nome: 'No ar', f: 's' }
   ];
+  var FASE_PADRAO = ['', 'pauta', 'roteiro', 'capa', 'thumbnail', 'descricao', 'audio', 'montagem', 'revisao', 'aprovado', 'agendado', 'no_ar'];
+  function faseDe(ep) { return ep.fase && ETAPAS.some(function (e) { return e.k === ep.fase && e.n === ep.etapa; }) ? ep.fase : FASE_PADRAO[ep.etapa]; }
   function icone(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || '') + '</svg>'; }
   var NOME_ETAPA = {}; ETAPAS.forEach(function (e) { NOME_ETAPA[e.k] = e.nome; });
   function esc(v) { return A.utils.escapeHtml(v); }
@@ -78,12 +82,12 @@
     lista.forEach(function (e) { var p = e.producao || {}; Object.keys(p).forEach(function (k) { entregas.push({ ep: e, k: k, it: p[k] }); }); });
     entregas.sort(function (a, b) { return String(b.it.em).localeCompare(String(a.it.em)); });
 
-    var linha = ETAPAS.map(function (et) {
-      var aqui = lista.filter(function (e) { return e.etapa === et.n; });
+    var linha = ETAPAS.map(function (et, i) {
+      var aqui = lista.filter(function (e) { return faseDe(e) === et.k; });
       var fazendo = aqui.filter(function (e) { var it = (e.producao || {})[et.k]; return it && it.status === 'fazendo' && (Date.now() - new Date(it.em).getTime()) < 6 * 3600e3; });
       var dica = aqui.length ? aqui.slice(0, 3).map(function (e) { return e.titulo; }).join(' · ') + (aqui.length > 3 ? ' +' + (aqui.length - 3) : '') : 'Nenhum vídeo nesta etapa';
       return '<li class="lp-st f-' + et.f + (aqui.length ? ' tem' : '') + (fazendo.length ? ' viva' : '') + '" title="' + esc(dica) + '">' +
-        '<span class="lp-ic">' + icone(et.k) + '<i>' + et.n + '</i></span><b>' + et.nome + '</b>' +
+        (A.cenas ? A.cenas.html(et.k, { tam: 'p', vivo: aqui.length > 0, atraso: i }) + '<i class="lp-n">' + (i + 1) + '</i>' : '<span class="lp-ic">' + icone(et.k) + '<i>' + (i + 1) + '</i></span>') + '<b>' + et.nome + '</b>' +
         '<small>' + (fazendo.length ? 'fazendo agora' : aqui.length ? aqui.length + (aqui.length === 1 ? ' vídeo' : ' vídeos') : '—') + '</small></li>';
     }).join('');
 
