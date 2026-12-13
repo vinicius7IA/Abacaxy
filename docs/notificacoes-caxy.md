@@ -15,3 +15,11 @@ Vercel → Environment Variables: `CAXY_WEBHOOK_URL` (https) e `CAXY_WEBHOOK_SEC
 ## Observação sobre a migration 039 (etapas únicas)
 O gancho está em `abacaxi_video_etapa` (migration 040). Se a 039 for reaplicada, a nova `abacaxi_video_etapa` precisa manter este trecho antes do `return`:
 `if v_acao in ('aprovar','ajuste') then perform private.caxy_notificar(case when v_acao='aprovar' then 'aprovacao' else 'ajuste' end, v_ep, v_ator, v_nota, v_agora); end if;`
+
+---
+# Fato externo: agendado / no ar sem aprovação registrada
+Regra (migration 043, `abacaxi_video_etapa`): um cartão que ainda não passou pela aprovação (ex.: preso em Montagem) pode ir **direto** para Agendado ou No ar quando o vídeo **já foi agendado/publicado fora do app** e quem move informa a evidência:
+- `abacaxy_move_video` com `fase=no_ar` + `url_publica` (link público real, https; `data_publicacao` se souber, padrão = hoje), ou
+- `fase=agendado` + `agendado_para` (data/hora reais, ISO 8601).
+
+Sem a evidência o banco recusa (P0001, mensagem diz o que informar). O que **não** acontece: nenhuma revisão/aprovador é criada (`revisao` segue `null`), **nenhuma notificação de aprovação** em `notificacoes_caxy` (só aprovar/ajuste geram), e **aprovar continua exigindo o caminho atual** (Presidente no painel ou `assistente-aprovacao` via `abacaxy_aprovar_video`, a partir da Revisão). O cartão fica marcado com `fato_externo {tipo: publicado|agendado, por, ator_tipo, em, da_etapa, nota}` para auditoria. Cartões já aprovados seguem o fluxo normal (sem exigir evidência extra). Esta regra não substitui a aprovação de vídeos novos: é só para regularizar o que já aconteceu.
