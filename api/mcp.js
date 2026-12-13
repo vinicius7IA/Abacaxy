@@ -1,7 +1,7 @@
 // POST /api/mcp — servidor MCP (Streamable HTTP, JSON-RPC 2.0) do Abacaxy.
 // O Muse conecta aqui com: URL https://<seu-dominio>/api/mcp + header Authorization: Bearer <INGEST_TOKEN>.
 // Leitura = datasets do Supabase. Escrita = eventos REAIS (execuções, snapshots, rotinas) — nunca dados inventados.
-const { env, bearer, safeEqual, rpc, salvarImagem, origem, dentroDoLimite } = require('./_lib');
+const { env, bearer, safeEqual, rpc, salvarImagem, origem, dentroDoLimite, RESULTADOS_EXECUCAO, erroResultadoExecucao } = require('./_lib');
 const { despachar } = require('./_push');
 const { despacharCaxy } = require('./_caxy');
 
@@ -84,9 +84,9 @@ const TOOLS = [
     run: async (a) => tx(await rpc('abacaxi_agente_msg', { p_payload: { agente_id: a.agente_id, texto: a.texto, de: 'agente' } })) },
   { name: 'abacaxy_list_agents', description: 'Lista agentes e suas execuções registradas.', inputSchema: { type: 'object', properties: {} },
     run: async () => tx(((ds(await rpc('abacaxi_read', {}), 'agentes')) || {}).agentes || []) },
-  { name: 'abacaxy_report_agent_run', description: 'Registra uma execução REAL de agente. Ao COMEÇAR uma tarefa envie resultado em_execucao (você aparece sentado trabalhando no Escritório); ao TERMINAR envie o mesmo id com concluido, parcial, falhou ou bloqueado e um resumo. Use o agente_id do abacaxy_take_role.',
-    inputSchema: { type: 'object', required: ['id', 'agente_id', 'tarefa', 'resultado'], properties: { id: { type: 'string' }, agente_id: { type: 'string' }, tarefa: { type: 'string' }, inicio: { type: 'string' }, fim: { type: 'string' }, resultado: { type: 'string' }, resumo: { type: 'string' }, erro: { type: 'string' }, registro_fonte: { type: 'string' } } },
-    run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'agente_execucao', p_payload: a })) },
+  { name: 'abacaxy_report_agent_run', description: 'Registra uma execução REAL de agente. ATENÇÃO: `resultado` é o ESTADO da execução e só aceita em_execucao | concluido | parcial | falhou | bloqueado — a frase do que foi feito vai em `resumo` (frase livre em resultado é recusada). Ao COMEÇAR uma tarefa envie resultado=em_execucao (você aparece sentado trabalhando no Escritório); ao TERMINAR envie o mesmo id com concluido, parcial, falhou ou bloqueado e o texto em resumo. Use o agente_id do abacaxy_take_role.',
+    inputSchema: { type: 'object', required: ['id', 'agente_id', 'tarefa', 'resultado'], properties: { id: { type: 'string' }, agente_id: { type: 'string' }, tarefa: { type: 'string' }, inicio: { type: 'string' }, fim: { type: 'string' }, resultado: { type: 'string', enum: RESULTADOS_EXECUCAO, description: 'ESTADO da execução (não é texto livre). O que foi feito vai em resumo.' }, resumo: { type: 'string', description: 'frase do que foi feito/resultado em linguagem natural' }, erro: { type: 'string' }, registro_fonte: { type: 'string' } } },
+    run: async (a) => { const e = erroResultadoExecucao(a.resultado); if (e) throw new Error(e); return tx(await rpc('abacaxi_ingest', { p_tipo: 'agente_execucao', p_payload: a })); } },
   { name: 'abacaxy_report_metrics_snapshot', description: 'Registra o snapshot diário de métricas (se o dia já existe, atualiza os campos enviados; null não apaga valor existente). Campos desconhecidos = null, nunca 0.',
     inputSchema: { type: 'object', required: ['data', 'fonte'], properties: { data: { type: 'string', description: 'YYYY-MM-DD' }, fonte: { type: 'string' }, youtube: { type: 'object' }, instagram: { type: 'object' }, shopee: { type: 'object' } } },
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'metricas_snapshot', p_payload: a })) },
