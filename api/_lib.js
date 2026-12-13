@@ -105,18 +105,22 @@ function safeEqual(a, b) {
 
 // Chama uma função RPC do Supabase usando a chave pública (anon) + chave de API do Abacaxi.
 // As tabelas têm RLS sem policies: só as funções SECURITY DEFINER acessam os dados.
-async function rpc(fn, args, tentativa) {
+async function rpc(fn, args, tentativa, inicio) {
   const url = env('SUPABASE_URL');
   if (!url) throw Object.assign(new Error('supabase_nao_configurado'), { status: 503 });
+  inicio = inicio || Date.now();
   const r = await fetch(url + '/rest/v1/rpc/' + fn, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: env('SUPABASE_ANON_KEY'), Authorization: 'Bearer ' + env('SUPABASE_ANON_KEY') },
     body: JSON.stringify({ p_key: env('ABACAXI_API_KEY'), ...args }),
   });
   const text = await r.text();
-  /* tempo esgotado (57014): o banco desfaz tudo, então tentar de novo é seguro. Acontece quando os dados grandes
-     estão "frios" no plano gratuito; na segunda vez já estão na memória e passa. */
-  if (!r.ok && !tentativa && /57014|statement timeout/.test(text)) return rpc(fn, args, 1);
+  /* tempo esgotado (57014): o banco desfaz tudo, então tentar de novo é seguro. Até 3 tentativas no total, com pausa curta aleatória
+     (evita que vários pedidos que falharam juntos voltem juntos) e só enquanto couber no tempo da função da Vercel (~10 s). */
+  if (!r.ok && (tentativa || 0) < 2 && /57014|statement timeout/.test(text) && Date.now() - inicio < 5500) {
+    await new Promise((ok) => setTimeout(ok, 150 + Math.floor(Math.random() * 350)));
+    return rpc(fn, args, (tentativa || 0) + 1, inicio);
+  }
   if (!r.ok) throw Object.assign(new Error('supabase_' + r.status + ': ' + text.slice(0, 200)), { status: 502 });
   return text ? JSON.parse(text) : null;
 }
