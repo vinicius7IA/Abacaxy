@@ -216,8 +216,19 @@ async function enviarEmail({ para, assunto, html, texto }) {
   } catch (_) { return false; }
 }
 
+// Execução de agente: `resultado` é o ESTADO (check agente_execucoes_resultado_check), não o texto do que foi feito (isso vai em `resumo`).
+// Em vez de deixar o banco devolver um 23514 cru, o servidor diz exatamente o que ajustar. Nada é corrigido em silêncio (não dá para
+// adivinhar se uma frase livre significa concluído ou falhou) e o check do banco continua igual.
+const RESULTADOS_EXECUCAO = ['em_execucao', 'concluido', 'parcial', 'falhou', 'bloqueado'];
+function erroResultadoExecucao(v) {
+  if (RESULTADOS_EXECUCAO.includes(v)) return null;
+  const visto = v == null ? 'vazio' : '"' + String(v).replace(/\s+/g, ' ').slice(0, 60) + (String(v).length > 60 ? '…' : '') + '"';
+  return 'resultado deve ser exatamente um destes estados: ' + RESULTADOS_EXECUCAO.join(' | ') + ' (recebido ' + visto + '). `resultado` é o ESTADO da execução, não o texto do que foi feito: ' +
+    'coloque a frase descritiva em `resumo` e reenvie com resultado=concluido (ou parcial / falhou / bloqueado). Nada foi gravado.';
+}
+
 function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; } };
+module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; } };
