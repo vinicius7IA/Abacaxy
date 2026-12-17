@@ -105,7 +105,33 @@ function safeEqual(a, b) {
 
 // Chama uma função RPC do Supabase usando a chave pública (anon) + chave de API do Abacaxi.
 // As tabelas têm RLS sem policies: só as funções SECURITY DEFINER acessam os dados.
-async function rpc(fn, args, tentativa, inicio) {
+//
+// Leitura geral (abacaxi_read): devolve TODOS os datasets de uma vez — é a consulta pesada do painel/MCP.
+// Mesmo após a migration 042 (textos fora da linha quente), sob carga (sincronização a cada 5 min + frentes
+// escrevendo) ela voltou a passar do statement_timeout de 8s (57014) nas rodadas de 17/12. Mitigação sem
+// migration nova: (1) cache curto (20 s) por instância com dedupe — rajada de leituras (painel, chat, sync)
+// compartilha UMA ida ao banco, e qualquer escrita invalida na hora; (2) retry do 57014 com janela compatível
+// com o timeout do banco (antes a janela de 5,5 s era MENOR que os 8 s do banco: o retry nunca disparava).
+// Leitura é idempotente e escrita com timeout teve a transação desfeita, então repetir é seguro.
+// api/mcp.js e api/data.js têm maxDuration 60 em vercel.json para caber no retry.
+let leituraCache = { ate: 0, valor: null, promessa: null };
+const LEITURA_TTL_MS = 20000;
+const clonarValor = (v) => (v == null ? v : (typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v))));
+function invalidarLeitura() { leituraCache = { ate: 0, valor: null, promessa: null }; }
+
+async function rpc(fn, args) {
+  if (fn === 'abacaxi_read') {
+    if (leituraCache.valor !== null && Date.now() < leituraCache.ate) return clonarValor(leituraCache.valor);
+    if (leituraCache.promessa) return clonarValor(await leituraCache.promessa);
+    const promessa = executarRpc(fn, args, 0, undefined);
+    leituraCache.promessa = promessa;
+    try { return clonarValor(await promessa); }
+    finally { if (leituraCache.promessa === promessa) leituraCache.promessa = null; }
+  }
+  return executarRpc(fn, args, 0, undefined);
+}
+
+async function executarRpc(fn, args, tentativa, inicio) {
   const url = env('SUPABASE_URL');
   if (!url) throw Object.assign(new Error('supabase_nao_configurado'), { status: 503 });
   inicio = inicio || Date.now();
@@ -115,14 +141,21 @@ async function rpc(fn, args, tentativa, inicio) {
     body: JSON.stringify({ p_key: env('ABACAXI_API_KEY'), ...args }),
   });
   const text = await r.text();
-  /* tempo esgotado (57014): o banco desfaz tudo, então tentar de novo é seguro. Até 3 tentativas no total, com pausa curta aleatória
-     (evita que vários pedidos que falharam juntos voltem juntos) e só enquanto couber no tempo da função da Vercel (~10 s). */
-  if (!r.ok && (tentativa || 0) < 2 && /57014|statement timeout/.test(text) && Date.now() - inicio < 5500) {
-    await new Promise((ok) => setTimeout(ok, 150 + Math.floor(Math.random() * 350)));
-    return rpc(fn, args, (tentativa || 0) + 1, inicio);
+  /* tempo esgotado (57014): o banco desfaz tudo, então tentar de novo é seguro. Até 3 tentativas no total, com pausa aleatória
+     (evita que vários pedidos que falharam juntos voltem juntos) e janela de 24 s — compatível com o statement_timeout de 8s
+     do banco e com o maxDuration 60 das funções de leitura (a janela antiga de 5,5 s nunca deixava o retry disparar). */
+  if (!r.ok && (tentativa || 0) < 2 && /57014|statement timeout/.test(text) && Date.now() - inicio < 24000) {
+    await new Promise((ok) => setTimeout(ok, 300 + Math.floor(Math.random() * 700)));
+    return executarRpc(fn, args, (tentativa || 0) + 1, inicio);
   }
   if (!r.ok) throw Object.assign(new Error('supabase_' + r.status + ': ' + text.slice(0, 200)), { status: 502 });
-  return text ? JSON.parse(text) : null;
+  const valor = text ? JSON.parse(text) : null;
+  if (fn === 'abacaxi_read') {
+    /* Só popula o cache se esta leitura ainda é a promessa em voo: se uma escrita invalidou no meio,
+       leituraCache já é outro objeto (promessa null) e o valor possivelmente velho não volta pro cache. */
+    if (leituraCache.promessa) { leituraCache.ate = Date.now() + LEITURA_TTL_MS; leituraCache.valor = clonarValor(valor); }
+  } else invalidarLeitura();
+  return valor;
 }
 
 // Imagens: grava no Supabase Storage (bucket público abacaxy-midia). A escrita exige o header x-abacaxy-key,
@@ -231,4 +264,4 @@ function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; } };
+module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura };
