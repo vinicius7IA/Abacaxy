@@ -168,7 +168,7 @@
     if (!PASSO || (PASSO !== 'conta' && passo(PASSO) && !passo(PASSO).liberado)) PASSO = passoPadrao();
     // o passo aberto acabou de ficar pronto sozinho (ex.: o agente do Muse entrou): segue para o próximo
     var atual = passo(PASSO);
-    if (atual && atual.feito && ERA_FEITO[PASSO] === false && !SUJO && PASSO !== 'video') { toast(atual.nome + ': pronto.'); PASSO = passoPadrao(); forcar = true; }
+    if (atual && atual.feito && ERA_FEITO[PASSO] === false && !SUJO && PASSO !== 'video' && PASSO !== 'escritorio') { toast(atual.nome + ': pronto.'); PASSO = passoPadrao(); forcar = true; }
     EST.passos.forEach(function (x) { ERA_FEITO[x.id] = x.feito; });
     $('#lista-passos').innerHTML = EST.passos.map(function (p, i) {
       var cls = (p.feito ? (p.pulado ? 'feito pulado' : 'feito') : '') + (p.id === PASSO ? ' atual' : '');
@@ -451,3 +451,4 @@
   };
   if (TOKEN) iniciar(); else mostrarEntrada(location.hash === '#esqueci' ? 'esqueci' : /entrar/.test(location.search));
 })();
+
