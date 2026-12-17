@@ -248,7 +248,8 @@
     { slug: 'dobra', nome: 'Dobra da Página' },
     { slug: 'prima-rica', nome: 'A Prima Rica' },
     { slug: 'infantil-cristao', nome: 'Durma com a Bíblia (Kids)' },
-    { slug: 'professor-historia', nome: 'Aquele Professor de História' }
+    { slug: 'professor-historia', nome: 'Aquele Professor de História' },
+    { slug: 'meditacao-do-dia', nome: 'Meditação do Dia' }
   ];
 
   var badges = { producao: 0, rotinas: 0 };

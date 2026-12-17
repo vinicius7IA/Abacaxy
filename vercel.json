@@ -87,6 +87,14 @@
   },
   "rewrites": [
     {
+      "source": "/api/checkout/infinitepay",
+      "destination": "/api/eventos?via=checkout-infinitepay"
+    },
+    {
+      "source": "/api/webhooks/infinitepay",
+      "destination": "/api/eventos?via=webhook-infinitepay"
+    },
+    {
       "source": "/api/webhooks/youtube/renovar",
       "destination": "/api/eventos?via=renovar"
     },
