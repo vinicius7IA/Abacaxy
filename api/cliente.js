@@ -28,8 +28,9 @@ function passos(est) {
     { id: 'nicho', nome: 'Nicho e canal', feito: !!(p.canal_nome && p.nicho && p.publico) },
     { id: 'formato', nome: 'Voz e formato', feito: !!(p.voz && p.formato && p.estilo) },
     { id: 'video', nome: 'Primeiro vídeo', feito: primeiro },
-    { id: 'escritorio', nome: 'Escritório', feito: false },
   ];
+  // Escritório é a tela final (a equipe trabalhando): pronto quando todos os passos anteriores estão prontos.
+  lista.push({ id: 'escritorio', nome: 'Escritório', feito: lista.every((x) => x.feito) });
   let liberado = true;
   lista.forEach((x) => { x.liberado = liberado; if (!x.feito) liberado = false; });
   return lista;
@@ -368,3 +369,4 @@ module.exports = async (req, res) => {
     return send(res, 500, { erro: 'Algo deu errado do nosso lado. Tente de novo em instantes.' });
   }
 };
+module.exports.passos = passos;
