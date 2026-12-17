@@ -10,14 +10,14 @@
   if (!ROOT.Abacaxi || typeof ROOT.Abacaxi.registerPage !== 'function') return;
   var U = ROOT.Abacaxi.utils;
   var esc = U.escapeHtml;
-  var ROTULO_CURTO = { dobra: 'Dobra', 'prima-rica': 'Prima Rica', 'infantil-cristao': 'Bíblia Kids', 'professor-historia': 'Prof. História' };
+  var ROTULO_CURTO = { dobra: 'Dobra', 'prima-rica': 'Prima Rica', 'infantil-cristao': 'Bíblia Kids', 'professor-historia': 'Prof. História', 'meditacao-do-dia': 'Meditação' };
 
   function D() { return ROOT.Abacaxi.data; }
   function snaps() { return (D().metricas && D().metricas.snapshots) || []; }
   function ultimo() { var s = snaps(); return s.length ? s[s.length - 1] : null; }
   /* ---------------------------------------------------------------- painel (dashboard) */
   /* Cor por canal: segue o canal (nunca a posição), ordem fixa validada para fundo escuro. */
-  var COR_CANAL = ['#338ced', '#e76624', '#00a888', '#d28e05'];
+  var COR_CANAL = ['#338ced', '#e76624', '#00a888', '#d28e05', '#8b5cf6', '#e93f40', '#0ea5e9', '#65a30d'];
   var ICP = {
     voce: '<svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>',
     travado: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
@@ -197,10 +197,17 @@
     af.forEach(function (p) { if (p.vendas_brl != null) vendas = (vendas || 0) + Number(p.vendas_brl); if (p.comissoes_brl != null) comissoes = (comissoes || 0) + Number(p.comissoes_brl); links += Number(p.links_ativos || 0); });
     var fin = (ROOT.Abacaxi.financeiro || []);
     var sn = snaps();
-    var dobraSerie = !um || um.slug === 'dobra';
+    /* Snapshot antigo guardava UM canal no topo (youtube.inscritos = Dobra) e o detalhe em youtube.canais.
+       Valor certo: canal selecionado lê youtube.canais[id]; "todos" soma youtube.canais. Sem detalhe, topo só vale p/ Dobra. */
+    var valorSnap = function (snap, campo) {
+      var yt = (snap && snap.youtube) || {};
+      if (um) { var m = yt.canais && yt.canais[um.id]; if (m && m[campo] != null) return Number(m[campo]); return um.slug === 'dobra' && yt[campo] != null ? Number(yt[campo]) : null; }
+      if (yt.canais) { var t = null; Object.keys(yt.canais).forEach(function (k) { var v = yt.canais[k] && yt.canais[k][campo]; if (v != null) t = (t || 0) + Number(v); }); return t; }
+      return yt[campo] != null ? Number(yt[campo]) : null;
+    };
     var delta = function (campo) {
-      if (!dobraSerie || sn.length < 2 || um == null && canais.length > 1) return '';
-      var a = sn[sn.length - 2].youtube[campo], b = sn[sn.length - 1].youtube[campo];
+      if (sn.length < 2) return '';
+      var a = valorSnap(sn[sn.length - 2], campo), b = valorSnap(sn[sn.length - 1], campo);
       if (a == null || b == null) return '';
       var dlt = b - a; return '<em class="' + (dlt > 0 ? 'up' : dlt < 0 ? 'down' : '') + '">' + (dlt > 0 ? '+' : '') + U.fmtInt(dlt) + ' desde ' + dm(sn[sn.length - 2].data) + '</em>';
     };
@@ -217,12 +224,12 @@
 
     /* crescimento (série diária) */
     var cresc;
-    if (!dobraSerie) cresc = vazio('Série diária não disponível para este canal', 'Hoje só a Dobra da Página tem checagem diária guardada.');
-    else {
-      var pts = sn.filter(function (s) { return noPeriodo(s.data); }).map(function (s) { return { d: s.data, v: s.youtube[vd.serie === 'views' ? 'views_total' : 'inscritos'] }; }).filter(function (p) { return p.v != null; });
-      cresc = pts.length ? wrap(linha(pts, vd.serie, vd.serie === 'views' ? 'visualizações' : 'inscritos', 'YouTube · página pública'), 'Crescimento de ' + vd.serie,
+    {
+      var campoSerie = vd.serie === 'views' ? 'views_total' : 'inscritos';
+      var pts = sn.filter(function (s) { return noPeriodo(s.data); }).map(function (s) { return { d: s.data, v: valorSnap(s, campoSerie) }; }).filter(function (p) { return p.v != null; });
+      if (!pts.length) cresc = vazio('Série diária não disponível' + (um ? ' para este canal' : ''), 'A série nasce dos snapshots diários por canal; canal novo entra a partir da primeira checagem.');
+      else cresc = wrap(linha(pts, vd.serie, vd.serie === 'views' ? 'visualizações' : 'inscritos', 'YouTube · página pública'), 'Crescimento de ' + vd.serie,
         '<table class="vd-t"><tr><th>Data</th><th>' + (vd.serie === 'views' ? 'Visualizações' : 'Inscritos') + '</th></tr>' + pts.map(function (p) { return '<tr><td>' + U.fmtDate(p.d) + '</td><td class="num">' + U.fmtInt(p.v) + '</td></tr>'; }).join('') + '</table>')
-        : vazio('Sem checagens neste período');
     }
     var togSerie = '<div class="vd-seg" role="group" aria-label="Série">' + [['inscritos', 'Inscritos'], ['views', 'Views']].map(function (o) { return '<button type="button" data-serie="' + o[0] + '" aria-pressed="' + (vd.serie === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
 
@@ -340,7 +347,7 @@
 
     var h = kpis +
       '<div class="vd-g2">' +
-        card('', 'Crescimento', dobraSerie ? 'Checagem diária · Dobra da Página' : '', cresc, dobraSerie ? togSerie : '') +
+        card('', 'Crescimento', um ? 'Checagem diária · ' + um.nome : 'Checagem diária · soma de todos os canais', cresc, togSerie) +
         card('', 'Publicações por dia', 'Vídeos que foram ao ar', pubCorpo) +
       '</div><div class="vd-g3">' +
         card('', 'Visualizações por canal', 'Participação no total', roscaViews) +
@@ -366,7 +373,7 @@
     return '<div class="vd-filtros"><div class="vd-canais" role="group" aria-label="Filtrar por canal">' +
       '<button type="button" class="vd-cf vd-cf-todos" data-canal="todos" aria-pressed="' + (vd.canal === 'todos') + '">Todos</button>' +
       canais.map(function (c, i) {
-        return '<button type="button" class="vd-cf" data-canal="' + esc(c.id) + '" aria-pressed="' + (vd.canal === c.id) + '" title="' + esc(c.nome) + '" aria-label="' + esc(c.nome) + '" style="--c:' + COR_CANAL[i % 4] + '">' + logoCanal(c, 'vd-ico') + '</button>';
+        return '<button type="button" class="vd-cf" data-canal="' + esc(c.id) + '" aria-pressed="' + (vd.canal === c.id) + '" title="' + esc(c.nome) + '" aria-label="' + esc(c.nome) + '" style="--c:' + COR_CANAL[i % COR_CANAL.length] + '">' + logoCanal(c, 'vd-ico') + '</button>';
       }).join('') + '</div>' +
       '<label class="pf' + (vd.fmt ? ' on' : '') + '"><span>Formato</span><select data-vfmt><option value="">Todos</option>' + Object.keys(FORMATOS).map(function (f) { return '<option value="' + f + '"' + (vd.fmt === f ? ' selected' : '') + '>' + FORMATOS[f] + '</option>'; }).join('') + '</select></label>' +
       '<div class="vd-seg" role="group" aria-label="Período">' + [['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['tudo', 'Tudo'], ['custom', 'Personalizado']].map(function (o) { return '<button type="button" data-dias="' + o[0] + '" aria-pressed="' + (vd.dias === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +

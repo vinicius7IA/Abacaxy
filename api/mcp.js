@@ -15,6 +15,20 @@ const tx = (o) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o :
 const ds = (all, n) => (all.datasets[n] ? all.datasets[n].payload : null);
 // Resumo das entregas por etapa (sem os textos longos).
 const resumoProducao = (p) => { if (!p) return null; const o = {}; Object.keys(p).forEach((k) => { o[k] = { status: p[k].status, url: p[k].url || null, tem_texto: !!p[k].texto, por: p[k].por, em: p[k].em }; }); return o; };
+const capaUrl = (e) => e.capa_url || (e.producao && e.producao.capa && e.producao.capa.url) || null;
+const numOuNull = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+// Soma um campo só dos canais que têm o número; canal sem métrica fica fora da soma e é contado à parte (nunca vira 0 inventado).
+const somarCanais = (lista, campo) => { let t = null, com = 0; lista.forEach((c) => { const v = numOuNull(c && c.metricas && c.metricas[campo]); if (v != null) { t = (t || 0) + v; com++; } }); return { total: t, canais_com_dado: com, canais_sem_dado: lista.length - com }; };
+const metricasCanal = (c) => { const m = c.metricas || {}; return { inscritos: numOuNull(m.inscritos), views_total: numOuNull(m.views_total), videos_publicos: numOuNull(m.videos_publicos), data: m.data || null, fonte: m.fonte || null }; };
+// Snapshot antigo guardava o YouTube de UM canal no topo (youtube.inscritos = Dobra) e o detalhe em youtube.canais.
+// Normaliza: total = soma de youtube.canais quando existe; sem detalhe, mantém o topo e marca a fonte.
+const normalizarSnapshot = (snap) => {
+  if (!snap) return null;
+  const yt = snap.youtube || {}; const porCanal = yt.canais && typeof yt.canais === 'object' ? yt.canais : null;
+  const soma = (campo) => { if (!porCanal) return numOuNull(yt[campo]); let t = null; Object.values(porCanal).forEach((m) => { const v = numOuNull(m && m[campo]); if (v != null) t = (t || 0) + v; }); return t; };
+  return { ...snap, youtube: { ...yt, inscritos: soma('inscritos'), views_total: soma('views_total'), videos_publicos: soma('videos_publicos'),
+    total_de: porCanal ? 'soma de youtube.canais (' + Object.keys(porCanal).length + ' canais)' : 'campo único do snapshot (sem detalhe por canal)' } };
+};
 
 const TOOLS = [
   { name: 'abacaxy_overview', description: 'Resumo da operação: canais, último snapshot de métricas, vídeos por etapa, metas, atividades recentes. Use primeiro.', inputSchema: { type: 'object', properties: {} },
@@ -25,12 +39,17 @@ const TOOLS = [
       const eps = (ds(all, 'episodios') || {}).episodios || [];
       const etapas = {}; eps.forEach((e) => { etapas[e.etapa_label] = (etapas[e.etapa_label] || 0) + 1; });
       const porFase = {}; FASES.forEach((f) => { porFase[f] = 0; }); eps.forEach((e) => { const f = faseDe(e); if (f) porFase[f]++; });
-      return tx({ atualizado_em: (all.datasets.meta || {}).updated_at, videos_por_fase: porFase, canais: canais.map((c) => ({ id: c.id, nome: c.nome, plataforma: c.plataforma, status: c.status_label, handle: c.handle || null, logo_url: c.logo_url || null, banner_url: c.banner_url || null, bloqueadores: c.bloqueadores || [] })), ultimo_snapshot: snaps[snaps.length - 1] || null, videos_por_etapa: etapas, metas: ((ds(all, 'metas') || {}).metas || []).map((m) => ({ id: m.id, titulo: m.titulo, atual: m.atual, alvo: m.alvo })), atividades_recentes: all.atividades.slice(0, 10) });
+      const videosPorCanal = {}; canais.forEach((c) => { videosPorCanal[c.id] = { total: 0, no_ar: 0, agendado: 0 }; });
+      eps.forEach((e) => { const v = videosPorCanal[e.canal_id] || (videosPorCanal[e.canal_id] = { total: 0, no_ar: 0, agendado: 0 }); v.total++; const f = faseDe(e); if (f === 'no_ar') v.no_ar++; if (f === 'agendado') v.agendado++; });
+      return tx({ atualizado_em: (all.datasets.meta || {}).updated_at, videos_por_fase: porFase, total_cartoes: eps.length,
+        metricas_totais: { inscritos: somarCanais(canais, 'inscritos'), views_total: somarCanais(canais, 'views_total'), videos_publicos: somarCanais(canais, 'videos_publicos'), nota: 'Soma das métricas atuais de TODOS os canais do banco (dataset canais, atualizado pelo /api/sync). Canal sem métrica não entra na soma.' },
+        canais: canais.map((c) => ({ id: c.id, nome: c.nome, plataforma: c.plataforma, status: c.status_label, handle: c.handle || null, channel_id: c.channel_id || null, logo_url: c.logo_url || null, banner_url: c.banner_url || null, metricas: metricasCanal(c), videos: videosPorCanal[c.id] || { total: 0, no_ar: 0, agendado: 0 }, bloqueadores: c.bloqueadores || [] })),
+        ultimo_snapshot: normalizarSnapshot(snaps[snaps.length - 1] || null), videos_por_etapa: etapas, metas: ((ds(all, 'metas') || {}).metas || []).map((m) => ({ id: m.id, titulo: m.titulo, atual: m.atual, alvo: m.alvo })), atividades_recentes: all.atividades.slice(0, 10) });
     } },
   { name: 'abacaxy_list_channels', description: 'Lista os canais com status, métricas e bloqueadores.', inputSchema: { type: 'object', properties: {} },
     run: async () => tx(((ds(await rpc('abacaxi_read', {}), 'canais')) || {}).canais || []) },
   { name: 'abacaxy_list_videos', description: 'Lista vídeos/episódios da produção com etapa, link do vídeo para revisão (video_revisao_url), link publicado, trava e o que cada etapa já entregou (producao: pauta, roteiro, capa, thumbnail, descricao, audio, montagem). Filtro opcional por etapa (1-11, numeração antiga), fase (pauta | roteiro | capa | thumbnail | descricao | afiliado | audio | montagem | revisao | aprovado | agendado | no_ar) ou canal_id. Cada vídeo traz fase e fase_ordem (1-12), capa_url (capa do livro/produto) e thumb_url (miniatura do YouTube) separados, afiliado {url, sub_id, comissao_pct...} e agendado_para (data/hora real do agendamento). Para ver os textos completos use abacaxy_get_video.', inputSchema: { type: 'object', properties: { etapa: { type: 'integer' }, fase: { type: 'string', enum: FASES }, canal_id: { type: 'string' } } },
-    run: async (a) => tx((((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || []).filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.fase || faseDe(e) === a.fase) && (!a.canal_id || e.canal_id === a.canal_id)).map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, fase: faseDe(e), fase_ordem: FASES.indexOf(faseDe(e)) + 1, etapa_sub: e.etapa_sub || null, capa_url: e.capa_url || null, afiliado: e.afiliado || null, travado: !!e.travado, travado_motivo: e.travado_motivo || null, video_revisao_url: e.video_revisao_url || null, url_publica: e.url_publica || null, thumb_url: e.thumb_url || null, data_prevista: e.data_prevista || null, agendado_para: e.agendado_para || null, revisao: e.revisao || null, producao: resumoProducao(e.producao), views: e.metricas && e.metricas.views }))) },
+    run: async (a) => tx((((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || []).filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.fase || faseDe(e) === a.fase) && (!a.canal_id || e.canal_id === a.canal_id)).map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, fase: faseDe(e), fase_ordem: FASES.indexOf(faseDe(e)) + 1, etapa_sub: e.etapa_sub || null, capa_url: capaUrl(e), afiliado: e.afiliado || null, travado: !!e.travado, travado_motivo: e.travado_motivo || null, video_revisao_url: e.video_revisao_url || null, url_publica: e.url_publica || null, thumb_url: e.thumb_url || null, data_prevista: e.data_prevista || null, agendado_para: e.agendado_para || null, revisao: e.revisao || null, producao: resumoProducao(e.producao), views: e.metricas && e.metricas.views }))) },
   { name: 'abacaxy_get_video', description: 'Tudo de um vídeo: cadastro, entregas de cada etapa (com textos completos de pauta, roteiro, descrição), links e revisão.', inputSchema: { type: 'object', required: ['video_id'], properties: { video_id: { type: 'string' } } },
     run: async (a) => {
       const e = ((((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios) || []).find((x) => x.id === a.video_id);
@@ -99,7 +118,7 @@ const TOOLS = [
       const col = (e) => e.etapa <= 1 ? 'pauta' : e.etapa <= 7 ? 'producao' : e.etapa === 8 ? 'revisao_humana' : e.etapa === 9 ? 'aprovados' : e.etapa === 10 ? 'agendados' : 'publicados';
       const out = { pauta: [], producao: [], revisao_humana: [], aprovados: [], agendados: [], publicados: [] };
       const colunas = FASES.map((f, i) => ({ fase: f, nome: FASE_NOMES[i], ordem: i + 1, total: 0, videos: [] }));
-      eps.filter((e) => !a.canal_id || e.canal_id === a.canal_id).forEach((e) => { const f = faseDe(e), c = colunas[FASES.indexOf(f)]; if (c) { c.total++; c.videos.push({ id: e.id, canal_id: e.canal_id, titulo: e.titulo, formato: e.formato || 'longo', fase: f, etapa: e.etapa, etapa_sub: e.etapa_sub || null, capa_url: e.capa_url || null, thumb_url: e.thumb_url || null, afiliado: e.afiliado || null, agendado_para: f === 'agendado' ? (e.agendado_para || null) : undefined, url_publica: f === 'no_ar' ? (e.url_publica || null) : undefined, video_revisao_url: e.video_revisao_url || null, responsavel: e.responsavel || null, travado: !!e.travado, travado_motivo: e.travado_motivo || null }); } });
+      eps.filter((e) => !a.canal_id || e.canal_id === a.canal_id).forEach((e) => { const f = faseDe(e), c = colunas[FASES.indexOf(f)]; if (c) { c.total++; c.videos.push({ id: e.id, canal_id: e.canal_id, titulo: e.titulo, formato: e.formato || 'longo', fase: f, etapa: e.etapa, etapa_sub: e.etapa_sub || null, capa_url: capaUrl(e), thumb_url: e.thumb_url || null, afiliado: e.afiliado || null, agendado_para: f === 'agendado' ? (e.agendado_para || null) : undefined, url_publica: f === 'no_ar' ? (e.url_publica || null) : undefined, video_revisao_url: e.video_revisao_url || null, responsavel: e.responsavel || null, travado: !!e.travado, travado_motivo: e.travado_motivo || null }); } });
       out.colunas = colunas;
       eps.filter((e) => !a.canal_id || e.canal_id === a.canal_id).forEach((e) => out[col(e)].push({ id: e.id, canal_id: e.canal_id, titulo: e.titulo, formato: e.formato || 'longo', thumb_url: e.thumb_url || null, video_revisao_url: e.video_revisao_url || null, etapa: e.etapa, etapa_label: e.etapa_label, fase: faseDe(e), etapa_sub: e.etapa_sub || null, agendado_para: e.agendado_para || null, responsavel: e.responsavel || null, revisao: e.revisao || null, travado: !!e.travado, travado_motivo: e.travado_motivo || null, producao: resumoProducao(e.producao) }));
       return tx(out);
@@ -123,8 +142,42 @@ const TOOLS = [
     } },
   { name: 'abacaxy_video_history', description: 'Histórico de movimentos/aprovações de um vídeo.', inputSchema: { type: 'object', required: ['video_id'], properties: { video_id: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_video_historico', { p_video: a.video_id })) },
+  { name: 'abacaxy_create_channel', description: 'Cria um canal NOVO no painel (fluxo permanente: canal novo não exige código novo). Idempotente: se o id já existe, devolve o canal existente sem duplicar. Informe id (minúsculas e hífen), nome, plataforma, handle, url e channel_id do YouTube (UC...) para o /api/sync e o WebSub pegarem o canal sozinhos. Só dados reais; métrica nasce vazia e é preenchida pela sincronização.',
+    inputSchema: { type: 'object', required: ['id', 'nome'], properties: { id: { type: 'string', description: 'minúsculas e hífen, ex.: meditacao-do-dia' }, nome: { type: 'string' }, plataforma: { type: 'string', description: 'ex.: YouTube' }, handle: { type: 'string', description: 'ex.: @meditacaododiaoficial' }, url: { type: 'string' }, channel_id: { type: 'string', description: 'id UC... do canal no YouTube' }, instagram: { type: 'string' }, logo_url: { type: 'string' }, banner_url: { type: 'string' }, status: { type: 'string' }, status_label: { type: 'string' }, descricao_curta: { type: 'string' }, identidade: { type: 'object' }, proximo_passo: { type: 'string' }, ator: { type: 'string' } } },
+    run: async (a) => {
+      const id = String(a.id || '').trim();
+      if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(id)) throw new Error('id inválido: use minúsculas, números e hífen (ex.: meditacao-do-dia)');
+      if (!String(a.nome || '').trim()) throw new Error('nome é obrigatório');
+      if (a.url && !/^https:\/\//.test(a.url)) throw new Error('url deve ser https');
+      if (a.channel_id && !/^UC[A-Za-z0-9_-]{10,}$/.test(a.channel_id)) throw new Error('channel_id deve ser o id UC... do YouTube');
+      const payload = { ator: a.ator || 'agente', id, slug: id, nome: a.nome, plataforma: a.plataforma || 'YouTube', handle: a.handle || null, url: a.url || null,
+        channel_id: a.channel_id || null, instagram: a.instagram || null, logo_url: a.logo_url || null, banner_url: a.banner_url || null,
+        status: a.status || 'no_ar', status_label: a.status_label || 'No ar', descricao_curta: a.descricao_curta || null,
+        identidade: a.identidade || {}, bloqueadores: [], proximo_passo: a.proximo_passo || null };
+      try { return tx(await rpc('abacaxi_create_canal', { p_payload: payload })); }
+      catch (e) {
+        // Migration 044 ainda não aplicada neste banco: caminho de reserva sem apagar nada.
+        // Lê o dataset canais inteiro, anexa só se o id não existe e relê para conferir.
+        if (!/PGRST202|abacaxi_create_canal|404|Could not find/i.test(e.message)) throw e;
+        const all = await rpc('abacaxi_read', {});
+        const dsCanais = (all.datasets && all.datasets.canais) || {};
+        const atual = dsCanais.payload || {};
+        const lista = Array.isArray(atual.canais) ? atual.canais : [];
+        const existente = lista.find((c) => c.id === id);
+        if (existente) return tx({ ok: true, criado: false, ja_existia: true, canal: existente });
+        const novo = { ...payload, metricas: {}, historico: [], criado_em: new Date().toISOString(), fonte: 'abacaxy_create_channel' };
+        delete novo.ator;
+        await rpc('abacaxi_put_dataset', { p_name: 'canais', p_payload: { ...atual, canais: lista.concat([novo]) }, p_fonte: 'abacaxy_create_channel (' + payload.ator + ')' });
+        const conf = await rpc('abacaxi_read', {});
+        const depois = (((conf.datasets || {}).canais || {}).payload || {}).canais || [];
+        const gravado = depois.find((c) => c.id === id);
+        if (!gravado || depois.length !== lista.length + 1) throw new Error('canal não confirmado na releitura; confira abacaxy_list_channels antes de repetir');
+        await rpc('abacaxi_ingest', { p_tipo: 'atividade', p_payload: { ator: payload.ator, tipo: 'cadastro', entidade: 'canal', entidade_id: id, mensagem: 'Canal criado no painel: ' + payload.nome + ' (' + id + ')' } }).catch(() => {});
+        return tx({ ok: true, criado: true, via: 'put_dataset (migration 044 pendente)', total_canais: depois.length, canal: gravado });
+      }
+    } },
   { name: 'abacaxy_update_channel', description: 'Atualiza o cadastro de um canal: nome, url, handle, instagram, logo_url, banner_url, status, status_label, descricao_curta, identidade (objeto, mesclado), bloqueadores, proximo_passo. Só dados reais. Métricas NÃO entram aqui (use abacaxy_report_metrics_snapshot). Para enviar a imagem em si use abacaxy_upload_image.',
-    inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string', description: 'dobra | prima-rica | infantil-cristao | professor-historia' }, ator: { type: 'string' }, nome: { type: 'string' }, url: { type: 'string' }, handle: { type: 'string' }, instagram: { type: 'string' }, logo_url: { type: 'string' }, banner_url: { type: 'string' }, status: { type: 'string' }, status_label: { type: 'string' }, descricao_curta: { type: 'string' }, identidade: { type: 'object' }, bloqueadores: { type: 'array', items: { type: 'string' } }, proximo_passo: { type: 'string' } } },
+    inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string', description: 'id do canal no banco (ex.: dobra, meditacao-do-dia); canal novo entra por abacaxy_create_channel' }, ator: { type: 'string' }, nome: { type: 'string' }, url: { type: 'string' }, handle: { type: 'string' }, instagram: { type: 'string' }, logo_url: { type: 'string' }, banner_url: { type: 'string' }, status: { type: 'string' }, status_label: { type: 'string' }, descricao_curta: { type: 'string' }, identidade: { type: 'object' }, bloqueadores: { type: 'array', items: { type: 'string' } }, proximo_passo: { type: 'string' } } },
     run: async (a) => tx(await rpc('abacaxi_update_canal', { p_payload: { ator: 'agente', ...a } })) },
   { name: 'abacaxy_upload_image', description: 'Envia uma imagem para o Storage do Abacaxy e grava a URL no registro. Canal: canal_id + campo logo_url (quadrada) ou banner_url (2560x1440). Vídeo: video_id + campo thumb_url. Envie image_url (https público) OU image_base64 (PNG/JPG/WEBP/GIF, até 10 MB). Retorna a URL pública.',
     inputSchema: { type: 'object', required: ['campo'], properties: { canal_id: { type: 'string' }, video_id: { type: 'string' }, campo: { type: 'string', enum: ['logo_url', 'banner_url', 'thumb_url'] }, image_url: { type: 'string' }, image_base64: { type: 'string' }, ator: { type: 'string' } } },

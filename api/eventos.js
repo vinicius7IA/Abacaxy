@@ -1,20 +1,33 @@
 // /api/eventos — camada de tempo real. Um arquivo só (limite de funções do plano Hobby da Vercel), três portas via rewrites:
 //   POST /api/eventos                       (Bearer INGEST_TOKEN) evento do Caxy/agentes -> aplica no banco, idempotente
 //   GET|POST /api/webhooks/youtube          (público) WebSub do YouTube: GET = handshake, POST = vídeo publicado/atualizado
-//   GET|POST /api/webhooks/youtube/renovar  (Bearer INGEST_TOKEN ou CRON_SECRET) reassina os 4 canais no hub (Vercel Cron, a cada 3 dias)
+//   GET|POST /api/webhooks/youtube/renovar  (Bearer INGEST_TOKEN ou CRON_SECRET) reassina TODOS os canais do banco no hub (Vercel Cron, a cada 3 dias)
 // Regras de negócio vivem no banco (abacaxi_evento / abacaxi_websub): aplicam tudo-ou-nada, em transação.
 const crypto = require('crypto');
 const { env, bearer, safeEqual, rpc, send, origem, dentroDoLimite } = require('./_lib');
 const { despachar } = require('./_push');
 const { despacharCaxy } = require('./_caxy');
+const pagamento = require('./_pagamento');
 
 const HUB = 'https://pubsubhubbub.appspot.com/subscribe';
-const CANAIS = {
+// Reserva só se o banco não responder: a fonte certa é o dataset canais (channel_id de cada canal).
+const CANAIS_RESERVA = {
   dobra: 'UCVA5co41Xbw7DAgxWFmGu4w',
   'prima-rica': 'UCZYSueNIMLNVioe2_yhIZfA',
   'infantil-cristao': 'UCnIDU0bqH8DGUCeYtI97Juw',
   'professor-historia': 'UCbVb9RcPuAT7ch7JXtgEz7Q',
+  'meditacao-do-dia': 'UChiG8S9J7QlgunuDBdZDNEA',
 };
+async function canaisDoBanco() {
+  try {
+    const tudo = await rpc('abacaxi_read', {});
+    const lista = (((tudo.datasets || {}).canais || {}).payload || {}).canais || [];
+    const mapa = {};
+    lista.forEach((c) => { if (c && c.id && c.channel_id) mapa[c.id] = c.channel_id; });
+    if (Object.keys(mapa).length) return mapa;
+  } catch (_) { /* cai para a reserva */ }
+  return CANAIS_RESERVA;
+}
 const MAX_XML = 1024 * 1024;
 
 function tokenAgente(req) {
@@ -96,7 +109,8 @@ async function renovar(req, res) {
   const t = bearer(req);
   if (!(tokenAgente(req) || (env('CRON_SECRET') && t && safeEqual(t, env('CRON_SECRET'))))) return send(res, 401, { erro: 'nao_autorizado' });
   const callback = (env('APP_URL') || 'https://abacaxy.vercel.app').replace(/\/$/, '') + '/api/webhooks/youtube';
-  const resultados = await Promise.all(Object.entries(CANAIS).map(async ([id, channel]) => {
+  const canais = await canaisDoBanco();
+  const resultados = await Promise.all(Object.entries(canais).map(async ([id, channel]) => {
     const f = new URLSearchParams({ 'hub.mode': 'subscribe', 'hub.topic': 'https://www.youtube.com/xml/feeds/videos.xml?channel_id=' + channel,
       'hub.callback': callback, 'hub.verify': 'async', 'hub.lease_seconds': '432000' });
     if (env('YOUTUBE_WEBSUB_SECRET')) f.set('hub.secret', env('YOUTUBE_WEBSUB_SECRET'));
@@ -115,10 +129,12 @@ module.exports = async (req, res) => {
   try {
     if (via === 'youtube') await youtube(req, res);
     else if (via === 'renovar') await renovar(req, res);
+    else if (via === 'checkout-infinitepay') await pagamento.checkout(req, res);
+    else if (via === 'webhook-infinitepay') await pagamento.webhook(req, res);
     else await eventos(req, res);
   } finally {
     // avisos do celular (venda, vídeo publicado...) saem antes de responder: a Vercel pode congelar depois
-    if (tem && res.statusCode < 400 && via !== 'renovar') { await despachar().catch(() => {}); await despacharCaxy().catch(() => {}); }
+    if (tem && res.statusCode < 400 && via !== 'renovar' && via !== 'webhook-infinitepay') { await despachar().catch(() => {}); await despacharCaxy().catch(() => {}); }
     res.json = json; if (tem) json(corpo);
   }
 };
