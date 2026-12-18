@@ -104,10 +104,7 @@ async function youtube(req, res) {
 }
 
 // ---------------------------------------------------------------- renovação da assinatura (vence em 5 dias)
-async function renovar(req, res) {
-  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
-  const t = bearer(req);
-  if (!(tokenAgente(req) || (env('CRON_SECRET') && t && safeEqual(t, env('CRON_SECRET'))))) return send(res, 401, { erro: 'nao_autorizado' });
+async function renovarCanais() {
   const callback = (env('APP_URL') || 'https://abacaxy.vercel.app').replace(/\/$/, '') + '/api/webhooks/youtube';
   const canais = await canaisDoBanco();
   const resultados = await Promise.all(Object.entries(canais).map(async ([id, channel]) => {
@@ -119,7 +116,15 @@ async function renovar(req, res) {
       return { canal: id, status: r.status, ok: r.status === 202 || r.status === 204 };
     } catch (e) { return { canal: id, ok: false, erro: String(e.message) }; }
   }));
-  send(res, resultados.every((r) => r.ok) ? 200 : 502, { ok: resultados.every((r) => r.ok), callback, canais: resultados });
+  const ok = resultados.every((r) => r.ok);
+  return { status: ok ? 200 : 502, corpo: { ok, quando: new Date().toISOString(), callback, canais: resultados } };
+}
+async function renovar(req, res) {
+  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
+  const t = bearer(req);
+  if (!(tokenAgente(req) || (env('CRON_SECRET') && t && safeEqual(t, env('CRON_SECRET'))))) return send(res, 401, { erro: 'nao_autorizado' });
+  const r = await renovarCanais();
+  return send(res, r.status, r.corpo);
 }
 
 module.exports = async (req, res) => {
@@ -138,3 +143,4 @@ module.exports = async (req, res) => {
     res.json = json; if (tem) json(corpo);
   }
 };
+module.exports.renovarCanais = renovarCanais;

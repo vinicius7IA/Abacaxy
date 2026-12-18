@@ -1,6 +1,8 @@
 // /api/sync — lê os canais no YouTube (página pública + feed de vídeos) e grava os números reais no banco.
 // Grava só números públicos: inscritos, views e vídeos. Nunca muda etapa, aprovação ou publicação.
-// Quem pode chamar: o painel (token de sessão), um agente (INGEST_TOKEN) ou o agendamento diário da Vercel.
+// Quem pode chamar: o painel (token de sessão), um agente (INGEST_TOKEN), o cron diário da Vercel
+// (CRON_SECRET) ou a ferramenta MCP abacaxy_sync_youtube (cron do Muse a cada 5 min).
+// Trava no servidor: no máximo 1 leitura do YouTube a cada 15 min (forcar=1 ignora, só painel/agente/MCP).
 const { env, verify, sessaoDono, bearer, safeEqual, rpc, send } = require('./_lib');
 const { despachar } = require('./_push');
 
@@ -49,14 +51,34 @@ function lerInscritos(html) {
   return Number.isFinite(n) ? Math.round(n) : null;
 }
 
-async function processar(req, res) {
-  if (req.method !== 'POST' && req.method !== 'GET') return send(res, 405, { erro: 'metodo_nao_permitido' });
-  const quem = await autorizado(req);
-  if (!quem) return send(res, 401, { erro: 'nao_autorizado' });
+const INTERVALO_MIN_MS = 15 * 60 * 1000;
+function ultimaSincronizacao(canais) {
+  let ult = null;
+  (canais || []).forEach((c) => {
+    const t = c && c.metricas && c.metricas.sincronizado_em;
+    if (t && (!ult || t > ult)) ult = t;
+  });
+  return ult;
+}
+function deveSincronizar(canais, agoraMs, forcar) {
+  if (forcar) return true;
+  const ult = ultimaSincronizacao(canais);
+  if (!ult) return true;
+  const t = Date.parse(ult);
+  return !Number.isFinite(t) || (agoraMs - t) >= INTERVALO_MIN_MS;
+}
+
+async function executarSync(quem, opcoes) {
+  const forcar = !!(opcoes && opcoes.forcar);
   try {
     const tudo = await rpc('abacaxi_read', {});
     const ds = tudo.datasets || {};
     const canais = ((ds.canais && ds.canais.payload && ds.canais.payload.canais) || []).filter((c) => c.channel_id);
+    if (!deveSincronizar(canais, Date.now(), forcar)) {
+      const ult = ultimaSincronizacao(canais);
+      return { status: 200, corpo: { ok: true, pulado: true, motivo: 'sincronizado há menos de 15 min', ultima_sincronizacao: ult,
+        proxima_em: new Date(Date.parse(ult) + INTERVALO_MIN_MS).toISOString() } };
+    }
     const eps = (ds.episodios && ds.episodios.payload && ds.episodios.payload.episodios) || [];
     const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' });
 
@@ -71,6 +93,7 @@ async function processar(req, res) {
         const naoCadastrados = videos.filter((v) => !conhecidos.some((u) => u.includes(v.youtube_id)));
         const inscritos = html ? lerInscritos(html) : null;
         const metricas = {
+          sincronizado_em: new Date().toISOString(),
           inscritos,
           views_total: videos.reduce((s, v) => s + v.views, 0),
           videos_publicos: videos.length,
@@ -89,7 +112,7 @@ async function processar(req, res) {
 
     const ok = resultados.filter((r) => r.ok);
     const falhas = resultados.filter((r) => !r.ok).map((r) => ({ canal: r.nome, erro: r.erro }));
-    if (!ok.length) return send(res, 502, { erro: 'Não consegui ler o YouTube agora. Tente de novo em alguns minutos.', falhas });
+    if (!ok.length) return { status: 502, corpo: { erro: 'Não consegui ler o YouTube agora. Tente de novo em alguns minutos.', falhas } };
 
     const resumo = 'YouTube sincronizado (' + quem + '): ' + ok.map((r) => {
       const m = r.canal.metricas;
@@ -110,11 +133,20 @@ async function processar(req, res) {
       if (!v) continue;
       try { await rpc('abacaxi_video_ja_publico', { p_payload: { video_id: e.id, url: e.video_revisao_url, data_publicacao: v.publicado || null } }); jaNoAr.push(e.id); } catch (err) { /* segue */ }
     }
-    send(res, 200, { ok: true, quando: new Date().toISOString(), resultado: r, resumo, falhas, ja_no_ar: jaNoAr,
-      canais: ok.map((x) => ({ id: x.canal.id, nome: x.nome, ...x.canal.metricas, videos_nao_cadastrados: x.canal.metricas.videos_nao_cadastrados.length })) });
+    return { status: 200, corpo: { ok: true, quando: new Date().toISOString(), resultado: r, resumo, falhas, ja_no_ar: jaNoAr,
+      canais: ok.map((x) => ({ id: x.canal.id, nome: x.nome, ...x.canal.metricas, videos_nao_cadastrados: x.canal.metricas.videos_nao_cadastrados.length })) } };
   } catch (e) {
-    send(res, e.status || 500, { erro: String(e.message).replace(/^supabase_\d+: /, '') });
+    return { status: e.status || 500, corpo: { erro: String(e.message).replace(/^supabase_\d+: /, '') } };
   }
+}
+
+async function processar(req, res) {
+  if (req.method !== 'POST' && req.method !== 'GET') return send(res, 405, { erro: 'metodo_nao_permitido' });
+  const quem = await autorizado(req);
+  if (!quem) return send(res, 401, { erro: 'nao_autorizado' });
+  const forcar = String((req.query && req.query.forcar) || '') === '1' && quem !== 'agendamento diário';
+  const r = await executarSync(quem, { forcar });
+  return send(res, r.status, r.corpo);
 }
 
 // envia os avisos do celular gerados por esta ação antes de responder (a Vercel pode congelar depois da resposta)
@@ -126,3 +158,7 @@ module.exports = async (req, res) => {
     res.json = json; if (tem) json(corpo);
   }
 };
+module.exports.executarSync = executarSync;
+module.exports.deveSincronizar = deveSincronizar;
+module.exports.ultimaSincronizacao = ultimaSincronizacao;
+module.exports.INTERVALO_MIN_MS = INTERVALO_MIN_MS;

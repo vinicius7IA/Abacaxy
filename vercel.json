@@ -89,6 +89,12 @@
     },
     "api/data.js": {
       "maxDuration": 60
+    },
+    "api/sync.js": {
+      "maxDuration": 60
+    },
+    "api/eventos.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [
@@ -125,7 +131,11 @@
   "crons": [
     {
       "path": "/api/webhooks/youtube/renovar",
-      "schedule": "0 9 */3 * *"
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/sync",
+      "schedule": "0 12 * * *"
     }
   ]
 }

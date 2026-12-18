@@ -4,6 +4,8 @@
 const { env, bearer, safeEqual, rpc, salvarImagem, origem, dentroDoLimite, RESULTADOS_EXECUCAO, erroResultadoExecucao } = require('./_lib');
 const { despachar } = require('./_push');
 const { despacharCaxy } = require('./_caxy');
+const { executarSync, ultimaSincronizacao } = require('./sync');
+const { renovarCanais } = require('./eventos');
 
 const SERVER = { name: 'abacaxy', version: '2.0.0' };
 // Quadro de 12 etapas. `etapa` (1–11) segue igual para agentes antigos; `fase` é a coluna nova (Descrição e Link de afiliado são ambas etapa 5).
@@ -19,7 +21,7 @@ const capaUrl = (e) => e.capa_url || (e.producao && e.producao.capa && e.produca
 const numOuNull = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 // Soma um campo só dos canais que têm o número; canal sem métrica fica fora da soma e é contado à parte (nunca vira 0 inventado).
 const somarCanais = (lista, campo) => { let t = null, com = 0; lista.forEach((c) => { const v = numOuNull(c && c.metricas && c.metricas[campo]); if (v != null) { t = (t || 0) + v; com++; } }); return { total: t, canais_com_dado: com, canais_sem_dado: lista.length - com }; };
-const metricasCanal = (c) => { const m = c.metricas || {}; return { inscritos: numOuNull(m.inscritos), views_total: numOuNull(m.views_total), videos_publicos: numOuNull(m.videos_publicos), data: m.data || null, fonte: m.fonte || null }; };
+const metricasCanal = (c) => { const m = c.metricas || {}; return { inscritos: numOuNull(m.inscritos), views_total: numOuNull(m.views_total), videos_publicos: numOuNull(m.videos_publicos), data: m.data || null, fonte: m.fonte || null, sincronizado_em: m.sincronizado_em || null }; };
 // Snapshot antigo guardava o YouTube de UM canal no topo (youtube.inscritos = Dobra) e o detalhe em youtube.canais.
 // Normaliza: total = soma de youtube.canais quando existe; sem detalhe, mantém o topo e marca a fonte.
 const normalizarSnapshot = (snap) => {
@@ -41,11 +43,15 @@ const TOOLS = [
       const porFase = {}; FASES.forEach((f) => { porFase[f] = 0; }); eps.forEach((e) => { const f = faseDe(e); if (f) porFase[f]++; });
       const videosPorCanal = {}; canais.forEach((c) => { videosPorCanal[c.id] = { total: 0, no_ar: 0, agendado: 0 }; });
       eps.forEach((e) => { const v = videosPorCanal[e.canal_id] || (videosPorCanal[e.canal_id] = { total: 0, no_ar: 0, agendado: 0 }); v.total++; const f = faseDe(e); if (f === 'no_ar') v.no_ar++; if (f === 'agendado') v.agendado++; });
-      return tx({ atualizado_em: (all.datasets.meta || {}).updated_at, videos_por_fase: porFase, total_cartoes: eps.length,
+      return tx({ atualizado_em: (all.datasets.meta || {}).updated_at, ultima_sincronizacao_youtube: ultimaSincronizacao(canais), videos_por_fase: porFase, total_cartoes: eps.length,
         metricas_totais: { inscritos: somarCanais(canais, 'inscritos'), views_total: somarCanais(canais, 'views_total'), videos_publicos: somarCanais(canais, 'videos_publicos'), nota: 'Soma das métricas atuais de TODOS os canais do banco (dataset canais, atualizado pelo /api/sync). Canal sem métrica não entra na soma.' },
         canais: canais.map((c) => ({ id: c.id, nome: c.nome, plataforma: c.plataforma, status: c.status_label, handle: c.handle || null, channel_id: c.channel_id || null, logo_url: c.logo_url || null, banner_url: c.banner_url || null, metricas: metricasCanal(c), videos: videosPorCanal[c.id] || { total: 0, no_ar: 0, agendado: 0 }, bloqueadores: c.bloqueadores || [] })),
         ultimo_snapshot: normalizarSnapshot(snaps[snaps.length - 1] || null), videos_por_etapa: etapas, metas: ((ds(all, 'metas') || {}).metas || []).map((m) => ({ id: m.id, titulo: m.titulo, atual: m.atual, alvo: m.alvo })), atividades_recentes: all.atividades.slice(0, 10) });
     } },
+  { name: 'abacaxy_sync_youtube', description: 'Puxa o YouTube agora (página pública + feed dos 5 canais) e grava inscritos/views/vídeos públicos no banco; vídeo da fila já público sai da fila. Trava no servidor: no máximo 1 leitura a cada 15 min — chamar toda rodada do cron de 5 min é seguro, ele pula se já sincronizou. forcar=true ignora a trava (uso pontual). Nunca publica/agenda/aprova vídeo.', inputSchema: { type: 'object', properties: { forcar: { type: 'boolean' } } },
+    run: async (a) => { const r = await executarSync('agente (MCP)', { forcar: !!(a && a.forcar) }); if (r.status >= 400) throw new Error((r.corpo && r.corpo.erro) || ('sync falhou: ' + r.status)); return tx(r.corpo); } },
+  { name: 'abacaxy_renovar_websub', description: 'Reassina os 5 canais no hub WebSub do YouTube (notificação de vídeo publicado/atualizado, lease de 5 dias). Renovar 1x por dia é suficiente; o cron diário da Vercel também faz isso. Devolve status por canal (202/204 = aceito pelo hub).', inputSchema: { type: 'object', properties: {} },
+    run: async () => { const r = await renovarCanais(); if (r.status >= 400) throw new Error('renovação WebSub falhou: ' + JSON.stringify(r.corpo)); return tx(r.corpo); } },
   { name: 'abacaxy_list_channels', description: 'Lista os canais com status, métricas e bloqueadores.', inputSchema: { type: 'object', properties: {} },
     run: async () => tx(((ds(await rpc('abacaxi_read', {}), 'canais')) || {}).canais || []) },
   { name: 'abacaxy_list_videos', description: 'Lista vídeos/episódios da produção com etapa, link do vídeo para revisão (video_revisao_url), link publicado, trava e o que cada etapa já entregou (producao: pauta, roteiro, capa, thumbnail, descricao, audio, montagem). Filtro opcional por etapa (1-11, numeração antiga), fase (pauta | roteiro | capa | thumbnail | descricao | afiliado | audio | montagem | revisao | aprovado | agendado | no_ar) ou canal_id. Cada vídeo traz fase e fase_ordem (1-12), capa_url (capa do livro/produto) e thumb_url (miniatura do YouTube) separados, afiliado {url, sub_id, comissao_pct...} e agendado_para (data/hora real do agendamento). Para ver os textos completos use abacaxy_get_video.', inputSchema: { type: 'object', properties: { etapa: { type: 'integer' }, fase: { type: 'string', enum: FASES }, canal_id: { type: 'string' } } },
