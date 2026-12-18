@@ -6,6 +6,6 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node tests/pagamento.test.js && node tests/leitura-cache.test.js && node tests/onboarding-passos.test.js && node tests/vendas-oferta.test.js && node tests/health.test.js && node tests/backup-supabase.test.js"
+    "test": "node tests/pagamento.test.js && node tests/leitura-cache.test.js && node tests/onboarding-passos.test.js && node tests/vendas-oferta.test.js && node tests/health.test.js && node tests/backup-supabase.test.js && node tests/isolamento.test.js"
   }
 }
