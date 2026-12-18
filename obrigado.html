@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Abacaxy · Inscrição confirmada</title>
+<title>Abacaxy · Compra recebida</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" href="/assets/img/favicon.png?v=2">
@@ -55,62 +55,26 @@ img[src*="-logo.webp"]{border-radius:0!important;box-shadow:none!important;backg
 <main class="w">
   <a class="marca" href="/vendas"><img src="/assets/img/marcas/abacaxy-simbolo.png" alt="" width="191" height="360">Abacaxy</a>
   <video class="cx-vid" autoplay muted loop playsinline preload="metadata" poster="/assets/video/caxy/caxy-conquista.webp" aria-label="Caxy comemorando"><source src="/assets/video/caxy/caxy-conquista.mp4" type="video/mp4"></video>
-  <span class="ok">✓ Inscrição confirmada</span>
-  <h1>Você está dentro <span class="grad">do aulão!</span></h1>
-  <p class="sub">Falta só um passo: entrar no grupo do WhatsApp. É por lá que chega o link do Google Meet e todos os avisos.</p>
-
+  <span class="ok">✓ Pedido recebido</span>
+  <h1>Bem-vindo <span class="grad">ao Abacaxy!</span></h1>
+  <p class="sub">Assim que a plataforma de pagamento confirmar a sua compra, o seu acesso é liberado para o e-mail usado na compra.</p>
   <div class="passos">
-    <div class="passo forte">
-      <span class="n">1</span>
-      <div style="flex:1;min-width:0">
-        <h2>Entre agora no grupo do aulão</h2>
-        <p>Grupo privado, só para quem comprou o ingresso.</p>
-        <!-- Link do grupo do WhatsApp: troque #LINK-GRUPO-WHATSAPP pelo link de convite do grupo -->
-        <a class="btn zap" href="#LINK-GRUPO-WHATSAPP" data-grupo target="_blank" rel="noopener"><img src="/assets/img/marcas/whatsapp-logo.webp" alt="" width="160" height="160">Entrar no grupo<span class="so-pc"> do WhatsApp</span></a>
-      </div>
-    </div>
-    <div class="passo">
-      <span class="n">2</span>
-      <div style="flex:1;min-width:0">
-        <h2>Salve a data: terça, 15/12, às 9h</h2>
-        <p>Aulão ao vivo, com cerca de 2 horas.</p>
-        <span class="meet"><img src="/assets/img/marcas/meet.webp" alt="" width="160" height="160">Ao vivo no Google Meet</span>
-        <div class="contagem" id="contagem" aria-label="Tempo até o aulão"><div><b data-c="d">–</b><small>dias</small></div><div><b data-c="h">–</b><small>horas</small></div><div><b data-c="m">–</b><small>min</small></div><div><b data-c="s">–</b><small>seg</small></div></div>
-        <a class="btn agenda" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Aul%C3%A3o%20Abacaxy%20ao%20vivo&amp;dates=20261215T120000Z/20261215T140000Z&amp;details=Aul%C3%A3o%20ao%20vivo%20no%20Google%20Meet.%20O%20link%20chega%20no%20grupo%20do%20WhatsApp.">Adicionar na minha agenda</a>
-      </div>
-    </div>
-    <div class="passo">
-      <span class="n">3</span>
-      <div>
-        <h2>Tenha o seu Muse em mãos</h2>
-        <p>No aulão a gente conecta o seu Muse ao seu canal do YouTube, junto, ao vivo.</p>
-      </div>
-    </div>
+    <div class="passo forte"><span class="n">1</span><div style="flex:1;min-width:0">
+      <h2>Confira o e-mail da compra</h2>
+      <p>É nele que chega o acesso à ferramenta e as orientações para entrar na comunidade e no grupo de WhatsApp.</p>
+    </div></div>
+    <div class="passo"><span class="n">2</span><div style="flex:1;min-width:0">
+      <h2>Faça o primeiro acesso</h2>
+      <p>Entre na área do cliente com o e-mail da compra, crie a sua senha e siga o onboarding guiado.</p>
+      <a class="btn zap" href="/entrar">Ir para a área do cliente</a>
+    </div></div>
+    <div class="passo"><span class="n">3</span><div>
+      <h2>Tenha o seu Muse em mãos</h2>
+      <p>No onboarding você conecta o seu Muse e as suas contas, passo a passo.</p>
+    </div></div>
   </div>
-  <p class="nota">Dúvidas? Pergunte direto no grupo do aulão.</p>
+  <p class="nota">Pagou e o acesso não chegou? Confira a caixa de spam do e-mail da compra antes de qualquer coisa.</p>
 </main>
-<div class="aviso" id="aviso" role="status"></div>
-<script>
-(function () {
-  var av = document.getElementById('aviso');
-  document.querySelectorAll('[data-grupo]').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      if ((a.getAttribute('href') || '').indexOf('#LINK-GRUPO') !== 0) return;
-      e.preventDefault();
-      av.textContent = 'O link do grupo ainda não foi configurado.';
-      av.classList.add('on'); setTimeout(function () { av.classList.remove('on'); }, 3500);
-    });
-  });
-  var cont = document.getElementById('contagem'), alvo = Date.parse('2026-12-15T09:00:00-03:00');
-  var tick = function () {
-    var d = Math.max(0, alvo - Date.now()), z = function (n) { return n < 10 ? '0' + n : '' + n; };
-    var v = { d: Math.floor(d / 864e5), h: Math.floor(d / 36e5) % 24, m: Math.floor(d / 6e4) % 60, s: Math.floor(d / 1e3) % 60 };
-    Object.keys(v).forEach(function (k) { cont.querySelector('[data-c="' + k + '"]').textContent = k === 'd' ? v[k] : z(v[k]); });
-    if (d > 0) setTimeout(tick, 1000);
-  };
-  tick();
-})();
-</script>
 <script src="/assets/js/videos.js"></script>
 </body>
 </html>
