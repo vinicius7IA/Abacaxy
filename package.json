@@ -2,5 +2,10 @@
   "name": "abacaxy",
   "private": true,
   "description": "Abacaxy — central de controle dos canais. Funções serverless em api/ (Vercel).",
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node tests/pagamento.test.js && node tests/leitura-cache.test.js && node tests/onboarding-passos.test.js && node tests/vendas-oferta.test.js"
+  }
 }
