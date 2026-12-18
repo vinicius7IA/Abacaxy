@@ -14,5 +14,6 @@ module.exports = async (req, res) => {
   if (cfg.supabase) {
     try { const { rpc } = require('./_lib'); await rpc('abacaxi_versao', {}); banco = 'ok'; /* consulta leve: só confere que o banco responde */ } catch (e) { banco = 'erro'; }
   }
-  send(res, 200, { ok: banco === 'ok', config: cfg, banco, versao, hora: new Date().toISOString() });
+  // 503 quando o banco não responde: monitor de uptime alerta pelo status, não pelo corpo.
+  send(res, banco === 'ok' ? 200 : 503, { ok: banco === 'ok', config: cfg, banco, versao, hora: new Date().toISOString() });
 };
