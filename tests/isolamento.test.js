@@ -15,6 +15,7 @@ const login = require('../api/login');
 const EMP_A = 'empresa-a', EMP_B = 'empresa-b';
 const senhaB = hashSenha('SenhaDoClienteB1');
 const chamadas = [];
+let hashNovo = null; // 1º acesso grava o hash; a busca da conta devolve o mesmo (revogação de sessão)
 global.fetch = async (url, opts) => {
   const fn = String(url).split('/rpc/')[1];
   const args = JSON.parse(opts.body);
@@ -28,12 +29,14 @@ global.fetch = async (url, opts) => {
     case 'abacaxi_cli_perfil': return responder({ ok: true, empresa: args.p_empresa });
     case 'abacaxi_cli_conta_buscar':
       // só existe a conta do cliente B
-      return responder(args.p_email === 'b@exemplo.com'
-        ? { usuario_id: 'user-b', empresa_id: EMP_B, nome: 'B', senha_hash: senhaB, trocar_senha: false } : null);
+      if (args.p_email === 'b@exemplo.com') return responder({ usuario_id: 'user-b', empresa_id: EMP_B, nome: 'B', senha_hash: senhaB, trocar_senha: false });
+      return responder(args.p_email === 'liberado@exemplo.com' && hashNovo
+        ? { usuario_id: 'user-novo', empresa_id: EMP_A, nome: 'Novo', senha_hash: hashNovo, trocar_senha: true } : null);
     case 'abacaxi_painel_usuario': return responder(null);
     case 'abacaxi_cli_primeiro_acesso':
-      return responder(args.p_payload.email === 'liberado@exemplo.com'
-        ? { usuario_id: 'user-novo', empresa_id: EMP_A, nome: 'Novo' } : null);
+      if (args.p_payload.email !== 'liberado@exemplo.com') return responder(null);
+      hashNovo = args.p_payload.senha_hash;
+      return responder({ usuario_id: 'user-novo', empresa_id: EMP_A, nome: 'Novo' });
     case 'abacaxi_cli_trocar_senha': return responder(true);
     case 'abacaxi_cli_excluir': return responder(true);
     default: return responder(null);

@@ -4,7 +4,7 @@
 //   POST /api/mcp-cliente  -> MCP do agente do Muse do cliente (token próprio de cada empresa)
 // Chaves e tokens do cliente ficam cifrados no banco (AES-256-GCM) e nunca voltam para a tela.
 const crypto = require('crypto');
-const { env, sign, verify, bearer, send, rpc, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, dentroDoLimite } = require('./_lib');
+const { env, sign, verify, bearer, send, rpc, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, dentroDoLimite, sessaoCliente, marcaSenha } = require('./_lib');
 const PR = require('./_producao');
 const { NICHOS, PUBLICOS, VOZES, ESTILOS, P } = require('./_prompts');
 
@@ -366,17 +366,19 @@ module.exports = async (req, res) => {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     // Cadastro aberto foi fechado: a conta nasce no 1º acesso com o e-mail da compra (liberado pelo dono) — ver api/login.js.
     if (b.acao === 'criar_conta') return send(res, 403, { erro: 'Não existe cadastro aberto. Entre com o e-mail usado na compra e a senha que você recebeu no grupo.' });
-    const s = verify(bearer(req), 'cliente');
-    if (!s || !s.emp) return send(res, 401, { erro: 'nao_autenticado' });
+    const s = await sessaoCliente(req);
+    if (!s) return send(res, 401, { erro: 'nao_autenticado' });
     if (!(await dentroDoLimite('cli:' + s.emp, 240, 60))) return send(res, 429, { erro: 'Muitos pedidos. Espere um pouco.' });
     if (b.acao === 'trocar_senha') {
       const nova = String(b.senha || '');
       const fraca = senhaFraca(nova); if (fraca) return send(res, 400, { erro: fraca });
       if (s.trocar && !b.aceite) return send(res, 400, { erro: 'Confirme que leu os Termos de uso e a Política de privacidade.' });
       if (env('CLIENTE_SENHA_INICIAL') && nova === env('CLIENTE_SENHA_INICIAL')) return send(res, 400, { erro: 'Escolha uma senha diferente da senha inicial.' });
-      await rpc('abacaxi_cli_trocar_senha', { p_usuario: s.uid, p_hash: hashSenha(nova) });
+      const hashNova = hashSenha(nova);
+      await rpc('abacaxi_cli_trocar_senha', { p_usuario: s.uid, p_hash: hashNova });
       const exp = Date.now() + DIAS * 86400000;
-      return send(res, 200, { ok: true, token: sign({ exp, tipo: 'cliente', uid: s.uid, emp: s.emp, nome: s.nome || '' }), expira: new Date(exp).toISOString() });
+      // token novo p/ esta sessão seguir; as outras sessões caem (marca da senha mudou)
+      return send(res, 200, { ok: true, token: sign({ exp, tipo: 'cliente', uid: s.uid, emp: s.emp, nome: s.nome || '', email: s.email || '', sh: marcaSenha(hashNova) }), expira: new Date(exp).toISOString() });
     }
     // senha inicial (ou redefinida pelo dono): nada funciona até criar a própria senha
     if (s.trocar) return send(res, 403, { erro: 'trocar_senha' });

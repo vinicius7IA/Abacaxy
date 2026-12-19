@@ -4,7 +4,7 @@
 //   e a senha única antiga deixa de valer na hora; depois, só o dono cria acessos para a equipe.
 // {acao:'trocar_senha', atual, nova}
 // {acao:'foto', foto:'data:image/jpeg;base64,...'} -> foto de perfil (até ~45 KB; vazio apaga)
-const { env, sign, send, rpc, sessaoDono, hashSenha, conferirSenha, senhaFraca, emailValido, limparLegado, dentroDoLimite, origem } = require('./_lib');
+const { env, sign, send, rpc, sessaoDono, hashSenha, conferirSenha, senhaFraca, emailValido, limparLegado, marcaSenha, dentroDoLimite, origem } = require('./_lib');
 
 const { despachar, pushConfigurado } = require('./_push');
 const TIPOS_PUSH = ['venda', 'comissao', 'postado', 'revisao', 'novo_tema'];
@@ -48,11 +48,12 @@ module.exports = async (req, res) => {
       const n = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'contar' } });
       const primeiro = !(n && n.total > 0);
       if (!primeiro && s.papel !== 'dono') return send(res, 403, { erro: 'Só o dono cria acessos para a equipe.' });
-      const u = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'criar', email, nome, senha_hash: hashSenha(b.senha), papel: primeiro ? 'dono' : 'equipe' } });
+      const hashNovo = hashSenha(b.senha);
+      const u = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'criar', email, nome, senha_hash: hashNovo, papel: primeiro ? 'dono' : 'equipe' } });
       limparLegado();
       const exp = Date.now() + 7 * 24 * 3600 * 1000;
       // quem criou o próprio acesso (1ª vez) já recebe a sessão nova; a sessão da senha antiga deixa de valer
-      return send(res, 200, { ok: true, papel: u.papel, token: primeiro ? sign({ exp, uid: u.id, nome: u.nome, papel: u.papel }) : undefined });
+      return send(res, 200, { ok: true, papel: u.papel, token: primeiro ? sign({ exp, uid: u.id, nome: u.nome, papel: u.papel, email, sh: marcaSenha(hashNovo) }) : undefined });
     }
     if (b.acao === 'foto') {
       if (!s.uid) return send(res, 400, { erro: 'Crie primeiro o seu acesso por e-mail.' });
@@ -68,8 +69,11 @@ module.exports = async (req, res) => {
       const eu = (lista || []).find((x) => x.id === s.uid);
       const reg = eu && await rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email: eu.email } });
       if (!reg || !conferirSenha(String(b.atual || ''), reg.senha_hash)) return send(res, 400, { erro: 'Senha atual incorreta.' });
-      await rpc('abacaxi_painel_usuario', { p_payload: { op: 'trocar_senha', id: s.uid, senha_hash: hashSenha(b.nova) } });
-      return send(res, 200, { ok: true });
+      const hashNova = hashSenha(b.nova);
+      await rpc('abacaxi_painel_usuario', { p_payload: { op: 'trocar_senha', id: s.uid, senha_hash: hashNova } });
+      // token novo p/ esta sessão seguir; as outras sessões caem (marca da senha mudou)
+      const exp = Date.now() + 7 * 24 * 3600 * 1000;
+      return send(res, 200, { ok: true, token: sign({ exp, uid: s.uid, nome: s.nome || '', papel: s.papel, email: eu.email, sh: marcaSenha(hashNova) }) });
     }
     send(res, 400, { erro: 'acao_invalida' });
   } catch (e) {
