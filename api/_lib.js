@@ -219,10 +219,37 @@ async function legadoPermitido() {
   catch (_) { /* banco fora: mantém o último valor conhecido */ }
   return legado.ok;
 }
+// Revogação de sessão (Semana 4): o token carrega `email` + `sh` (marca HMAC do hash da senha
+// no momento do login). Trocar a senha — no painel, na área do cliente ou pelo código por
+// e-mail — muda o hash no banco e TODAS as sessões antigas deixam de valer, sem migration:
+// a conferência usa as RPCs de busca que já existem, com cache de 60 s por usuário nesta
+// instância. Token antigo sem `sh` vale até expirar (7 dias) para não deslogar ninguém no
+// deploy; banco fora do ar não derruba a sessão (mesma regra do limite de uso).
+const marcaSenha = (h) => crypto.createHmac('sha256', env('SESSION_SECRET')).update('sh:' + (h || '')).digest('base64url').slice(0, 22);
+const revogacaoCache = new Map();
+async function sessaoRevogada(s, buscar) {
+  if (!s || !s.uid || !s.sh || !s.email) return false;
+  const chave = (s.tipo || 'dono') + ':' + s.uid;
+  const c = revogacaoCache.get(chave);
+  if (c && Date.now() < c.ate) return c.marca !== s.sh;
+  try {
+    const reg = await buscar(s.email);
+    const marca = reg ? marcaSenha(reg.senha_hash) : null;
+    revogacaoCache.set(chave, { ate: Date.now() + 60000, marca });
+    return marca !== s.sh;
+  } catch (_) { return false; }
+}
 async function sessaoDono(req) {
   const s = verify(bearer(req));
   if (!s) return null;
   if (!s.uid && !(await legadoPermitido())) return null;
+  if (await sessaoRevogada(s, (email) => rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email } }))) return null;
+  return s;
+}
+async function sessaoCliente(req) {
+  const s = verify(bearer(req), 'cliente');
+  if (!s || !s.emp) return null;
+  if (await sessaoRevogada(s, (email) => rpc('abacaxi_cli_conta_buscar', { p_email: email }))) return null;
   return s;
 }
 
@@ -264,4 +291,4 @@ function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura };
+module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, sessaoCliente, marcaSenha, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura, limparRevogacao: () => revogacaoCache.clear() };
