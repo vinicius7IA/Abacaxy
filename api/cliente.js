@@ -11,6 +11,24 @@ const { NICHOS, PUBLICOS, VOZES, ESTILOS, P } = require('./_prompts');
 const DIAS = 7;
 const base = (req) => (env('APP_URL') || ((req.headers['x-forwarded-proto'] || 'https') + '://' + (req.headers['x-forwarded-host'] || req.headers.host))).replace(/\/$/, '');
 const disponivel = () => ({ youtube: !!(env('GOOGLE_CLIENT_ID') && env('GOOGLE_CLIENT_SECRET')), instagram: !!(env('META_APP_ID') && env('META_APP_SECRET')) });
+
+// Suporte humano na área do cliente (lacuna: sem Muse, o cliente ficava sem canal).
+// Configurável por variável da Vercel; sem SUPORTE_WHATSAPP vale o número já público
+// na tela de troca de senha. Valor inválido NÃO vira link quebrado: o canal some.
+const SUPORTE_WHATSAPP_PADRAO = '5571993357290';
+function suporte() {
+  const bruto = env('SUPORTE_WHATSAPP').trim();
+  const digitos = (bruto || SUPORTE_WHATSAPP_PADRAO).replace(/\D/g, '');
+  const whatsapp = digitos.length >= 12 && digitos.length <= 15
+    ? 'https://wa.me/' + digitos + '?text=' + encodeURIComponent('Oi! Preciso de ajuda com o Abacaxy. Meu e-mail da compra é: ')
+    : null;
+  const email = env('SUPORTE_EMAIL').trim().toLowerCase();
+  return {
+    whatsapp_url: whatsapp,
+    email: emailValido(email) ? email : null,
+    horario: env('SUPORTE_HORARIO').trim().slice(0, 120) || null,
+  };
+}
 const hashMcp = (t) => crypto.createHash('sha256').update('abacaxy-mcp:' + t).digest('hex');
 
 // Passos do onboarding, calculados do estado REAL (nada marcado pronto sem estar pronto).
@@ -185,7 +203,7 @@ async function acao(req, res, s, b) {
   const est = () => rpc('abacaxi_cli_estado', { p_empresa: emp });
   const estadoTela = async () => {
     const e = await est();
-    return { ...e, passos: passos(e), disponivel: disponivel(), opcoes: { nichos: Object.fromEntries(Object.entries(NICHOS).map(([k, v]) => [k, v.nome])), publicos: PUBLICOS, vozes: VOZES, estilos: ESTILOS }, etapas: PR.ETAPAS, eu: { nome: s.nome } };
+    return { ...e, passos: passos(e), disponivel: disponivel(), suporte: suporte(), opcoes: { nichos: Object.fromEntries(Object.entries(NICHOS).map(([k, v]) => [k, v.nome])), publicos: PUBLICOS, vozes: VOZES, estilos: ESTILOS }, etapas: PR.ETAPAS, eu: { nome: s.nome } };
   };
   switch (b.acao) {
     case 'estado': return send(res, 200, await estadoTela());
@@ -321,7 +339,7 @@ async function acao(req, res, s, b) {
       try { chave = await PR.chaveMuse(emp); }
       catch (_) {
         const falta = passos(e).find((x) => !x.feito);
-        return send(res, 200, { resposta: 'Eu converso com você usando o seu Muse, que ainda não está conectado. ' + (falta ? 'O próximo passo é: ' + falta.nome + '. Siga as instruções na tela, sem precisar escrever nada técnico.' : ''), sem_muse: true });
+        return send(res, 200, { resposta: 'Eu converso com você usando o seu Muse, que ainda não está conectado. ' + (falta ? 'O próximo passo é: ' + falta.nome + '. Siga as instruções na tela, sem precisar escrever nada técnico. ' : '') + 'Se travar em qualquer passo, fale com o suporte humano em Sua conta, na seção Suporte.', sem_muse: true });
       }
       try { return send(res, 200, { resposta: await PR.chamarMuse(chave, { system: P.assistente(resumoParaAssistente(e)), messages: msgs, max_tokens: 700 }, 45000) }); }
       catch (x) { return send(res, 200, { resposta: 'Não consegui responder agora: ' + (x.simples || 'erro no Muse') + '.', erro: true }); }
@@ -370,3 +388,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.passos = passos;
+module.exports.suporte = suporte;
