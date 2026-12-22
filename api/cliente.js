@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { env, sign, verify, bearer, send, rpc, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, dentroDoLimite, sessaoCliente, marcaSenha } = require('./_lib');
 const PR = require('./_producao');
 const { NICHOS, PUBLICOS, VOZES, ESTILOS, P } = require('./_prompts');
+const { limitesDaEmpresa, resumoPlano } = require('./_plano');
 
 const DIAS = 7;
 const base = (req) => (env('APP_URL') || ((req.headers['x-forwarded-proto'] || 'https') + '://' + (req.headers['x-forwarded-host'] || req.headers.host))).replace(/\/$/, '');
@@ -108,14 +109,16 @@ async function oauthVolta(req, res) {
 const tx = (o) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o, null, 2) }] });
 const ETAPAS_AGENTE = ['audio', 'video', 'thumbnail', 'upload', 'agendamento', 'postagem', 'reels'];
 const NOME_CONEXAO = { youtube: 'YouTube', instagram: 'Instagram', shopee: 'Shopee afiliados' };
+const videosAbertos = (e) => (e.videos || []).filter((v) => PR.pendente(v) && !['agendamento', 'postagem', 'reels'].includes(PR.pendente(v).id)).length;
 // Cria um vídeo na produção (usado pela tela e pelo Muse do cliente)
 async function novoVideo(emp, e, tema, fmt) {
   tema = String(tema || '').trim().slice(0, 300);
   if (tema.length < 4) throw Object.assign(new Error(), { simples: 'Escolha um tema.' });
   const perfil = e.empresa.perfil || {};
   const formato = ['longo', 'short'].includes(fmt) ? fmt : (perfil.formato === 'short' ? 'short' : 'longo');
-  const abertos = (e.videos || []).filter((v) => PR.pendente(v) && !['agendamento', 'postagem', 'reels'].includes(PR.pendente(v).id)).length;
-  if (abertos >= 5) throw Object.assign(new Error(), { simples: 'Já há 5 vídeos em produção. Aprove ou termine algum antes.' });
+  const abertos = videosAbertos(e);
+  const teto = limitesDaEmpresa(e.empresa).videos_abertos;
+  if (abertos >= teto) throw Object.assign(new Error(), { simples: 'Já há ' + abertos + ' vídeos em produção (limite do seu plano: ' + teto + '). Aprove ou termine algum antes.' });
   const r = await rpc('abacaxi_cli_video_salvar', { p_empresa: emp, p_video: { tema, formato, etapas: PR.novasEtapas(), saidas: {} } });
   await PR.evento(emp, 'video', 'Vídeo na fila: ' + tema);
   return { id: r.id, tema, formato };
@@ -203,7 +206,7 @@ async function acao(req, res, s, b) {
   const est = () => rpc('abacaxi_cli_estado', { p_empresa: emp });
   const estadoTela = async () => {
     const e = await est();
-    return { ...e, passos: passos(e), disponivel: disponivel(), suporte: suporte(), opcoes: { nichos: Object.fromEntries(Object.entries(NICHOS).map(([k, v]) => [k, v.nome])), publicos: PUBLICOS, vozes: VOZES, estilos: ESTILOS }, etapas: PR.ETAPAS, eu: { nome: s.nome } };
+    return { ...e, passos: passos(e), disponivel: disponivel(), suporte: suporte(), plano: resumoPlano(e.empresa, { usuarios: (e.usuarios || []).length, videos_abertos: videosAbertos(e) }), opcoes: { nichos: Object.fromEntries(Object.entries(NICHOS).map(([k, v]) => [k, v.nome])), publicos: PUBLICOS, vozes: VOZES, estilos: ESTILOS }, etapas: PR.ETAPAS, eu: { nome: s.nome } };
   };
   switch (b.acao) {
     case 'estado': return send(res, 200, await estadoTela());
@@ -344,6 +347,33 @@ async function acao(req, res, s, b) {
       try { return send(res, 200, { resposta: await PR.chamarMuse(chave, { system: P.assistente(resumoParaAssistente(e)), messages: msgs, max_tokens: 700 }, 45000) }); }
       catch (x) { return send(res, 200, { resposta: 'Não consegui responder agora: ' + (x.simples || 'erro no Muse') + '.', erro: true }); }
     }
+    case 'convidar_usuario': case 'remover_usuario': {
+      // Convite do 2º usuário (Semana 4): a empresa vem SEMPRE da sessão, nunca do corpo.
+      // Senha temporária gerada aqui, mostrada uma vez; o convidado troca no 1º acesso.
+      // Sem a migration 046 aplicada, responde 503 honesto em vez de quebrar.
+      if (!(await dentroDoLimite('equipe:' + emp, 10, 600))) return send(res, 429, { erro: 'Muitas tentativas. Espere alguns minutos.' });
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!emailValido(email)) return send(res, 400, { erro: 'E-mail inválido.' });
+      try {
+        if (b.acao === 'remover_usuario') {
+          if (email === String(s.email || '').toLowerCase()) return send(res, 400, { erro: 'Você não pode remover o seu próprio acesso.' });
+          await rpc('abacaxi_cli_equipe', { p_empresa: emp, p_payload: { op: 'remover', email, solicitante: s.email || '' } });
+          return send(res, 200, { ok: true });
+        }
+        const nome = String(b.nome || '').trim().slice(0, 120);
+        if (!nome) return send(res, 400, { erro: 'Informe o nome de quem você quer convidar.' });
+        const temporaria = 'Abx-' + crypto.randomBytes(9).toString('base64url');
+        await rpc('abacaxi_cli_equipe', { p_empresa: emp, p_payload: { op: 'convidar', email, nome, senha_hash: hashSenha(temporaria) } });
+        return send(res, 200, { ok: true, email, senha_temporaria: temporaria, aviso: 'Mostre esta senha para a pessoa convidada agora: ela aparece só esta vez e ela troca no primeiro acesso.' });
+      } catch (e) {
+        const m = String(e.message || '');
+        if (/PGRST202|abacaxi_cli_equipe|404/.test(m)) return send(res, 503, { erro: 'Convite ainda sendo ligado. Tente de novo mais tarde.' });
+        if (/email_em_uso/.test(m)) return send(res, 409, { erro: 'Esse e-mail já tem acesso ao Abacaxy.' });
+        if (/limite_usuarios/.test(m)) return send(res, 400, { erro: 'Limite de usuários do seu plano atingido. Remova alguém antes de convidar.' });
+        if (/usuario_nao_encontrado|ultimo_usuario|nao_remover_si/.test(m)) return send(res, 400, { erro: 'Não consegui remover esse acesso.' });
+        throw e;
+      }
+    }
     case 'excluir_conta': {
       const email = String(b.email || '').trim().toLowerCase();
       const u = emailValido(email) ? await rpc('abacaxi_cli_conta_buscar', { p_email: email }) : null;
@@ -365,7 +395,7 @@ module.exports = async (req, res) => {
     if (via === 'mcp') return await mcpCliente(req, res);
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     // Cadastro aberto foi fechado: a conta nasce no 1º acesso com o e-mail da compra (liberado pelo dono) — ver api/login.js.
-    if (b.acao === 'criar_conta') return send(res, 403, { erro: 'Não existe cadastro aberto. Entre com o e-mail usado na compra e a senha que você recebeu no grupo.' });
+    if (b.acao === 'criar_conta') return send(res, 403, { erro: 'Não existe cadastro aberto. Entre com o e-mail usado na compra e o código ou a senha temporária que você recebeu.' });
     const s = await sessaoCliente(req);
     if (!s) return send(res, 401, { erro: 'nao_autenticado' });
     if (!(await dentroDoLimite('cli:' + s.emp, 240, 60))) return send(res, 429, { erro: 'Muitos pedidos. Espere um pouco.' });
@@ -391,3 +421,4 @@ module.exports = async (req, res) => {
 };
 module.exports.passos = passos;
 module.exports.suporte = suporte;
+module.exports.videosAbertos = videosAbertos;

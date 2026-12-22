@@ -5,7 +5,9 @@
 //   continua entrando ({senha} sem e-mail). Depois que existe um acesso por e-mail, ela deixa de valer.
 // Segurança: 8 erros da mesma origem em 15 min bloqueiam a origem por 15 min (contagem no banco, IP só como HMAC).
 const crypto = require('crypto');
-const { env, sign, verify, bearer, safeEqual, send, rpc, origem, conferirSenha, hashSenha, legadoPermitido, emailValido, senhaFraca, cifrar, decifrar, dentroDoLimite, emailConfigurado, enviarEmail, marcaSenha } = require('./_lib');
+const { env, sign, verify, bearer, safeEqual, send, rpc, origem, conferirSenha, hashSenha, legadoPermitido, emailValido, senhaFraca, cifrar, decifrar, hmacConfere, marcaConfere, dentroDoLimite, emailConfigurado, enviarEmail, marcaSenha } = require('./_lib');
+const { compartilhadaPermitida } = require('./_primeiro-acesso');
+const { gerarSegredo, verificarTotp, urlOtpauth } = require('./_totp');
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIAS = 7;
 
@@ -35,6 +37,9 @@ module.exports = async (req, res) => {
   if (typeof b.acao === 'string' && b.acao.startsWith('fid_')) {
     try { return await faceId(req, res, b, ok, falhou); } catch (e) { return b.acao === 'fid_entrar' ? falhou('faceid_invalido') : send(res, 400, { erro: 'faceid_falhou' }); }
   }
+  if (typeof b.acao === 'string' && b.acao.startsWith('totp_')) {
+    try { return await totp(req, res, b); } catch (e) { return send(res, 503, { erro: 'totp_indisponivel' }); }
+  }
   if (b.acao === 'codigo_pedir' || b.acao === 'codigo_confirmar') {
     try { return await codigos(req, res, b, o, ok, falhou); } catch (e) { return send(res, 503, { erro: 'indisponivel' }); }
   }
@@ -49,15 +54,23 @@ module.exports = async (req, res) => {
         return send(res, 429, { erro: 'muitas_tentativas', espera_s: 900 });
       }
       const dono = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email } });
-      if (dono && conferirSenha(senha, dono.senha_hash)) return ok({ uid: dono.id, nome: dono.nome || 'Presidente', papel: dono.papel, email, sh: marcaSenha(dono.senha_hash) }, '/');
+      if (dono && conferirSenha(senha, dono.senha_hash)) { const t = await exigirTotp(email, b); if (t === 'necessario') return send(res, 401, { erro: 'totp_necessario', totp: true }); if (t === 'invalido') return falhou('totp_invalido'); return ok({ uid: dono.id, nome: dono.nome || 'Presidente', papel: dono.papel, email, sh: marcaSenha(dono.senha_hash) }, '/'); }
       const cli = dono ? null : await rpc('abacaxi_cli_conta_buscar', { p_email: email });
-      if (cli && conferirSenha(senha, cli.senha_hash)) return ok({ tipo: 'cliente', uid: cli.usuario_id, emp: cli.empresa_id, nome: cli.nome || '', email, sh: marcaSenha(cli.senha_hash), ...(cli.trocar_senha ? { trocar: 1 } : {}) }, '/comecar');
-      // 1º acesso do comprador: e-mail liberado pelo dono + senha inicial (só na Vercel). Cria a conta e obriga trocar a senha.
-      if (!dono && !cli && env('CLIENTE_SENHA_INICIAL') && safeEqual(senha, env('CLIENTE_SENHA_INICIAL'))) {
-        const hashInicial = hashSenha(senha);
-        const novo = await rpc('abacaxi_cli_primeiro_acesso', { p_payload: { email, senha_hash: hashInicial } });
-        if (novo && novo.usuario_id) return ok({ tipo: 'cliente', uid: novo.usuario_id, emp: novo.empresa_id, nome: novo.nome || '', email, sh: marcaSenha(hashInicial), trocar: 1 }, '/comecar');
-        return falhou('email_nao_liberado');
+      if (cli && conferirSenha(senha, cli.senha_hash)) { const t = await exigirTotp(email, b); if (t === 'necessario') return send(res, 401, { erro: 'totp_necessario', totp: true }); if (t === 'invalido') return falhou('totp_invalido'); return ok({ tipo: 'cliente', uid: cli.usuario_id, emp: cli.empresa_id, nome: cli.nome || '', email, sh: marcaSenha(cli.senha_hash), ...(cli.trocar_senha ? { trocar: 1 } : {}) }, '/comecar'); }
+      // 1º acesso do comprador sem conta: senha temporária INDIVIDUAL (migration 049) ou,
+      // só em emergência ligada pelo dono, a senha inicial compartilhada. Cria a conta e obriga trocar.
+      // Existindo temporária individual válida p/ o e-mail, a compartilhada NÃO vale p/ ele.
+      if (!dono && !cli) {
+        const temp = await rpc('abacaxi_cli_senha_temp_buscar', { p_email: email }).catch(() => null);
+        const individual = !!(temp && temp.senha_hash);
+        if ((individual && conferirSenha(senha, temp.senha_hash)) ||
+            (!individual && compartilhadaPermitida() && safeEqual(senha, env('CLIENTE_SENHA_INICIAL')))) {
+          const hashInicial = hashSenha(senha);
+          const novo = await rpc('abacaxi_cli_primeiro_acesso', { p_payload: { email, senha_hash: hashInicial } });
+          if (novo && novo.usuario_id) return ok({ tipo: 'cliente', uid: novo.usuario_id, emp: novo.empresa_id, nome: novo.nome || '', email, sh: marcaSenha(hashInicial), trocar: 1 }, '/comecar');
+          return falhou('email_nao_liberado');
+        }
+        if (individual) return falhou();
       }
       if (!dono && !cli) conferirSenha(senha, ''); // mesmo tempo de resposta com ou sem conta
       return falhou();
@@ -194,17 +207,17 @@ async function codigos(req, res, b, o, ok, falhou) {
   if (fraca) return send(res, 400, { erro: 'senha_fraca', msg: fraca });
   if (!(await dentroDoLimite('codc:' + hmac(b.token).slice(0, 24), 5, 900))) return send(res, 429, { erro: 'muitas_tentativas', espera_s: 900 });
   const codigo = String(b.codigo || '').replace(/\D/g, '');
-  if (codigo.length !== 6 || !safeEqual(hmac('cod:' + t.e + ':' + codigo), t.h) || t.f === 'nada') return falhou('codigo_invalido');
+  if (codigo.length !== 6 || !hmacConfere('cod:' + t.e + ':' + codigo, t.h) || t.f === 'nada') return falhou('codigo_invalido');
   const hash = hashSenha(b.senha);
   if (t.f === 'senha' && t.c === 'dono') {
     const d = await rpc('abacaxi_painel_usuario', { p_payload: { op: 'buscar', email: t.e } });
-    if (!d || marcaHash(d.senha_hash) !== t.sh) return send(res, 400, { erro: 'codigo_expirado' });
+    if (!d || !marcaConfere(d.senha_hash, t.sh)) return send(res, 400, { erro: 'codigo_expirado' });
     await rpc('abacaxi_painel_usuario', { p_payload: { op: 'trocar_senha', id: d.id, senha_hash: hash } });
     return ok({ uid: d.id, nome: d.nome || 'Presidente', papel: d.papel, email: t.e, sh: marcaSenha(hash) }, '/');
   }
   if (t.f === 'senha') {
     const c = await rpc('abacaxi_cli_conta_buscar', { p_email: t.e });
-    if (!c || marcaHash(c.senha_hash) !== t.sh) return send(res, 400, { erro: 'codigo_expirado' });
+    if (!c || !marcaConfere(c.senha_hash, t.sh)) return send(res, 400, { erro: 'codigo_expirado' });
     await rpc('abacaxi_cli_trocar_senha', { p_usuario: c.usuario_id, p_hash: hash });
     return ok({ tipo: 'cliente', uid: c.usuario_id, emp: c.empresa_id, nome: c.nome || '', email: t.e, sh: marcaSenha(hash) }, '/comecar');
   }
@@ -216,3 +229,48 @@ async function codigos(req, res, b, o, ok, falhou) {
   }
   return falhou('codigo_invalido');
 }
+
+// ------------------------------------------------------------------ 2FA TOTP (opt-in, migration 055)
+// Sem a migration/sem 2FA ativo, o login segue como antes. Com 2FA ativo, senha certa
+// sem código responde totp_necessario (não conta como erro); código errado conta no limite.
+async function exigirTotp(email, b) {
+  const reg = await rpc('abacaxi_totp', { p_payload: { op: 'buscar', email } }).catch(() => null);
+  if (!reg || !reg.ativo) return 'ok';
+  const codigo = String((b && b.totp) || '').replace(/\D/g, '');
+  if (!codigo) return 'necessario';
+  const segredo = decifrar(reg.segredo_cifrado);
+  const contador = segredo ? verificarTotp(segredo, codigo) : null;
+  if (contador == null || contador <= Number(reg.ultimo_contador)) return 'invalido';
+  const uso = await rpc('abacaxi_totp', { p_payload: { op: 'usar', email, contador } }).catch(() => null);
+  return uso && uso.ok ? 'ok' : 'invalido'; // anti-replay atômico no banco
+}
+async function totp(req, res, b) {
+  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+  const s = await sessaoComEmail(req, email);
+  if (!s) return send(res, 401, { erro: 'sessao' });
+  if (b.acao === 'totp_estado') {
+    const reg = await rpc('abacaxi_totp', { p_payload: { op: 'buscar', email } }).catch(() => null);
+    return send(res, 200, { ativo: !!(reg && reg.ativo), disponivel: reg !== undefined });
+  }
+  if (b.acao === 'totp_iniciar') {
+    const segredo = gerarSegredo();
+    await rpc('abacaxi_totp', { p_payload: { op: 'salvar', email, conta: s.conta, segredo_cifrado: cifrar(segredo) } });
+    return send(res, 200, { segredo, url: urlOtpauth(segredo, email) }); // mostrado uma vez; nasce inativo
+  }
+  const reg = await rpc('abacaxi_totp', { p_payload: { op: 'buscar', email } }).catch(() => null);
+  if (!reg) return send(res, 400, { erro: 'totp_nao_iniciado' });
+  const segredo = decifrar(reg.segredo_cifrado);
+  const contador = segredo ? verificarTotp(segredo, b.codigo) : null;
+  if (contador == null) return send(res, 401, { erro: 'totp_invalido' });
+  if (b.acao === 'totp_ativar') {
+    await rpc('abacaxi_totp', { p_payload: { op: 'ativar', email, contador } });
+    return send(res, 200, { ok: true, ativo: true });
+  }
+  if (b.acao === 'totp_remover') {
+    if (reg.ativo && contador <= Number(reg.ultimo_contador)) return send(res, 401, { erro: 'totp_invalido' });
+    await rpc('abacaxi_totp', { p_payload: { op: 'remover', email } });
+    return send(res, 200, { ok: true, ativo: false });
+  }
+  return send(res, 400, { erro: 'acao' });
+}
+module.exports._totp = { exigirTotp };

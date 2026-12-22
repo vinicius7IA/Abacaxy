@@ -45,7 +45,7 @@
   /* ---------------- moldura ---------------- */
   function moldura(id, corpo) {
     var n = ORDEM.indexOf(id), d = FOTO[id] || 'd1', pct = Math.round(feitos() / ORDEM.length * 100);
-    return '<div class="qz-barra"><i style="width:' + pct + '%"></i></div>' +
+    return '<div class="qz-barra"><i data-estilo="width:' + pct + '%"></i></div>' +
       '<div class="qz-palco"><aside class="qz-foto"><picture><source media="(min-width: 900px)" srcset="/assets/img/login/' + d + '.webp"><img src="/assets/img/login/' + FOTO_M[d] + '.webp" alt=""></picture>' +
       '<div class="qz-foto-txt">' + (n >= 0 ? '<span>Passo ' + (n + 1) + ' de ' + ORDEM.length + '</span>' : '<span>Tudo pronto</span>') + '<ol class="qz-trilha">' + ORDEM.map(function (p, i) { return '<li class="' + (passo(p).feito ? 'ok' : p === id ? 'at' : '') + '" title="' + esc(passo(p).nome || p) + '"></li>'; }).join('') + '</ol></div></aside>' +
       '<section class="qz-tela" key="' + id + '">' + corpo + '</section></div>';
@@ -100,10 +100,10 @@
       ['d4', 'Nada vai ao ar sem você', 'Você aprova cada vídeo antes de publicar.']
     ];
     return '<div class="qz-intro">' + cenas.map(function (c, i) {
-      return '<div class="qz-cena" style="--i:' + i + '"><picture><source media="(min-width: 900px)" srcset="/assets/img/login/' + c[0] + '.webp"><img src="/assets/img/login/' + FOTO_M[c[0]] + '.webp" alt=""></picture><div class="qz-cena-txt"><h2>' + c[1] + '</h2><p>' + c[2] + '</p></div></div>';
+      return '<div class="qz-cena" data-estilo="--i:' + i + '"><picture><source media="(min-width: 900px)" srcset="/assets/img/login/' + c[0] + '.webp"><img src="/assets/img/login/' + FOTO_M[c[0]] + '.webp" alt=""></picture><div class="qz-cena-txt"><h2>' + c[1] + '</h2><p>' + c[2] + '</p></div></div>';
     }).join('') +
-      '<div class="qz-cena qz-cena-fim" style="--i:4"><img class="qz-intro-logo" src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy"><div class="qz-logos"><img class="qz-lg qz-sem" src="/assets/img/marcas/muse-logo.svg" alt="Muse"></div><h2>Leva uns 10 minutos</h2><p>7 passos, um de cada vez.</p><button type="button" class="btn qz-bt" data-q="intro-fim">Vamos começar</button></div>' +
-      '<div class="qz-stories">' + [0, 1, 2, 3, 4].map(function (i) { return '<i style="--i:' + i + '"></i>'; }).join('') + '</div>' +
+      '<div class="qz-cena qz-cena-fim" data-estilo="--i:4"><img class="qz-intro-logo" src="/assets/img/marcas/abacaxy-logo.png" alt="Abacaxy"><div class="qz-logos"><img class="qz-lg qz-sem" src="/assets/img/marcas/muse-logo.svg" alt="Muse"></div><h2>Leva uns 10 minutos</h2><p>7 passos, um de cada vez.</p><button type="button" class="btn qz-bt" data-q="intro-fim">Vamos começar</button></div>' +
+      '<div class="qz-stories">' + [0, 1, 2, 3, 4].map(function (i) { return '<i data-estilo="--i:' + i + '"></i>'; }).join('') + '</div>' +
       '<button type="button" class="qz-pular" data-q="intro-fim">Pular</button></div>';
   };
 

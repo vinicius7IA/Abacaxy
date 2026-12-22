@@ -27,14 +27,14 @@
   function sair(silencio) { guardar(''); EST = null; clearTimeout(timer); $('#app').hidden = true; if (window.ABX_QUIZ) ABX_QUIZ.esconder(); $('#topo-dir').hidden = true; $('#assist-btn').hidden = true; $('#assist').hidden = true; mostrarEntrada(true); if (!silencio) toast('Você saiu.'); }
 
   // ---------- Entrada ----------
-  // Não existe cadastro aberto: o comprador entra com o e-mail da compra + senha inicial e cria a própria senha.
+  // Não existe cadastro aberto: o comprador entra com o e-mail da compra + código/senha temporária individual e cria a própria senha.
   function mostrarEntrada(modo) {
     modo = modo === true || !modo ? 'entrar' : modo;
     $('#entrada').hidden = false;
     $('#f-entrar').hidden = modo !== 'entrar'; $('#esqueci').hidden = modo !== 'esqueci'; $('#f-trocar').hidden = modo !== 'trocar';
     $('#entrada-titulo').textContent = modo === 'trocar' ? 'Crie sua senha' : modo === 'esqueci' ? 'Esqueci a senha' : 'Entrar';
-    $('#entrada-sub').textContent = modo === 'trocar' ? 'Primeiro acesso: troque a senha do grupo por uma só sua. Depois disso a senha inicial deixa de valer para a sua conta.'
-      : modo === 'esqueci' ? '' : 'Use o e-mail da sua compra e a senha que você recebeu no grupo.';
+    $('#entrada-sub').textContent = modo === 'trocar' ? 'Primeiro acesso: troque a senha temporária por uma só sua. Depois disso ela deixa de valer para a sua conta.'
+      : modo === 'esqueci' ? '' : 'Use o e-mail da sua compra e a senha temporária que você recebeu, ou peça o código por e-mail em Esqueci a senha.';
     $('#entrada-sub').hidden = modo === 'esqueci';
   }
   $('#ir-esqueci').onclick = function (e) {
@@ -90,8 +90,21 @@
   };
   $('#f-entrar').onsubmit = function (e) {
     e.preventDefault(); var f = e.target, b = f.querySelector('button'); var m = $('#m-entrar'); m.textContent = ''; b.disabled = true;
-    fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: f.email.value, senha: f.senha.value }) })
-      .then(function (r) { return r.json().then(function (j) { if (r.status === 429) throw new Error('Muitas tentativas. Espere alguns minutos.'); if (j.erro === 'email_nao_liberado') throw new Error('Esse e-mail ainda não foi liberado. Use o e-mail da compra ou fale com a equipe no grupo.'); if (!r.ok) throw new Error('E-mail ou senha incorretos.'); return j; }); })
+    var tentar = function (totp) {
+      var dados = { email: f.email.value, senha: f.senha.value }; if (totp) dados.totp = totp;
+      return fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) })
+        .then(function (r) { return r.json().then(function (j) { j._st = r.status; return j; }); });
+    };
+    tentar('')
+      .then(function (j) {
+        if (j.erro === 'totp_necessario') {
+          var cod = (window.prompt('Digite o código de 6 números do seu app autenticador (2FA):') || '').replace(/\D/g, '');
+          if (cod.length !== 6) throw new Error('Código do autenticador não digitado. Tente entrar de novo.');
+          return tentar(cod);
+        }
+        return j;
+      })
+      .then(function (j) { if (j._st === 429) throw new Error('Muitas tentativas. Espere alguns minutos.'); if (j.erro === 'email_nao_liberado') throw new Error('Esse e-mail ainda não foi liberado. Use o e-mail da compra ou fale com a equipe no grupo.'); if (j.erro === 'totp_invalido') throw new Error('Código do autenticador incorreto ou já usado.'); if (j._st >= 400) throw new Error('E-mail ou senha incorretos.'); return j; })
       .then(function (j) {
         if (j.tipo === 'cliente') { guardar(j.token); f.reset(); iniciar(); return; }
         try { localStorage.setItem('abacaxy_token', j.token); } catch (x) {}
@@ -226,6 +239,10 @@
         '<section class="cartao"><h2>Conexões</h2><div class="temas">' + Object.keys(nomes).map(function (k) {
           return '<div class="tema"><div><strong>' + nomes[k] + '</strong><p>' + (c[k] ? esc(c[k].status === 'conectado' ? 'conectado' : 'com erro: ' + (c[k].erro || '')) : 'não conectado') + '</p></div>' + (c[k] ? '<button class="btn fantasma" data-desconectar="' + k + '" type="button">Desconectar</button>' : '') + '</div>';
         }).join('') + '</div></section>' +
+        '<section class="cartao"><h2>Equipe</h2><p class="sub">Quem entra na sua empresa no Abacaxy. Convide outra pessoa: ela entra com o e-mail dela e uma senha temporária, e troca a senha no primeiro acesso.</p><div class="temas">' +
+        (EST.usuarios || []).map(function (u) { return '<div class="tema"><div><strong>' + esc(u.nome || u.email) + '</strong><p>' + esc(u.email) + '</p></div><button class="btn fantasma" data-remover-usuario="' + esc(u.email) + '" type="button">Remover</button></div>'; }).join('') +
+        '</div><form class="form" id="f-convidar"><label>Nome<input name="nome" required maxlength="120"></label><label>E-mail<input name="email" type="email" required autocomplete="email"></label><button class="btn sec" type="submit">Convidar para a equipe</button><p class="msg"></p></form></section>' +
+        (EST.plano ? '<section class="cartao"><h2>Seu plano</h2><p class="sub">' + esc(EST.plano.nome) + ' · Equipe: ' + EST.plano.uso.usuarios.uso + ' de ' + EST.plano.uso.usuarios.limite + ' usuários · Vídeos em produção: ' + EST.plano.uso.videos_abertos.uso + ' de ' + EST.plano.uso.videos_abertos.limite + '.</p></section>' : '') +
         '<section class="cartao"><h2>Suporte humano</h2><p class="sub">Travou em algum passo, algo deu erro ou o assistente não resolveu? Fale com uma pessoa da equipe. Mande o e-mail da compra, o passo em que você está e um print do erro. Nunca mande sua senha nem a chave do Muse.</p>' +
         (function () { var s = EST.suporte || {}; var botoes = ''; if (s.whatsapp_url) botoes += '<a class="btn" href="' + esc(s.whatsapp_url) + '" target="_blank" rel="noopener">Falar no WhatsApp</a>'; if (s.email) botoes += '<a class="btn sec" href="mailto:' + esc(s.email) + '?subject=' + encodeURIComponent('Ajuda com o Abacaxy') + '">Mandar e-mail</a>'; return (botoes ? '<div class="linha-btns">' + botoes + '</div>' : '<p class="sub">Canal de suporte em configuração. Use o grupo de alunos enquanto isso.</p>') + (s.horario ? '<p class="sub">Horário de atendimento: ' + esc(s.horario) + '</p>' : ''); })() +
         '</section>' +
@@ -253,7 +270,7 @@
       if (window.ABX_QUIZ && !nativa(y)) return viaMuse('youtube', 3, 'Conecte o seu canal do YouTube', 'O seu Muse conecta o canal com você. Ainda não tem canal? Ele ajuda a criar.', y);
       return '<div class="tela-passo">' + cab(3, 'Conecte o seu canal do YouTube', 'Você autoriza no próprio Google. O Abacaxy lê o que o canal já postou (para não repetir tema) e envia os vídeos como NÃO LISTADOS para você aprovar.') +
         '<section class="cartao">' + (y && y.status === 'conectado' ? contaCard(y.conta.foto, y.conta.titulo, [y.conta.handle, y.conta.inscritos == null ? 'inscritos ocultos' : fmt(y.conta.inscritos) + ' inscritos', fmt(y.conta.videos) + ' vídeos'].filter(Boolean).join(' · ')) + '<div class="linha-btns"><button class="btn fantasma" data-desconectar="youtube" type="button">Desconectar</button></div>'
-          : (y && y.status === 'erro' ? '<div class="aviso erro">' + esc(y.erro) + '</div>' : '') + (EST.disponivel.youtube ? '<button class="btn" type="button" data-oauth="youtube_iniciar">Conectar com o Google</button><p class="sub" style="margin-top:12px">Permissões pedidas: ver o canal, enviar vídeos e mudar a visibilidade (para agendar só o que você aprovar).</p>' : '<div class="aviso">Não disponível: o Abacaxy ainda não ativou a conexão com o Google/YouTube. Assim que estiver ativa, este botão aparece aqui.</div>')) + '</section></div>';
+          : (y && y.status === 'erro' ? '<div class="aviso erro">' + esc(y.erro) + '</div>' : '') + (EST.disponivel.youtube ? '<button class="btn" type="button" data-oauth="youtube_iniciar">Conectar com o Google</button><p class="sub" data-estilo="margin-top:12px">Permissões pedidas: ver o canal, enviar vídeos e mudar a visibilidade (para agendar só o que você aprovar).</p>' : '<div class="aviso">Não disponível: o Abacaxy ainda não ativou a conexão com o Google/YouTube. Assim que estiver ativa, este botão aparece aqui.</div>')) + '</section></div>';
     },
     instagram: function () {
       var g = conexao('instagram'), p = EST.empresa.perfil || {};
@@ -314,7 +331,7 @@
     var p = EST.empresa.perfil || {};
     var fmtSel = p.formato === 'ambos' ? '<label>Formato<select id="sel-formato"><option value="longo">Vídeo longo</option><option value="short">Short / Reels</option></select></label>' : '';
     return '<div class="' + (compacto ? '' : 'cartao ') + 'tela-passo">' +
-      '<div class="linha-btns" style="margin-top:0"><button class="btn" type="button" id="b-sugestoes">Sugerir temas a partir do meu canal</button></div>' +
+      '<div class="linha-btns" data-estilo="margin-top:0"><button class="btn" type="button" id="b-sugestoes">Sugerir temas a partir do meu canal</button></div>' +
       (TEMAS ? (TEMAS.erro ? '<div class="aviso erro">' + esc(TEMAS.erro) + '</div>' : '<p class="sub">Li ' + fmt(TEMAS.lidos) + ' vídeos do seu canal. Temas que você ainda não fez:</p><div class="temas">' + TEMAS.lista.map(function (t, i) { return '<div class="tema"><div><strong>' + esc(t.tema) + '</strong><p>' + esc(t.por_que || '') + '</p></div><button class="btn sec" type="button" data-produzir="' + i + '">Produzir</button></div>'; }).join('') + '</div>') : '') +
       '<form class="form" id="f-tema"><label>Ou escreva um tema <small>(só o assunto, sem prompt)</small><input name="tema" maxlength="300" placeholder="Ex.: A história de Davi e Golias"></label>' + fmtSel + '<button class="btn sec" type="submit">Produzir este tema</button><p class="msg"></p></form></div>';
   }
@@ -341,7 +358,7 @@
     if (s.pauta) saidas += '<details class="saida"><summary>Pauta</summary><pre>' + esc('Títulos: ' + (s.pauta.titulos || []).join(' | ') + '\n\nGancho: ' + (s.pauta.gancho || '') + '\n\n' + (s.pauta.partes || []).map(function (p, i) { return (i + 1) + '. ' + p.titulo + '\n' + (p.pontos || []).map(function (x) { return '   - ' + x; }).join('\n'); }).join('\n') + '\n\nThumbnail: "' + ((s.pauta.thumbnail || {}).texto || '') + '" · ' + ((s.pauta.thumbnail || {}).visual || '')) + '</pre></details>';
     if (s.roteiro) saidas += '<details class="saida"><summary>Roteiro' + (s.roteiro.palavras ? ' · ' + fmt(s.roteiro.palavras) + ' palavras' + (s.roteiro.minutos_estimados ? ' (~' + String(s.roteiro.minutos_estimados).replace('.', ',') + ' min)' : '') : '') + (s.roteiro.texto ? '' : ' · ' + (s.roteiro.partes || []).length + '/' + s.roteiro.total + ' partes') + '</summary><pre>' + esc(s.roteiro.texto || (s.roteiro.partes || []).join('\n\n')) + '</pre></details>';
     if (s.seo) saidas += '<details class="saida"><summary>SEO</summary><pre>' + esc('Título: ' + s.seo.titulo + '\n\n' + s.seo.descricao + '\n\nTags: ' + (s.seo.tags || []).join(', ') + ((s.seo.produtos_shopee || []).length ? '\n\nProdutos Shopee: ' + s.seo.produtos_shopee.map(function (p) { return p.nome; }).join('; ') : '')) + '</pre></details>';
-    if ((s.thumbnail || {}).url) saidas += '<img src="' + esc(s.thumbnail.url) + '" alt="Thumbnail" style="max-width:360px;border-radius:10px" referrerpolicy="no-referrer">';
+    if ((s.thumbnail || {}).url) saidas += '<img src="' + esc(s.thumbnail.url) + '" alt="Thumbnail" data-estilo="max-width:360px;border-radius:10px" referrerpolicy="no-referrer">';
     var aprova = '';
     if (et && et.id === 'aprovacao') {
       aprova = '<div class="aprovar"><h3>Assista e decida</h3>' + (yt ? '<div class="player' + (v.formato === 'short' ? ' vert' : '') + '"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(yt) + '" title="Vídeo não listado" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>' : '') +
@@ -386,6 +403,7 @@
       fazer = api('perfil', { perfil: dados }).then(proximo);
     } else if (f.id === 'f-formato') fazer = api('perfil', { perfil: dados }).then(proximo);
     else if (f.id === 'f-tema') { if (String(dados.tema || '').trim().length < 4) { msg(f, 'Escreva o tema.'); return; } fazer = criarVideo(dados.tema); }
+    else if (f.id === 'f-convidar') fazer = api('convidar_usuario', dados).then(function (j) { prompt('Senha temporária de ' + j.email + ' (aparece só esta vez; ela troca no primeiro acesso). Copie e mande para a pessoa:', j.senha_temporaria); return recarregar(); });
     else if (f.id === 'f-excluir') {
       if (!confirm('Excluir a conta e todos os dados no Abacaxy? Não dá para desfazer.')) return;
       fazer = api('excluir_conta', dados).then(function () { sair(true); toast('Conta excluída.'); });
@@ -416,6 +434,9 @@
       b.disabled = true; api(b.dataset.oauth).then(function (j) { if (j.url) location.href = j.url; else { toast(j.indisponivel || 'Não disponível.', 6000); b.disabled = false; } }).catch(function (x) { toast(x.message); b.disabled = false; });
     } else if (b.dataset.pular || b.dataset.despular) {
       api(b.dataset.pular ? 'pular' : 'despular', { tipo: b.dataset.pular || b.dataset.despular }).then(b.dataset.pular ? proximo : recarregar).catch(function (x) { toast(x.message); });
+    } else if (b.dataset.removerUsuario) {
+      if (!confirm('Remover o acesso de ' + b.dataset.removerUsuario + '? A pessoa não entra mais na sua empresa.')) return;
+      b.disabled = true; api('remover_usuario', { email: b.dataset.removerUsuario }).then(function () { toast('Acesso removido.'); return recarregar(); }).catch(function (x) { toast(x.message); b.disabled = false; });
     } else if (b.dataset.desconectar) {
       if (!confirm('Desconectar? O Abacaxy para de usar essa conta até você conectar de novo.')) return;
       api('desconectar', { tipo: b.dataset.desconectar }).then(function () { if (b.dataset.desconectar === 'muse') LINK = null; toast('Desconectado.'); return recarregar(); }).catch(function (x) { toast(x.message); });

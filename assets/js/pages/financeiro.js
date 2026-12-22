@@ -67,7 +67,7 @@
     if (!ks.length) return '<p class="caption">Sem lançamentos no período.</p>';
     return ks.map(function (k) {
       var v = mapa[k], pct = total ? Math.abs(v) / total * 100 : 0;
-      return '<div class="fin-bar"><div class="fin-bar-top"><span>' + esc(k) + '</span><b class="num">' + U.fmtBRL(v) + '</b></div><div class="progress"><i style="width:' + Math.max(pct, 1).toFixed(1) + '%' + (v < 0 ? ';background:var(--danger,#f87171)' : '') + '"></i></div></div>';
+      return '<div class="fin-bar"><div class="fin-bar-top"><span>' + esc(k) + '</span><b class="num">' + U.fmtBRL(v) + '</b></div><div class="progress"><i data-estilo="width:' + Math.max(pct, 1).toFixed(1) + '%' + (v < 0 ? ';background:var(--danger,#f87171)' : '') + '"></i></div></div>';
     }).join('');
   }
 

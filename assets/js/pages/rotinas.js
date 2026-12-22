@@ -250,7 +250,7 @@
         '<div class="kv-row"><span class="kv-key">Empresas na fila</span><span class="kv-value">' + totalFila + '</span></div>' +
         '<div class="kv-row"><span class="kv-key">Abordadas até 06/12/2026</span><span class="kv-value">' + (prosp.abordadas_ate_06_12 != null ? prosp.abordadas_ate_06_12 : '—') + '</span></div>' +
         '<div class="kv-row"><span class="kv-key">Respostas até 06/12/2026</span><span class="kv-value">' + (prosp.respostas_ate_06_12 != null ? prosp.respostas_ate_06_12 : '—') + '</span></div>' +
-        '<div class="kv-row"><span class="kv-key">Planilha</span><span class="kv-value" style="font-weight:400">' + esc(prosp.planilha_nome || 'Prospecção') + ' <span class="mono">' + esc(prosp.planilha_id || '') + '</span></span></div>' +
+        '<div class="kv-row"><span class="kv-key">Planilha</span><span class="kv-value" data-estilo="font-weight:400">' + esc(prosp.planilha_nome || 'Prospecção') + ' <span class="mono">' + esc(prosp.planilha_id || '') + '</span></span></div>' +
         '</div>' +
         '<p class="caption mt-3">Rotina: ' + esc('dobra-prospeccao-7-dias') + ' · diária às 10:02:52, 07–13/12/2026, 3 empresas/dia, 3 mensagens humanizadas cada, sem preço na DM. Status: ativa (cron verificado), última execução não registrada · a primeira rodada é em 07/12.</p>' +
         '<p class="source-line">Fonte: ' + esc(prosp.fonte || '') + ' · ' + fmtDate(prosp.atualizado_em) + '</p></div>';
@@ -432,7 +432,7 @@
       (tem ? '<span class="mc-cont">' + bat + ' de ' + esc_.length + ' marcos</span>' : '') + '</div>' +
       (!tem ? '' : '<ol class="mc-escada">' + esc_.map(function (m, i) {
         var feito = tem && atual >= m, ag = tem && i === bat, d = feito ? quandoBateu(serie, m) : null;
-        return '<li class="' + (feito ? 'ok' : ag ? 'at' : '') + (DESTAQUE[tipo] === m ? ' mc-dest' : '') + '"' + (ag ? ' style="--pc:' + pct.toFixed(1) + '%"' : '') + ' title="' + esc(curto(m, brl)) + (DESTAQUE[tipo] === m ? ' · monetização' : '') + (d ? ' · batido em ' + esc(fmtDate(d)) : '') + '">' +
+        return '<li class="' + (feito ? 'ok' : ag ? 'at' : '') + (DESTAQUE[tipo] === m ? ' mc-dest' : '') + '"' + (ag ? ' data-estilo="--pc:' + pct.toFixed(1) + '%"' : '') + ' title="' + esc(curto(m, brl)) + (DESTAQUE[tipo] === m ? ' · monetização' : '') + (d ? ' · batido em ' + esc(fmtDate(d)) : '') + '">' +
           '<i>' + (feito ? '✓' : '') + '</i><span>' + curto(m, false).replace(' milhão', ' mi') + '</span></li>';
       }).join('') + '</ol>') +
       '<p class="mc-rodape">' + (!tem ? esc(faltaMotivo) : !prox ? 'Todos os marcos batidos.' :
@@ -488,7 +488,7 @@
     var anel = media == null ? 0 : media;
     var html = '<div class="page-head"><h1 class="page-title">Metas e marcos</h1><p>Os marcos de cada canal e as metas da empresa, com números reais. Sem dado, aparece "não disponível".</p></div>' + marcosHtml() +
       '<h2 class="section-title mt-5">Metas da empresa</h2>' +
-      '<div class="ob-topo"><div class="card ob-anel-card"><div class="ob-anel" style="--p:' + anel.toFixed(1) + '"><div><b>' + pctTxt(media) + '</b><small>progresso médio</small></div></div></div>' +
+      '<div class="ob-topo"><div class="card ob-anel-card"><div class="ob-anel" data-estilo="--p:' + anel.toFixed(1) + '"><div><b>' + pctTxt(media) + '</b><small>progresso médio</small></div></div></div>' +
       '<div class="ob-kpis"><div class="card"><span class="kpi-label">Metas</span><div class="kpi-value">' + ms.length + '</div></div>' +
       '<div class="card"><span class="kpi-label">Concluídas</span><div class="kpi-value ag-v-ok">' + concl + '</div></div>' +
       '<div class="card"><span class="kpi-label">Em andamento</span><div class="kpi-value">' + (comDado.length - concl) + '</div></div>' +
@@ -501,7 +501,7 @@
           return '<div class="ob-linha"><div class="ob-nome">' + (m.logo ? '<img src="' + esc(m.logo) + '" alt="" loading="lazy">' : '') + '<div><b>' + esc(m.titulo) + '</b><small>' + esc(m.sub || '') + (dias != null ? ' · ' + (dias >= 0 ? dias + ' dias até ' + fmtDate(m.prazo) : 'prazo vencido em ' + fmtDate(m.prazo)) : '') + '</small></div></div>' +
             '<div class="ob-barras">' + (m.barras || []).map(function (b) {
               var tem = b.atual != null, pc = tem && b.alvo ? Math.min(100, b.atual / b.alvo * 100) : 0;
-              return '<div class="ob-b"><div class="ob-b-l"><span>' + esc(b.rot) + '</span><b>' + (tem ? b.fmt(b.atual) : 'não disponível') + ' <small>/ ' + b.fmt(b.alvo) + '</small></b></div><div class="ob-bar"><i style="width:' + (tem ? Math.max(pc, 1) : 0) + '%"></i></div></div>';
+              return '<div class="ob-b"><div class="ob-b-l"><span>' + esc(b.rot) + '</span><b>' + (tem ? b.fmt(b.atual) : 'não disponível') + ' <small>/ ' + b.fmt(b.alvo) + '</small></b></div><div class="ob-bar"><i data-estilo="width:' + (tem ? Math.max(pc, 1) : 0) + '%"></i></div></div>';
             }).join('') + '</div><div class="ob-pct">' + (pctMeta(m) == null ? '<span class="caption">sem dado</span>' : pctTxt(pctMeta(m))) + '</div></div>';
         }).join('') + '</div>';
     });

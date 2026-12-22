@@ -6,6 +6,7 @@ process.env.SUPABASE_URL = 'https://exemplo.supabase.co';
 process.env.SUPABASE_ANON_KEY = 'anon-de-teste';
 process.env.ABACAXI_API_KEY = 'chave-de-teste';
 process.env.CLIENTE_SENHA_INICIAL = 'inicial-de-teste-123';
+process.env.CLIENTE_SENHA_INICIAL_COMPARTILHADA = '1'; // legado de emergência ligado só neste teste
 
 const assert = require('assert');
 const { sign, verify, hashSenha, conferirSenha, senhaFraca, cifrar, decifrar } = require('../api/_lib');

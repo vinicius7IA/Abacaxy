@@ -11,14 +11,7 @@
   'use strict';
   if (typeof document === 'undefined') return;
 
-  var css = document.createElement('style');
-  css.textContent =
-    '.vcapa{position:relative;overflow:hidden}' +
-    '.vcapa>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;margin:0;box-shadow:none;background:#000}' +
-    '.vcapa>img.vcapa-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;margin:0;z-index:1;pointer-events:none;transition:opacity .35s ease}' +
-    '.vcapa.tocando>img.vcapa-img{opacity:0}' +
-    'video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}';
-  document.head.appendChild(css);
+  // O CSS (.vcapa) vive em assets/css/videos.css: o CSP nao libera <style> inline.
 
   function preparar(v) {
     if (v.__vcapa || !v.hasAttribute('autoplay')) return;

@@ -88,12 +88,12 @@
     return '<div class="bk-cores">' + lista.map(function (c) {
       if (typeof c === 'string') c = [c];
       var hex = c[0];
-      return '<button type="button" class="bk-cor" data-cor="' + esc(hex) + '" title="Copiar ' + esc(hex) + '"><i style="background:' + esc(hex) + ';color:' + (claro(hex) ? '#0b0f14' : '#fff') + '"><span>Copiar</span></i><b>' + esc(c[1] || hex) + '</b><small>' + esc(c[1] ? hex : 'toque para copiar') + (c[2] ? ' · ' + esc(c[2]) : '') + '</small></button>';
+      return '<button type="button" class="bk-cor" data-cor="' + esc(hex) + '" title="Copiar ' + esc(hex) + '"><i data-estilo="background:' + esc(hex) + ';color:' + (claro(hex) ? '#0b0f14' : '#fff') + '"><span>Copiar</span></i><b>' + esc(c[1] || hex) + '</b><small>' + esc(c[1] ? hex : 'toque para copiar') + (c[2] ? ' · ' + esc(c[2]) : '') + '</small></button>';
     }).join('') + '</div>';
   }
   function tipografia(fonte, uso) {
     var familia = /montserrat/i.test(fonte || '') ? 'Montserrat,sans-serif' : 'inherit';
-    return '<div class="bk-tipo" style="font-family:' + familia + '"><span class="bk-aa">Aa</span><div><b>' + esc(fonte) + '</b><p>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</p>' + (uso ? '<small>' + esc(uso) + '</small>' : '') + '</div></div>';
+    return '<div class="bk-tipo" data-estilo="font-family:' + familia + '"><span class="bk-aa">Aa</span><div><b>' + esc(fonte) + '</b><p>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</p>' + (uso ? '<small>' + esc(uso) + '</small>' : '') + '</div></div>';
   }
 
   function livroCanal(c, it) {

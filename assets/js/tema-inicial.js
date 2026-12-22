@@ -1,0 +1,1 @@
+try{if(localStorage.getItem('abacaxy_tema')==='claro'){document.documentElement.setAttribute('data-tema','claro');document.querySelector('meta[name=theme-color]').setAttribute('content','#f4f7fb')}}catch(e){}

@@ -7,7 +7,7 @@
 //   POST /api/checkout/infinitepay   {produto, nome, email, whatsapp?} -> {order_nsu, checkout_url}
 //   POST /api/webhooks/infinitepay   webhook da InfinitePay -> grava evento, confirma e libera (idempotente)
 const crypto = require('crypto');
-const { env, rpc, send, emailValido } = require('./_lib');
+const { env, rpc, send, emailValido, enviarEmail } = require('./_lib');
 
 const API = 'https://api.checkout.infinitepay.io';
 // Preço no servidor (centavos). Mudar oferta = mudar aqui + página de vendas, nunca aceitar valor do cliente.
@@ -44,6 +44,28 @@ function decidirLiberacao(pedido, check) {
   const pago = Number(check.paid_amount != null ? check.paid_amount : check.amount);
   if (!Number.isFinite(pago) || pago < Number(pedido.valor_centavos)) return { liberar: false, motivo: 'valor_divergente' };
   return { liberar: true, motivo: 'pago_confirmado' };
+}
+
+// Boas-vindas pós-compra (puro p/ teste): só depois da liberação confirmada no banco.
+// Sem senha no e-mail: o primeiro acesso é pelo código enviado ao e-mail da compra.
+function montarBoasVindas({ nome, email } = {}) {
+  const primeiro = String(nome || '').trim().split(/\s+/)[0] || '';
+  const url = baseUrl() + '/comecar';
+  const assunto = 'Bem-vindo ao Abacaxy — seu acesso foi liberado';
+  const texto = (primeiro ? 'Olá, ' + primeiro + '!\n\n' : 'Olá!\n\n') +
+    'Seu pagamento foi confirmado e o acesso ao Abacaxy já está liberado para este e-mail (' + String(email || '') + ').\n\n' +
+    'Para entrar pela primeira vez: abra ' + url + ', informe este mesmo e-mail e peça o código de acesso. ' +
+    'Depois é só seguir os passos da tela (conectar seus canais e o seu Muse).\n\n' +
+    'Guarde este e-mail: é ele que libera a sua conta. Se travar em algum passo, responda a este e-mail ou fale com o suporte na sua área do cliente.';
+  const html = '<p>' + texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>') + '</p>';
+  return { assunto, texto, html };
+}
+
+// Evento do webhook -> status do pedido (puro p/ teste). Estorno/contestação suspendem
+// o acesso no banco (migration 050); cancelado/falhou sem pagamento não suspendem.
+function statusDoEvento(tipo) {
+  return { refunded: 'estornado', chargeback: 'contestado', contested: 'contestado',
+    canceled: 'cancelado', cancelled: 'cancelado', payment_failed: 'falhou', expired: 'expirado' }[tipo] || null;
 }
 
 async function chamarInfinitePay(caminho, corpo) {
@@ -101,10 +123,13 @@ async function webhook(req, res) {
     const gravado = await rpc('abacaxi_pagamento_evento', { p_payload: { order_nsu, transaction_nsu, invoice_slug: slug, tipo, bruto: ev } });
     if (gravado && gravado.duplicado) return send(res, 200, { ok: true, duplicado: true });
     if (tipo !== 'paid' && tipo !== 'settled') {
-      if (['refunded', 'canceled', 'payment_failed'].includes(tipo)) {
-        await rpc('abacaxi_pedido_status', { p_payload: { order_nsu, status: tipo === 'refunded' ? 'estornado' : tipo === 'canceled' ? 'cancelado' : 'falhou' } }).catch(() => {});
+      const status = statusDoEvento(tipo);
+      let suspenso = false;
+      if (status) {
+        const r = await rpc('abacaxi_pedido_status', { p_payload: { order_nsu, status } }).catch(() => null);
+        suspenso = !!(r && r.suspenso);
       }
-      return send(res, 200, { ok: true, tipo });
+      return send(res, 200, { ok: true, tipo, suspenso });
     }
     // Webhook não tem assinatura: confirmar servidor-a-servidor antes de liberar qualquer acesso.
     const check = await chamarInfinitePay('/payment_check', { handle: env('INFINITEPAY_HANDLE'), order_nsu, transaction_nsu, slug });
@@ -113,7 +138,11 @@ async function webhook(req, res) {
     if (!decisao.liberar) return send(res, 200, { ok: true, liberado: false, motivo: decisao.motivo });
     // Marca pago + libera comprador (cliente_compradores) numa transação só no banco; repetir não duplica.
     const r = await rpc('abacaxi_pedido_pago', { p_payload: { order_nsu, transaction_nsu, invoice_slug: slug, paid_amount_centavos: Number(check.paid_amount != null ? check.paid_amount : check.amount), installments: check.installments || null, capture_method: check.capture_method || null } });
-    return send(res, 200, { ok: true, liberado: true, resultado: r });
+    // Boas-vindas só na liberação de verdade (duplicado/idempotente retorna antes, sem reenviar).
+    // Falha de e-mail nunca desfaz a liberação nem faz a InfinitePay reenviar o webhook.
+    let boasVindas = false;
+    try { if (pedido && emailValido(pedido.email || '')) boasVindas = await enviarEmail({ para: pedido.email, ...montarBoasVindas(pedido) }); } catch (_) {}
+    return send(res, 200, { ok: true, liberado: true, boas_vindas: boasVindas, resultado: r });
   } catch (e) {
     // 400 faz a InfinitePay não reenviar em loop por erro nosso de formato; falha transitória = 500 p/ reenvio.
     if (/PGRST202|abacaxi_pedido|abacaxi_pagamento/.test(e.message)) return send(res, 503, { erro: 'pagamento_sem_banco' });
@@ -121,4 +150,4 @@ async function webhook(req, res) {
   }
 }
 
-module.exports = { PRODUTOS, ativo, montarLink, decidirLiberacao, novoOrderNsu, checkout, webhook };
+module.exports = { PRODUTOS, ativo, montarLink, decidirLiberacao, montarBoasVindas, statusDoEvento, novoOrderNsu, checkout, webhook };

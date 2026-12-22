@@ -889,7 +889,7 @@
         if (bt) bt.disabled = false;
         if (!j.ok && j.erro === 'email_nao_configurado') {
           av.innerHTML = cod.modo === 'cadastro'
-            ? 'O envio de código por e-mail ainda não está ligado. Por enquanto, volte e toque em <b>Entrar com e-mail</b>: use o e-mail da compra e a senha inicial que está no grupo de alunos do WhatsApp.'
+            ? 'O envio de código por e-mail ainda não está ligado. Por enquanto, volte e toque em <b>Entrar com e-mail</b>: use o e-mail da compra e a senha temporária individual que você recebeu (ou peça uma no grupo de alunos do WhatsApp).'
             : 'O envio de código por e-mail ainda não está ligado. Peça a troca de senha no grupo de alunos do WhatsApp.';
           av.hidden = false; medir(); return false;
         }
@@ -1043,9 +1043,21 @@
         if (erro) erro.textContent = '';
         carregandoLogin(true);
         var email = emf ? emf.value.trim().toLowerCase() : '';
-        postLogin(email ? { email: email, senha: input.value } : { senha: input.value })
-          .then(function (j) { input.value = ''; return email && j.token ? oferecer(j, email) : concluir(j); })
-          .catch(function (err) { falha(err, erro); input.select(); });
+        var totpEl = DOC.getElementById('login-totp');
+        var dados = email ? { email: email, senha: input.value } : { senha: input.value };
+        if (totpEl && totpEl.value) dados.totp = totpEl.value.replace(/\D/g, '');
+        postLogin(dados)
+          .then(function (j) { input.value = ''; if (totpEl) totpEl.value = ''; return email && j.token ? oferecer(j, email) : concluir(j); })
+          .catch(function (err) {
+            if (err.message === 'totp_necessario' || err.message === 'totp_invalido') {
+              var campo = DOC.getElementById('login-totp-campo'); if (campo) campo.hidden = false;
+              carregandoLogin(false);
+              if (erro) erro.textContent = err.message === 'totp_necessario' ? 'Digite o código de 6 números do seu app autenticador e toque em Entrar de novo.' : 'Código do autenticador incorreto ou já usado. Confira e tente de novo.';
+              medir(); if (totpEl) { totpEl.value = ''; totpEl.focus(); }
+              return;
+            }
+            falha(err, erro); input.select();
+          });
         return;
       }
       if (erro) erro.textContent = 'O servidor não respondeu. Confira a internet e tente de novo em instantes.';

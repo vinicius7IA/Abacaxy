@@ -162,7 +162,7 @@
       return PL + (W - PL - PR) * (tMs(iso) - t0) / (t1 - t0);
     };
 
-    var s = svgAbrir(opts.ariaLabel || 'Gráfico', id).replace('<svg ', '<svg style="--c' + id + ':' + cor + '" ');
+    var s = svgAbrir(opts.ariaLabel || 'Gráfico', id).replace('<svg ', '<svg data-estilo="--c' + id + ':' + cor + '" ');
     s += gradeHorizontal(esc_, yPara);
 
     /* Rótulos do eixo X: até 5 datas redondas. */
@@ -212,7 +212,7 @@
     var leg = '';
     if (opts.legenda !== false && (ref.length || pontos.length)) {
       leg = '<div class="chart-legend">' +
-        '<span><i style="background:' + cor + '"></i>' + esc(opts.serieLabel || 'Medido') + '</span>' +
+        '<span><i data-estilo="background:' + cor + '"></i>' + esc(opts.serieLabel || 'Medido') + '</span>' +
         (ref.length ? '<span><i class="dash"></i>' + esc(opts.referenciaLabel || 'Ritmo necessário (referência, não é dado)') + '</span>' : '') +
         (meta != null ? '<span><i class="dash gray"></i>Meta</span>' : '') + '</div>';
     }
@@ -236,7 +236,7 @@
     var slot = (W - PL - PR) / n;
     var barW = Math.min(64, slot * 0.46);
 
-    var s = svgAbrir(opts.ariaLabel || 'Gráfico de barras', id).replace('<svg ', '<svg style="--c' + id + ':' + cor + '" ');
+    var s = svgAbrir(opts.ariaLabel || 'Gráfico de barras', id).replace('<svg ', '<svg data-estilo="--c' + id + ':' + cor + '" ');
     s += gradeHorizontal(esc_, yPara);
     s += linhaMeta(yPara, meta, opts.metaLabel || '');
 
@@ -272,7 +272,7 @@
       var pct = Math.max(0, Math.min(100, Number(it.pct) || 0));
       html += '<div class="hbar" tabindex="0" data-tt-data="' + esc(it.rotulo) + '" data-tt-valor="' + esc(it.texto || '') + '" data-tt-fonte="' + esc(it.fonte || '') + '">' +
         '<div class="hbar-top"><span class="hbar-label">' + esc(it.rotulo) + '</span><span class="hbar-pct num">' + esc(fmtPctFino(pct)) + '</span></div>' +
-        '<div class="hbar-track"><div class="hbar-fill" style="width:' + (pct > 0 ? Math.max(pct, 1.5) : 0) + '%"></div></div>' +
+        '<div class="hbar-track"><div class="hbar-fill" data-estilo="width:' + (pct > 0 ? Math.max(pct, 1.5) : 0) + '%"></div></div>' +
         (it.texto ? '<div class="hbar-sub">' + esc(it.texto) + '</div>' : '') + '</div>';
     });
     html += '</div>';

@@ -1,7 +1,7 @@
 /* admin.js · #/admin · Modo administrador (só o dono).
    Mostra todos os clientes, os e-mails liberados para o 1º acesso e permite redefinir senha.
-   Tudo vem do servidor (/api/acao admin_*). Nenhuma senha aparece aqui: a redefinição volta para a
-   senha inicial que fica só na Vercel, e o cliente é obrigado a criar outra no próximo acesso. */
+   Tudo vem do servidor (/api/acao admin_*). Senha temporária é individual, gerada no servidor e
+   mostrada UMA vez aqui (prompt copiável) p/ o dono entregar ao comprador; ele cria a própria no 1º acesso. */
 (function () {
   'use strict';
   var A = window.Abacaxi; if (!A) return;
@@ -45,7 +45,7 @@
 
         '<div class="grid grid-2 adm-grid">' +
           '<div class="card"><div class="card-head"><h3 class="card-title">Liberar compradores</h3></div>' +
-            '<p class="secondary">Cole os e-mails usados na compra (um por linha, ou separados por vírgula). A pessoa entra em <b>/entrar</b> com o e-mail e a senha inicial do grupo e cria a própria senha.</p>' +
+            '<p class="secondary">Cole os e-mails usados na compra (um por linha, ou separados por vírgula). Depois gere a <b>senha temporária individual</b> de cada pessoa na lista ao lado e entregue a ela: ela entra em <b>/entrar</b> com e-mail + temporária e cria a própria senha.</p>' +
             '<form id="adm-lib" class="acesso-form">' +
               '<label class="caption" for="adm-emails">E-mails</label><textarea class="input" id="adm-emails" rows="4" placeholder="pessoa@email.com" required></textarea>' +
               '<label class="caption" for="adm-nome">Nome <small>(opcional, só se for um e-mail)</small></label><input class="input" id="adm-nome" maxlength="120">' +
@@ -54,7 +54,7 @@
           '<div class="card"><div class="card-head"><h3 class="card-title">E-mails liberados (' + comp.length + ')</h3></div>' +
             (comp.length ? '<div class="adm-lista">' + comp.map(function (c) {
               return '<div class="adm-linha"><div class="adm-quem"><b>' + esc(c.email) + '</b><small>' + esc(c.nome || '') + (c.nome ? ' · ' : '') + 'liberado ' + quando(c.liberado_em) + '</small></div>' +
-                (c.tem_conta ? '<span class="pill pill-ok">Já entrou</span>' : '<span class="pill">Ainda não entrou</span><button class="btn btn-ghost btn-sm" type="button" data-remover="' + esc(c.email) + '">Remover</button>') + '</div>';
+                (c.tem_conta ? '<span class="pill pill-ok">Já entrou</span>' : '<span class="pill">Ainda não entrou</span><button class="btn btn-ghost btn-sm" type="button" data-senha-temp="' + esc(c.email) + '">Senha temporária</button><button class="btn btn-ghost btn-sm" type="button" data-remover="' + esc(c.email) + '">Remover</button>') + '</div>';
             }).join('') + '</div>' : '<p class="secondary">Nenhum e-mail liberado ainda.</p>') +
           '</div>' +
         '</div>' +
@@ -97,12 +97,28 @@
           A.api('/api/acao', { acao: 'admin_remover', email: b.getAttribute('data-remover') }).then(carregar).catch(function (err) { alert(err.message); });
         });
       });
+      function mostrarTemporaria(j, email) {
+        // A temporária aparece só nesta resposta: prompt deixa copiar antes de fechar.
+        if (j && j.senha_temporaria) prompt('Senha temporária de ' + email + ' — copie e entregue agora, ela não aparece de novo. ' + (j.aviso || ''), j.senha_temporaria);
+        else alert('Senha gerada, mas o servidor não devolveu a temporária. Gere de novo.');
+      }
+      Array.prototype.forEach.call(mount.querySelectorAll('[data-senha-temp]'), function (b) {
+        b.addEventListener('click', function () {
+          var email = b.getAttribute('data-senha-temp');
+          if (!confirm('Gerar senha temporária individual para ' + email + '? Se já houver uma, ela deixa de valer.')) return;
+          b.disabled = true;
+          A.api('/api/acao', { acao: 'admin_senha_temp', email: email })
+            .then(function (j) { mostrarTemporaria(j, email); carregar(); })
+            .catch(function (err) { b.disabled = false; alert(err.message); });
+        });
+      });
       Array.prototype.forEach.call(mount.querySelectorAll('[data-redefinir]'), function (b) {
         b.addEventListener('click', function () {
-          if (!confirm('Redefinir a senha de ' + b.getAttribute('data-email') + '? Ela volta para a senha inicial do grupo e a pessoa cria uma nova ao entrar.')) return;
+          var email = b.getAttribute('data-email');
+          if (!confirm('Redefinir a senha de ' + email + '? Gera uma temporária individual nova, mostrada uma vez, e a pessoa cria outra ao entrar.')) return;
           b.disabled = true;
           A.api('/api/acao', { acao: 'admin_redefinir', usuario_id: b.getAttribute('data-redefinir') })
-            .then(function () { b.textContent = 'Senha redefinida'; carregar(); })
+            .then(function (j) { mostrarTemporaria(j, email); carregar(); })
             .catch(function (err) { b.disabled = false; alert(err.message); });
         });
       });

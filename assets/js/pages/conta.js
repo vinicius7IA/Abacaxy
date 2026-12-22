@@ -26,7 +26,7 @@
       '<label class="caption" for="ts-nova">Senha nova</label><input class="input" id="ts-nova" type="password" autocomplete="new-password" minlength="10" required>' +
       '<button class="btn btn-primary btn-sm mt-2" type="submit">Trocar</button><p class="caption mt-2" id="ts-msg" role="status"></p></form></details>' +
       (eu.papel === 'dono' ? '<details class="mt-3"><summary>Equipe com acesso (' + ((eu.equipe || []).length) + ')</summary>' +
-        (eu.equipe || []).map(function (u) { return '<div class="status-row"><b>' + esc(u.nome || '') + '</b><span class="secondary" style="margin-left:auto">' + esc(u.email) + ' · ' + esc(u.papel) + '</span></div>'; }).join('') +
+        (eu.equipe || []).map(function (u) { return '<div class="status-row"><b>' + esc(u.nome || '') + '</b><span class="secondary" data-estilo="margin-left:auto">' + esc(u.email) + ' · ' + esc(u.papel) + '</span></div>'; }).join('') +
         '<form id="eq-form" class="acesso-form"><p class="caption">Novo acesso para alguém da equipe</p>' +
         '<input class="input" id="eq-nome" placeholder="Nome" required><input class="input" id="eq-email" type="email" placeholder="E-mail" required>' +
         '<input class="input" id="eq-senha" type="password" placeholder="Senha inicial (10+ caracteres)" autocomplete="new-password" minlength="10" required>' +
@@ -169,10 +169,10 @@
       var modo = dono ? secao('modo', 'Modo administrador', adm ? 'Ligado: você vê todos os clientes' : 'Desligado: você vê só a sua operação',
         '<p class="secondary">No modo administrador aparece a área <b>Clientes e acessos</b>: todos os clientes, quem comprou, quem já entrou, o que cada um conectou e a redefinição de senha.</p>' +
         '<button class="btn ' + (adm ? 'btn-ghost' : 'btn-primary') + ' mt-2" type="button" id="cfg-modo">' + (adm ? 'Voltar para o modo usuário' : 'Ir para o painel de administrador') + '</button>', true) : '';
-      var contas = ints.slice(0, 8).map(function (i) { return '<div class="status-row"><span class="' + (i.status === 'conectada' ? 'dot-live' : 'dot-off') + '"></span><b>' + esc(i.nome) + '</b><span class="secondary" style="margin-left:auto">' + esc(i.conta || 'sem conta') + '</span></div>'; }).join('') +
+      var contas = ints.slice(0, 8).map(function (i) { return '<div class="status-row"><span class="' + (i.status === 'conectada' ? 'dot-live' : 'dot-off') + '"></span><b>' + esc(i.nome) + '</b><span class="secondary" data-estilo="margin-left:auto">' + esc(i.conta || 'sem conta') + '</span></div>'; }).join('') +
         '<a class="btn btn-ghost btn-sm mt-2" href="#/integracoes">Abrir Integrações</a>';
       var pref = '<label class="caption" for="c-tz">Fuso horário</label><select class="select" id="c-tz"><option>America/Bahia (UTC−3)</option><option>America/Sao_Paulo (UTC−3)</option></select>' +
-        '<label class="caption mt-3" for="c-drive" style="display:block">Pasta do Google Drive (fotos e vídeos do Caxy)</label><input class="input" id="c-drive" placeholder="https://drive.google.com/drive/folders/…" value="' + esc(get('abacaxy_drive', '')) + '"><button class="btn btn-primary btn-sm mt-2" id="c-save" type="button">Salvar</button> <span class="caption" id="c-ok"></span>';
+        '<label class="caption mt-3" for="c-drive" data-estilo="display:block">Pasta do Google Drive (fotos e vídeos do Caxy)</label><input class="input" id="c-drive" placeholder="https://drive.google.com/drive/folders/…" value="' + esc(get('abacaxy_drive', '')) + '"><button class="btn btn-primary btn-sm mt-2" id="c-save" type="button">Salvar</button> <span class="caption" id="c-ok"></span>';
       var seg = '<div class="status-row"><span class="dot-live"></span>Login conferido no servidor, com limite de tentativas</div>' +
         '<div class="status-row"><span class="' + (eu && eu.por_email ? 'dot-live' : 'dot-off') + '"></span>' + (eu && eu.por_email ? 'Acesso individual por e-mail' : 'Ainda na senha única · crie o acesso por e-mail') + '</div>' +
         '<div class="status-row"><span class="dot-live"></span>Chaves e tokens só no servidor (Vercel)</div><p class="caption mt-2">' + canais.length + ' canais neste painel.</p>';

@@ -43,7 +43,7 @@
 
   function chip(e, o) {
     var cor = o.cor(e.ep.canal_id), atr = e.tipo === 'prazo' && e.dia < iso(new Date());
-    return '<button type="button" class="ag-ev t-' + e.tipo + (atr ? ' atr' : '') + '" data-ev="' + esc(e.ep.id) + '" style="--c:' + cor + '" title="' + esc(TIPO[e.tipo] + ' · ' + o.nome(e.ep.canal_id) + ' · ' + e.ep.titulo) + '">' +
+    return '<button type="button" class="ag-ev t-' + e.tipo + (atr ? ' atr' : '') + '" data-ev="' + esc(e.ep.id) + '" data-estilo="--c:' + cor + '" title="' + esc(TIPO[e.tipo] + ' · ' + o.nome(e.ep.canal_id) + ' · ' + e.ep.titulo) + '">' +
       (e.hora != null ? '<time>' + hhmm(e.hora) + '</time>' : '') + '<span>' + esc(e.ep.titulo) + '</span></button>';
   }
 
@@ -65,7 +65,7 @@
       var d = somaDias(ini, i), k = iso(d), l = m[k] || [], fora = d.getMonth() !== r.getMonth();
       if (i === 35 && fora) break;
       h += '<div class="ag-cel' + (fora ? ' fora' : '') + (mesmoDia(d, hoje) ? ' hoje' : '') + '"><button type="button" class="ag-n" data-dia="' + k + '" aria-label="Abrir o dia ' + d.getDate() + '">' + d.getDate() + '</button>';
-      if (cel) h += l.length ? '<button type="button" class="ag-pts" data-dia="' + k + '" aria-label="' + l.length + ' itens">' + l.slice(0, 4).map(function (e) { return '<i class="t-' + e.tipo + '" style="--c:' + o.cor(e.ep.canal_id) + '"></i>'; }).join('') + '</button>' : '';
+      if (cel) h += l.length ? '<button type="button" class="ag-pts" data-dia="' + k + '" aria-label="' + l.length + ' itens">' + l.slice(0, 4).map(function (e) { return '<i class="t-' + e.tipo + '" data-estilo="--c:' + o.cor(e.ep.canal_id) + '"></i>'; }).join('') + '</button>' : '';
       else h += l.slice(0, 3).map(function (e) { return chip(e, o); }).join('') + (l.length > 3 ? '<button type="button" class="ag-mais" data-dia="' + k + '">+' + (l.length - 3) + ' mais</button>' : '');
       h += '</div>';
     }
@@ -74,15 +74,15 @@
 
   /* ---------- semana e dia (grade de horas) */
   function vistaHoras(m, o, dias) {
-    var hoje = new Date(), h = '<div class="ag-horas" style="--n:' + dias.length + '">';
+    var hoje = new Date(), h = '<div class="ag-horas" data-estilo="--n:' + dias.length + '">';
     h += '<div class="ag-hcab"><span></span>' + dias.map(function (d) { return '<button type="button" class="ag-hd' + (mesmoDia(d, hoje) ? ' hoje' : '') + '" data-dia="' + iso(d) + '"><small>' + SEM[d.getDay()] + '</small><b>' + d.getDate() + '</b></button>'; }).join('') + '</div>';
     h += '<div class="ag-hdia"><span>dia todo</span>' + dias.map(function (d) { var l = (m[iso(d)] || []).filter(function (e) { return e.hora == null; }); return '<div>' + l.map(function (e) { return chip(e, o); }).join('') + '</div>'; }).join('') + '</div>';
-    h += '<div class="ag-hcorpo"><div class="ag-hgrade" style="height:' + (HORA_FIM - HORA_INI) * ALT_H + 'px"><div class="ag-hrot">';
-    for (var x = HORA_INI; x < HORA_FIM; x++) h += '<span style="top:' + (x - HORA_INI) * ALT_H + 'px">' + String(x).padStart(2, '0') + ':00</span>';
+    h += '<div class="ag-hcorpo"><div class="ag-hgrade" data-estilo="height:' + (HORA_FIM - HORA_INI) * ALT_H + 'px"><div class="ag-hrot">';
+    for (var x = HORA_INI; x < HORA_FIM; x++) h += '<span data-estilo="top:' + (x - HORA_INI) * ALT_H + 'px">' + String(x).padStart(2, '0') + ':00</span>';
     h += '</div>' + dias.map(function (d) {
       var l = (m[iso(d)] || []).filter(function (e) { return e.hora != null; });
-      var agora = mesmoDia(d, hoje) ? '<i class="ag-agora" style="top:' + Math.max(0, (hoje.getHours() * 60 + hoje.getMinutes() - HORA_INI * 60) / 60 * ALT_H) + 'px"></i>' : '';
-      return '<div class="ag-hcol">' + agora + l.map(function (e) { var top = Math.max(0, (e.hora - HORA_INI * 60) / 60 * ALT_H); return '<div class="ag-hev" style="top:' + top + 'px">' + chip(e, o) + '</div>'; }).join('') + '</div>';
+      var agora = mesmoDia(d, hoje) ? '<i class="ag-agora" data-estilo="top:' + Math.max(0, (hoje.getHours() * 60 + hoje.getMinutes() - HORA_INI * 60) / 60 * ALT_H) + 'px"></i>' : '';
+      return '<div class="ag-hcol">' + agora + l.map(function (e) { var top = Math.max(0, (e.hora - HORA_INI * 60) / 60 * ALT_H); return '<div class="ag-hev" data-estilo="top:' + top + 'px">' + chip(e, o) + '</div>'; }).join('') + '</div>';
     }).join('') + '</div></div></div>';
     return h;
   }
@@ -163,7 +163,7 @@
     var quando = e ? (e.dia.split('-').reverse().join('/') + (e.hora != null ? ' às ' + hhmm(e.hora) : '')) : '';
     pop.innerHTML = '<div class="ag-pop-in">' + (capa ? '<img src="' + esc(capa) + '" alt="" loading="lazy">' : '') +
       '<button type="button" class="tb-x" data-fechar aria-label="Fechar">✕</button><div class="ag-pop-c">' +
-      '<span class="ag-pop-t t-' + (e ? e.tipo : '') + '" style="--c:' + o.cor(ep.canal_id) + '">' + esc(e ? TIPO[e.tipo] : '') + ' · ' + esc(quando) + '</span>' +
+      '<span class="ag-pop-t t-' + (e ? e.tipo : '') + '" data-estilo="--c:' + o.cor(ep.canal_id) + '">' + esc(e ? TIPO[e.tipo] : '') + ' · ' + esc(quando) + '</span>' +
       '<h3>' + esc(ep.titulo) + '</h3><p class="tb-dim">' + esc(o.nome(ep.canal_id)) + ' · etapa: ' + esc(ep.etapa_label || o.etapa(ep.etapa) || '—') + '</p>' +
       '<div class="ag-pop-a">' + (ep.url_publica ? '<a class="btn btn-secondary btn-sm" href="' + esc(ep.url_publica) + '" target="_blank" rel="noopener">Ver no YouTube ↗</a>' : '') +
       '<button type="button" class="btn btn-primary btn-sm" data-noquadro>Abrir no quadro</button></div></div></div>';

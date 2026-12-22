@@ -135,7 +135,7 @@
     var f = ACAO[fase] ? fase : 'pauta', id = PERSONAS[f], c = A.avatarCores ? A.avatarCores(id) : { pele: '#eec19a', roupa: '#2f6fed', fundo: '#dbe7ff' };
     var nome = nomeDe(id), rot = nome + ' ' + TAREFA[f];
     return '<svg class="cn cn-' + f + ' cn-' + (o.tam === 'g' ? 'g' : 'p') + (o.vivo ? ' cn-vivo' : '') + '" viewBox="0 0 96 72" role="img" aria-label="' + A.utils.escapeHtml(rot) + '"' +
-      (o.atraso ? ' style="--cn-atraso:' + (-((o.atraso * 0.37) % 2.4)).toFixed(2) + 's"' : '') + '><title>' + A.utils.escapeHtml(rot) + '</title>' +
+      (o.atraso ? ' data-estilo="--cn-atraso:' + (-((o.atraso * 0.37) % 2.4)).toFixed(2) + 's"' : '') + '><title>' + A.utils.escapeHtml(rot) + '</title>' +
       '<rect class="cn-fundo" width="96" height="72" rx="9" fill="' + FUNDO[f] + '"/>' + busto(id) + ACAO[f](c) + '</svg>';
   }
   A.cenas = { html: html, personas: PERSONAS, tarefas: TAREFA };

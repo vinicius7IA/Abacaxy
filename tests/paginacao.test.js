@@ -17,7 +17,7 @@ function carregar() {
   mock('../api/_lib', {
     env: (k) => (k === 'INGEST_TOKEN' ? 'token-de-teste' : ''),
     bearer: () => 'token-de-teste', safeEqual: (a, b) => a === b,
-    rpc: async (fn) => (fn === 'abacaxi_read' ? leitura() : null),
+    rpc: async (fn) => (fn === 'abacaxi_read' ? leitura() : null), lerParcial: leitura,
     salvarImagem: async () => ({}), origem: () => 'teste', dentroDoLimite: async () => true,
     RESULTADOS_EXECUCAO: ['concluido'], erroResultadoExecucao: () => null,
   });

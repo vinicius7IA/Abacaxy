@@ -18,7 +18,7 @@
     var R = 44, C = 2 * Math.PI * R, tem = atual != null;
     var pct = tem ? Math.min(1, atual / alvo) : 0, arco = tem ? Math.max(pct, 0.012) : 0;
     return '<div class="mn-anel"><svg viewBox="0 0 108 108" aria-hidden="true"><circle class="mn-anel-f" cx="54" cy="54" r="' + R + '"/>' +
-      (tem ? '<circle class="mn-anel-v" cx="54" cy="54" r="' + R + '" style="--c:' + C.toFixed(1) + ';--o:' + (C * (1 - arco)).toFixed(1) + '"/>' : '') + '</svg>' +
+      (tem ? '<circle class="mn-anel-v" cx="54" cy="54" r="' + R + '" data-estilo="--c:' + C.toFixed(1) + ';--o:' + (C * (1 - arco)).toFixed(1) + '"/>' : '') + '</svg>' +
       '<div class="mn-anel-t">' + (tem ? '<b>' + fmt(atual) + '</b><small>de ' + fmt(alvo) + '</small>' : '<b class="mn-nd">—</b><small>não disponível</small>') + '</div>' +
       '<span class="mn-anel-r">' + esc(rotulo) + (tem ? ' · ' + (pct * 100).toFixed(pct < 0.1 ? 1 : 0).replace('.', ',') + '%' : '') + '</span></div>';
   }
@@ -72,7 +72,7 @@
     return '<div class="card mn-barras"><div class="card-head"><div><h3 class="card-title">' + esc(titulo) + '</h3><p class="caption">' + esc(sub) + '</p></div></div>' +
       itens.map(function (i) {
         var tem = i.v != null;
-        return '<div class="mn-bar"><span class="mn-bar-n">' + esc(i.nome) + '</span><div class="mn-bar-t">' + (tem ? '<i style="--w:' + Math.max(1.5, i.v / max * 100).toFixed(1) + '%"></i>' : '') + '</div><b class="mn-bar-v' + (tem ? '' : ' mn-nd') + '">' + (tem ? fmt(i.v) : 'não disponível') + '</b></div>';
+        return '<div class="mn-bar"><span class="mn-bar-n">' + esc(i.nome) + '</span><div class="mn-bar-t">' + (tem ? '<i data-estilo="--w:' + Math.max(1.5, i.v / max * 100).toFixed(1) + '%"></i>' : '') + '</div><b class="mn-bar-v' + (tem ? '' : ' mn-nd') + '">' + (tem ? fmt(i.v) : 'não disponível') + '</b></div>';
       }).join('') + '</div>';
   }
 

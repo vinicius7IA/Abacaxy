@@ -30,7 +30,7 @@
     var mascote = 'assets/img/caxy/caxy-cabeca.webp';
     mount.innerHTML =
       '<div class="hero"><div><div class="muse-badge"><span class="muse-mark sem"><img src="/assets/img/marcas/muse-logo.svg" alt="">Muse</span><span class="muse-link">⇄</span><span class="muse-mark abx"><img src="/assets/img/marcas/abacaxy.webp" alt="">Abacaxy</span></div>' +
-      '<h1 style="margin-top:14px">Conecte seus <em>agentes</em> ao Abacaxy</h1>' +
+      '<h1 data-estilo="margin-top:14px">Conecte seus <em>agentes</em> ao Abacaxy</h1>' +
       '<p>O Muse é o seu conector principal: os agentes dele leem a operação e registram o trabalho real aqui.</p></div>' +
       '<video class="caxy-vid hero-vid" autoplay muted loop playsinline preload="metadata" poster="assets/img/caxy/caxy-criando.webp" aria-label="Caxy, o mascote da Abacaxy"><source src="assets/video/caxy-criando.mp4" type="video/mp4"></video></div>' +
       '<div class="grid grid-2"><div class="card"><div class="card-head"><h3 class="card-title">Muse está conectado?</h3></div><div id="muse-status"><div class="skeleton skeleton-text"></div></div></div>' +

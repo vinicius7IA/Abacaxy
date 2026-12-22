@@ -28,8 +28,8 @@
 
   function avatarHtml(nome, tamanho, c) {
     var t = tamanho || 56;
-    if (c && c.logo_url) return '<img class="canal-logo" src="' + esc(c.logo_url) + '" alt="Logo de ' + esc(nome) + '" style="width:' + t + 'px;height:' + t + 'px">';
-    return '<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;' +
+    if (c && c.logo_url) return '<img class="canal-logo" src="' + esc(c.logo_url) + '" alt="Logo de ' + esc(nome) + '" data-estilo="width:' + t + 'px;height:' + t + 'px">';
+    return '<span aria-hidden="true" data-estilo="display:inline-flex;align-items:center;justify-content:center;' +
       'width:' + t + 'px;height:' + t + 'px;border-radius:999px;flex-shrink:0;' +
       'background:var(--surface-2);border:1px solid var(--border);color:var(--text);' +
       'font-weight:800;font-size:' + Math.round(t * 0.36) + 'px;">' + esc(iniciais(nome)) + '</span>';
@@ -101,7 +101,7 @@
   function bannerHtml(c, nome) {
     if (c.banner_url) return '<div class="canal-banner"><img src="' + esc(c.banner_url) + '" alt="Banner de ' + esc(nome) + '" loading="lazy"></div>';
     var cor = (c.identidade && c.identidade.cores && c.identidade.cores[0]) || '#161B22';
-    return '<div class="canal-banner vazio" style="--cb:' + esc(cor) + '"><span>' + esc(nome) + '</span><small>banner não enviado</small></div>';
+    return '<div class="canal-banner vazio" data-estilo="--cb:' + esc(cor) + '"><span>' + esc(nome) + '</span><small>banner não enviado</small></div>';
   }
 
   function renderCanais(params, mount) {
@@ -181,7 +181,7 @@
     dlg.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">Logo e banner</span><h3>' + esc(nomeCanal(c)) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
       (online ? '<p class="caption">Arraste a imagem para o quadro ou escolha o arquivo. Confira a pré-visualização e salve.</p>' : '<p class="notice">Envio disponível no painel publicado (com o banco conectado).</p>') +
       zona('logo_url', 'Logo (foto de perfil)', 'Quadrada · PNG/JPG/WEBP', c.logo_url) + zona('banner_url', 'Banner', '2560×1440 · PNG/JPG/WEBP', c.banner_url) +
-      '<div class="kc-actions" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost" data-fechar type="button">Fechar</button><button class="btn btn-primary" id="img-salvar" type="button" disabled>Salvar imagens</button></div>';
+      '<div class="kc-actions" data-estilo="justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost" data-fechar type="button">Fechar</button><button class="btn btn-primary" id="img-salvar" type="button" disabled>Salvar imagens</button></div>';
     dlg.showModal();
     var pend = {};
     dlg.querySelectorAll('[data-fechar]').forEach(function (x) { x.onclick = function () { dlg.close(); }; });
@@ -252,11 +252,11 @@
     var linhaHrs = hrs == null ? 'não disponível (só aparece no YouTube Studio)' : U.fmtHoras(hrs) + ' de 4.000 h · faltam ' + U.fmtHoras(Math.max(0, 4000 - hrs)) + ' (' + pctFino(hrs / 40) + ')';
     var html = '<div class="kv-list">' + kvRow('Inscritos', linhaIns) + kvRow('Horas de exibição (12 meses)', linhaHrs) + '</div>';
     if (ins != null) {
-      html += '<div class="progress mt-3"><div class="progress-bar" style="width:' + Math.min(100, Math.max(ins / 10, 0.5)).toFixed(2) + '%"></div></div>' +
+      html += '<div class="progress mt-3"><div class="progress-bar" data-estilo="width:' + Math.min(100, Math.max(ins / 10, 0.5)).toFixed(2) + '%"></div></div>' +
         '<p class="caption">Inscritos: ' + pctFino(ins / 10) + ' da meta de 1.000</p>';
     }
     if (hrs != null) {
-      html += '<div class="progress mt-2"><div class="progress-bar" style="width:' + Math.min(100, Math.max(hrs / 40, 0.5)).toFixed(2) + '%"></div></div>' +
+      html += '<div class="progress mt-2"><div class="progress-bar" data-estilo="width:' + Math.min(100, Math.max(hrs / 40, 0.5)).toFixed(2) + '%"></div></div>' +
         '<p class="caption">Horas: ' + pctFino(hrs / 40) + ' da meta de 4.000 h</p>';
     }
     html += '<p class="caption mt-3">Regra do YouTube para monetizar: 1.000 inscritos e 4.000 horas de exibição em 12 meses (ou 10 milhões de views em Shorts em 90 dias).</p>';
@@ -365,9 +365,9 @@
     var cores = id.cores;
     var html = '';
     if (cores && cores.length) {
-      html += '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + cores.map(function (cor) {
-        return '<span data-tooltip="' + esc(cor) + '" style="display:inline-flex;align-items:center;gap:6px;">' +
-          '<span style="display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--border);background:' + esc(cor) + ';"></span>' +
+      html += '<div data-estilo="display:flex;flex-wrap:wrap;gap:8px;">' + cores.map(function (cor) {
+        return '<span data-tooltip="' + esc(cor) + '" data-estilo="display:inline-flex;align-items:center;gap:6px;">' +
+          '<span data-estilo="display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--border);background:' + esc(cor) + ';"></span>' +
           '<span class="num">' + esc(cor) + '</span></span>';
       }).join('') + '</div>';
     } else if (!id.nota) {
@@ -391,7 +391,11 @@
       kvRow('Views (vídeos públicos)', m.views_total == null ? nd : '<span class="num">' + U.fmtInt(m.views_total) + '</span>') +
       kvRow('Vídeos públicos', m.videos_publicos == null ? nd : '<span class="num">' + U.fmtInt(m.videos_publicos) + '</span>') +
       kvRow('Horas de exibição', m.horas_exibicao == null ? nd + ' (só no YouTube Studio)' : U.fmtHoras(m.horas_exibicao)) +
-      (c.instagram ? kvRow('Instagram', esc(c.instagram) + (m.instagram_seguidores != null ? ' · <span class="num">' + U.fmtInt(m.instagram_seguidores) + '</span> seguidores (checagem anterior)' : '')) : '') +
+      (function () { var por = {}; (((ROOT.Abacaxi.data.metricas || {}).snapshots) || []).forEach(function (sn) { (sn.redes_sociais || []).forEach(function (r) { if (r.canal_id === c.id) por[r.rede] = r; }); });
+        var N = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
+        var linhas = Object.keys(por).map(function (k) { var r = por[k];
+          return kvRow(N[k] || k, esc(r.handle) + (r.status === 'sem_acesso' || r.seguidores == null ? ' · sem acesso' : ' · <span class="num">' + U.fmtInt(r.seguidores) + '</span> seguidores' + (r.posts != null ? ' · ' + U.fmtInt(r.posts) + ' posts' : '')) + ' · ' + esc(U.fmtDate(r.atualizado_em))); }).join('');
+        return linhas || (c.instagram ? kvRow('Instagram', esc(c.instagram)) : ''); })() +
       '</div>' +
       (m.nota_views ? '<p class="caption mt-2">' + esc(m.nota_views) + '</p>' : '') +
       '<p class="source-line">Fonte: ' + esc(m.fonte || '—') + ' · ' + esc(U.fmtDate(m.data || m.atualizado_em)) + '</p>';
@@ -458,7 +462,7 @@
     var nome = nomeCanal(c);
 
     var html = '<p><a href="#/canais">← Canais</a></p>' + '<div class="canal-hero">' + bannerHtml(c, nome) + '</div>' + '<div class="page-head">' +
-      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' + avatarHtml(nome, 72, c) +
+      '<div data-estilo="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' + avatarHtml(nome, 72, c) +
       '<div><h1 class="page-title">' + esc(nome) + '</h1>' +
       '<p>' + esc(c.handle || 'sem handle · canal não criado') + ' · ' + esc(c.plataforma || 'YouTube') +
       (c.url ? ' · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.url) + '</a>' : '') + '</p></div></div>' +

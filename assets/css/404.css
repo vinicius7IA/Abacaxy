@@ -1,0 +1,14 @@
+@font-face{font-family:Montserrat;font-style:normal;font-weight:400 900;font-display:swap;src:url(/assets/fonts/montserrat-latin.woff2) format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050605;color:#f4f6f1;font-family:Montserrat,-apple-system,"Segoe UI",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom));overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-20% -20% auto;height:70vh;background:radial-gradient(closest-side,rgba(163,230,53,.16),transparent);pointer-events:none}
+main{position:relative;max-width:440px;width:100%;text-align:center}
+.marca img{height:26px;width:auto;margin:0 auto}
+.num{margin-top:28px;font-size:clamp(64px,18vw,96px);font-weight:900;letter-spacing:-.06em;line-height:1;background:linear-gradient(90deg,#65a30d 0%,#a3e635 48%,#facc15 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{margin-top:10px;font-size:22px;letter-spacing:-.03em}
+p{margin-top:8px;color:#a3a7a0;font-size:15px;font-weight:500}
+.acoes{display:grid;gap:10px;margin-top:26px}
+a.bt{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:none;color:inherit;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);transition:background .2s,border-color .2s}
+a.bt:hover{background:rgba(255,255,255,.09)}
+a.bt.forte{background:#a3e635;color:#0b1402;border-color:transparent}
+a.bt.forte:hover{background:#b5ef55}

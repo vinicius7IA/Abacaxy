@@ -213,8 +213,8 @@
     /* Tabela dos 30 links */
     html += '<div class="section"><h2 class="section-title">Os 30 links ativos · Shopee</h2>' +
       '<p class="caption mt-2">Links do Dobra da Página (eps 1–30). Preço e comissão são os do anúncio escolhido na Shopee · sempre o de maior comissão disponível no dia da busca.</p>' +
-      '<div class="mt-4" style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      '<div class="field" style="flex:1;min-width:200px;"><label for="filtro-link">Buscar por livro</label>' +
+      '<div class="mt-4" data-estilo="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<div class="field" data-estilo="flex:1;min-width:200px;"><label for="filtro-link">Buscar por livro</label>' +
       '<input class="input" type="search" id="filtro-link" placeholder="Ex.: Hábitos Atômicos" aria-label="Buscar por livro"></div>' +
       '<div class="field"><label for="ordem-link">Ordenar por</label>' +
       '<select class="select" id="ordem-link"><option value="ep">Episódio (1–30)</option>' +

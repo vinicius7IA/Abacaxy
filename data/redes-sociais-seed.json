@@ -1,0 +1,69 @@
+{
+  "data": "2026-12-21",
+  "fonte": "coleta 21/12/2026 16:18 America/Bahia (Instagram connector + página pública TikTok)",
+  "redes_sociais": [
+    {
+      "rede": "instagram",
+      "handle": "@euviniciusia",
+      "nome": "Vinícius Sacramento | IA para Empresas",
+      "url": "https://www.instagram.com/euviniciusia",
+      "seguidores": 459,
+      "posts": 15,
+      "views": null,
+      "status": "ok",
+      "fonte": "Instagram connector (profile)",
+      "atualizado_em": "2026-12-21"
+    },
+    {
+      "rede": "instagram",
+      "handle": "@viniciusmuse",
+      "nome": "Vinícius | Canais Dark",
+      "url": "https://www.instagram.com/viniciusmuse",
+      "seguidores": 84,
+      "posts": 9,
+      "views": null,
+      "status": "ok",
+      "fonte": "Instagram connector (profile)",
+      "atualizado_em": "2026-12-21"
+    },
+    {
+      "rede": "instagram",
+      "handle": "@dobradapaginaoficial",
+      "canal_id": "dobra",
+      "nome": "Dobra da Página",
+      "url": "https://www.instagram.com/dobradapaginaoficial",
+      "seguidores": 3,
+      "posts": 67,
+      "views": null,
+      "status": "ok",
+      "fonte": "Instagram connector (profile)",
+      "atualizado_em": "2026-12-21"
+    },
+    {
+      "rede": "tiktok",
+      "handle": "@viniciuscomia",
+      "canal_id": "prima-rica",
+      "nome": "A Prima Rica | Finanças",
+      "url": "https://www.tiktok.com/@viniciuscomia",
+      "seguidores": 9,
+      "posts": 3,
+      "views": null,
+      "curtidas": 2,
+      "status": "ok",
+      "fonte": "página pública do TikTok (sem login)",
+      "atualizado_em": "2026-12-21"
+    },
+    {
+      "rede": "facebook",
+      "handle": "Vinicius Growth",
+      "nome": "Vinicius Growth",
+      "url": "https://www.facebook.com/profile.php?id=61594954779102",
+      "seguidores": null,
+      "posts": null,
+      "views": null,
+      "status": "sem_acesso",
+      "fonte": "Facebook connector lista a página mas não devolve seguidores; nenhuma página dos canais",
+      "atualizado_em": "2026-12-21"
+    }
+  ]
+}

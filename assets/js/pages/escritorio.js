@@ -128,12 +128,12 @@
     mount.innerHTML =
       '<div class="page-bar"><div><h1 class="page-title">Escritório</h1><p class="page-sub">A empresa Abacaxy: quem faz o quê e a quem responde. Os agentes rodam no Muse.</p></div></div>' + abas() +
       '<div class="org-kpis"><div class="k-ok"><b class="num">' + q.pessoas + (q.meta ? '<small> / ' + q.meta + '</small>' : '') + '</b><span>colaboradores (meta ' + (q.meta || 'não definida') + ')</span></div><div class="k-vaga"><b class="num">' + q.abertas + '</b><span>vagas abertas</span></div><div><b class="num">' + emp.cargos.length + '</b><span>cargos</span></div><div><b class="num">' + n.fase2 + '</b><span>cargos fase 2</span></div></div>' +
-      (q.meta ? '<div class="quadro-barra" role="img" aria-label="' + q.pessoas + ' de ' + q.meta + ' colaboradores"><i style="width:' + Math.min(100, Math.round(q.pessoas / q.meta * 100)) + '%"></i></div><p class="caption">Contratação aos poucos: o Caxy e o RH de IA criam o agente no Muse e ele assume a vaga com <code>abacaxy_take_role</code>. Só aparece aqui quem existe de verdade.</p>' : '') +
+      (q.meta ? '<div class="quadro-barra" role="img" aria-label="' + q.pessoas + ' de ' + q.meta + ' colaboradores"><i data-estilo="width:' + Math.min(100, Math.round(q.pessoas / q.meta * 100)) + '%"></i></div><p class="caption">Contratação aos poucos: o Caxy e o RH de IA criam o agente no Muse e ele assume a vaga com <code>abacaxy_take_role</code>. Só aparece aqui quem existe de verdade.</p>' : '') +
       '<div class="org-topo">' + pessoa(porId.presidente, true) + '<span class="org-seta" aria-hidden="true"></span>' + pessoa(porId.ceo, true) + '<span class="org-seta" aria-hidden="true"></span>' + pessoa(porId.supervisor, true) + '</div>' +
       '<p class="caption org-fluxo"><b>Como um vídeo anda:</b> Pauteiro → Roteirista → Copywriter → Diretor de Arte → Locutor → Editor (sobe Não listado) → Supervisor (nota e recomendação) → <b>você aprova</b> → Publicador → Social Media.</p>' +
       grupo('canais') + grupo('saas') + grupo('base') +
       (semCargo.length ? '<section class="org-grupo"><h2 class="org-grupo-t">Agentes sem cargo no organograma</h2><p class="caption">' + semCargo.map(function (id) { return esc(agentesPorId[id].nome); }).join(', ') + '</p></section>' : '') +
-      '<div class="px-legend"><span><i style="background:#4ade80"></i>Ocupado: há um agente do painel neste cargo</span><span><i style="background:#fbbf24"></i>Vaga aberta: o Caxy contrata (cria o agente no Muse)</span><span><i style="background:#6b7280"></i>Fase 2: liga quando o Abacaxy for vender</span></div>' +
+      '<div class="px-legend"><span><i data-estilo="background:#4ade80"></i>Ocupado: há um agente do painel neste cargo</span><span><i data-estilo="background:#fbbf24"></i>Vaga aberta: o Caxy contrata (cria o agente no Muse)</span><span><i data-estilo="background:#6b7280"></i>Fase 2: liga quando o Abacaxy for vender</span></div>' +
       '<p class="source-line">Fonte: ' + esc(emp.fonte || '') + '</p><dialog class="dlg" id="org-dlg"></dialog>';
     ligarAbas(params, mount);
 
@@ -378,10 +378,10 @@
     var m = ctx.m, ag = m.todos.filter(function (p) { return !p.presidente; });
     var cont = function (k) { return ag.filter(function (p) { return p.st.k === k; }).length; };
     var vagas = []; m.salas.forEach(function (x) { x.mesas.forEach(function (ms) { if (ms.tipo === 'vaga') vagas.push(ms); }); });
-    return '<div class="esc-status"><span><i style="background:#4ade80"></i><b>' + cont('trabalhando') + '</b> trabalhando agora</span>' +
-      '<span' + (cont('pendencia') ? ' class="alerta"' : '') + '><i style="background:#f87171"></i><b>' + cont('pendencia') + '</b> bloqueados</span>' +
-      '<span><i style="background:#9ca3af"></i><b>' + ag.length + '</b> no prédio</span>' +
-      (ctx.q && ctx.q.meta ? '<span class="quadro"><b>' + ctx.q.pessoas + '</b> de ' + ctx.q.meta + ' colaboradores · <b>' + vagas.length + '</b> vagas abertas</span>' : vagas.length ? '<span><i style="background:#fbbf24"></i><b>' + vagas.length + '</b> vagas abertas</span>' : '') + '</div>';
+    return '<div class="esc-status"><span><i data-estilo="background:#4ade80"></i><b>' + cont('trabalhando') + '</b> trabalhando agora</span>' +
+      '<span' + (cont('pendencia') ? ' class="alerta"' : '') + '><i data-estilo="background:#f87171"></i><b>' + cont('pendencia') + '</b> bloqueados</span>' +
+      '<span><i data-estilo="background:#9ca3af"></i><b>' + ag.length + '</b> no prédio</span>' +
+      (ctx.q && ctx.q.meta ? '<span class="quadro"><b>' + ctx.q.pessoas + '</b> de ' + ctx.q.meta + ' colaboradores · <b>' + vagas.length + '</b> vagas abertas</span>' : vagas.length ? '<span><i data-estilo="background:#fbbf24"></i><b>' + vagas.length + '</b> vagas abertas</span>' : '') + '</div>';
   }
   function novoCtx(params, mount) {
     var emp = A.data.empresa;
@@ -472,7 +472,7 @@
     var areaN = emp.areas[cg.area] || cg.area;
     abrirDlg(d, '<div class="dlg-head"><div class="pf-top">' + avatarHTML(p) + '<div><span class="kc-canal">' + esc(p.sala.titulo === areaN ? p.sala.titulo : p.sala.titulo + ' · ' + areaN) + '</span><h3>' + esc(p.nome) + '</h3>' +
       '<p class="caption">' + cg.emoji + ' ' + esc(cg.titulo) + (chefeC ? ' · responde a ' + esc(chefeP ? chefeP.nome + ' (' + chefeC.titulo + ')' : chefeC.titulo) : '') + '</p>' +
-      '<p class="pf-st"><i style="background:' + corStatus(p.st.k) + '"></i>' + esc(p.st.t) + (p.st.ex ? ' · última execução ' + quando(p.st.ex.inicio) : '') + '</p></div></div>' +
+      '<p class="pf-st"><i data-estilo="background:' + corStatus(p.st.k) + '"></i>' + esc(p.st.t) + (p.st.ex ? ' · última execução ' + quando(p.st.ex.inicio) : '') + '</p></div></div>' +
       '<button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
       '<div class="pf-guias" role="tablist">' + guias.map(function (g) { return '<button type="button" role="tab" data-guia="' + g[0] + '" aria-selected="' + (g[0] === guia) + '">' + g[1] + (g[0] === 'tarefa' && ab.length ? ' <span class="pf-n">' + ab.length + '</span>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="pf-corpo"></div>', 'pf');
@@ -585,10 +585,10 @@
     var linhas = '<ul class="sl-lista">' + s.mesas.map(function (ms) {
       if (ms.p) return pessoaLinha(ms.p);
       var rot = ms.tipo === 'vaga' ? 'Mesa vaga' : ms.tipo === 'fase2' ? 'Fase 2 · vaga' : 'Claude Code · sob demanda';
-      return '<li class="sl-vaga"><span class="sl-dot" style="background:' + (ms.tipo === 'vaga' ? '#fbbf24' : '#9ca3af') + '"></span><div><b>' + ms.cg.emoji + ' ' + esc(ms.cg.titulo) + '</b><small>' + rot + ': nenhum agente neste cargo</small></div>' +
+      return '<li class="sl-vaga"><span class="sl-dot" data-estilo="background:' + (ms.tipo === 'vaga' ? '#fbbf24' : '#9ca3af') + '"></span><div><b>' + ms.cg.emoji + ' ' + esc(ms.cg.titulo) + '</b><small>' + rot + ': nenhum agente neste cargo</small></div>' +
         '<div class="sl-acoes">' + (ms.cg.plataforma === 'Muse' ? '<button type="button" class="btn btn-secondary btn-sm" data-instr="' + esc(ms.cg.id) + '">Instruções p/ o Muse</button>' : '') + '<button type="button" class="btn btn-ghost btn-sm" data-tarefa-cargo="' + esc(ms.cg.id) + '">Dar tarefa</button></div></li>';
     }).join('') + '</ul>';
-    abrirDlg(d, '<div class="sl-head" style="--sala:' + s.s.cor + '">' + (s.canal && s.canal.logo_url ? '<img src="' + esc(s.canal.logo_url) + '" alt="">' : '') + '<div><span>' + (s.canal ? 'Sala do canal' : 'Sala') + ' · ' + nPessoas + ' pessoa' + (nPessoas === 1 ? '' : 's') + ' · ' + nTrab + ' trabalhando</span><h3>' + esc(s.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
+    abrirDlg(d, '<div class="sl-head" data-estilo="--sala:' + s.s.cor + '">' + (s.canal && s.canal.logo_url ? '<img src="' + esc(s.canal.logo_url) + '" alt="">' : '') + '<div><span>' + (s.canal ? 'Sala do canal' : 'Sala') + ' · ' + nPessoas + ' pessoa' + (nPessoas === 1 ? '' : 's') + ' · ' + nTrab + ' trabalhando</span><h3>' + esc(s.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
       '<p class="caption">Você entrou na sala: o prédio mostra ela de perto. Converse com quem está aqui ou dê uma tarefa.</p>' + linhas + '<div class="sl-form"></div>', 'sl');
     d.querySelectorAll('[data-perfil]').forEach(function (b) { b.onclick = function () { abrirPerfil(ctx, m.todos[+b.getAttribute('data-perfil')], b.getAttribute('data-g') || 'perfil'); }; });
     d.querySelectorAll('[data-instr]').forEach(function (b) {
@@ -616,7 +616,7 @@
   }
   function pessoaLinha(p) {
     var i = p.i, ab = abertas(tarefasDe(p)).length;
-    return '<li>' + avatarHTML(p).replace('class="pf-av"', 'class="pf-av sl-av"') + '<div><b>' + esc(p.nome) + '</b><small><span class="sl-dot" style="background:' + corStatus(p.st.k) + '"></span>' + p.cg.emoji + ' ' + esc(p.cg.titulo) + ' · ' + esc(p.st.t) + (ab ? ' · 📋 ' + ab : '') + '</small><small class="sl-agora">' + esc(agoraFazendo(p)) + '</small></div>' +
+    return '<li>' + avatarHTML(p).replace('class="pf-av"', 'class="pf-av sl-av"') + '<div><b>' + esc(p.nome) + '</b><small><span class="sl-dot" data-estilo="background:' + corStatus(p.st.k) + '"></span>' + p.cg.emoji + ' ' + esc(p.cg.titulo) + ' · ' + esc(p.st.t) + (ab ? ' · 📋 ' + ab : '') + '</small><small class="sl-agora">' + esc(agoraFazendo(p)) + '</small></div>' +
       '<div class="sl-acoes"><button type="button" class="btn btn-secondary btn-sm" data-perfil="' + i + '" data-g="conversa"' + (p.presidente ? ' hidden' : '') + '>Conversar</button><button type="button" class="btn btn-ghost btn-sm" data-perfil="' + i + '"' + (p.presidente ? ' data-g="perfil"' : ' data-g="tarefa"') + '>' + (p.presidente ? 'Perfil' : 'Dar tarefa') + '</button>' + (p.presidente ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-perfil="' + i + '" data-g="perfil">Perfil</button>') + '</div></li>';
   }
 
@@ -695,7 +695,7 @@
   /* ---------- quadros (câmeras) */
   function quadroHTML(pr) {
     var pp = pessoaReu(pr.quem), fala = REU.falando === pr.quem || (pr.quem === 'caxy' && REU.pensando);
-    return '<div class="mt' + (fala ? ' falando' : '') + (pr.mao ? ' mao' : '') + '" data-q="' + esc(pr.quem) + '" style="--bg:' + corDe(pr.quem) + '" role="button" tabindex="0" aria-label="' + esc(pp.nome + ', ' + pp.cargo) + '">' +
+    return '<div class="mt' + (fala ? ' falando' : '') + (pr.mao ? ' mao' : '') + '" data-q="' + esc(pr.quem) + '" data-estilo="--bg:' + corDe(pr.quem) + '" role="button" tabindex="0" aria-label="' + esc(pp.nome + ', ' + pp.cargo) + '">' +
       (pr.quem === 'presidente' && REU.cam ? camHTML() : '<div class="mt-av">' + avatarGrande(pp) + '</div>') +
       '<span class="mt-mic' + (micDe(pr.quem) ? ' on' : '') + '">' + (micDe(pr.quem) ? SVG_MIC : SVG_MUDO) + '</span>' +
       '<span class="mt-mao" aria-label="levantou a mão">✋</span>' +
@@ -716,7 +716,7 @@
     var cols = larg < 700 ? (n <= 1 ? 1 : 2) : n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4;
     if (chave !== REU.chave || !palco.querySelector('.mt-grade')) {
       REU.chave = chave;
-      palco.innerHTML = '<div class="mt-grade" style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '">' + ps.map(quadroHTML).join('') + '</div>' +
+      palco.innerHTML = '<div class="mt-grade" data-estilo="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '">' + ps.map(quadroHTML).join('') + '</div>' +
         (REU.assistindo && !n ? '<div class="mt-so">Ninguém está nesta reunião agora. Você está só assistindo: quando alguém entrar e falar, aparece aqui e você ouve.</div>' : '') +
         (!REU.assistindo && n === 1 ? '<div class="mt-so">Só você na sala por enquanto. Para chamar um agente, toque em 👥 e escolha quem: o convite vai para a caixa de entrada dele e ele aparece aqui quando o Muse entrar na reunião.</div>' : '');
     } else {
@@ -742,7 +742,7 @@
   function lobbyHTML() {
     var ps = presentes();
     var nomes = ps.map(function (p) { return pessoaReu(p.quem).nome; });
-    return '<div class="meet-lobby"><div class="mt lobby" style="--bg:' + corDe('presidente') + '">' + (REU.cam ? camHTML() : '<div class="mt-av">' + avatarGrande(pessoaReu('presidente')) + '</div>') + '<span class="mt-mic">' + SVG_MUDO + '</span><span class="mt-nome">Você<small>microfone começa mudo</small></span><button type="button" class="mt-cam-bt" data-mc="cam"></button></div>' +
+    return '<div class="meet-lobby"><div class="mt lobby" data-estilo="--bg:' + corDe('presidente') + '">' + (REU.cam ? camHTML() : '<div class="mt-av">' + avatarGrande(pessoaReu('presidente')) + '</div>') + '<span class="mt-mic">' + SVG_MUDO + '</span><span class="mt-nome">Você<small>microfone começa mudo</small></span><button type="button" class="mt-cam-bt" data-mc="cam"></button></div>' +
       '<div class="meet-lobby-tx">' + salasHTML(REU.ctx && REU.ctx.emp) + '<h2>' + esc(tituloSala()) + '</h2><p class="caption">' + esc(subSala()) + 'Sala de Reunião do Abacaxy</p>' +
       '<div class="meet-quem">' + (ps.length ? '<div class="meet-avs">' + ps.slice(0, 5).map(function (p) { return '<span class="meet-mini">' + avatarGrande(pessoaReu(p.quem)) + '</span>'; }).join('') + '</div><p>' + esc(nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ' e mais ' + (nomes.length - 3) : '')) + (nomes.length > 1 ? ' estão' : ' está') + ' na reunião</p>' : '<p>Ninguém entrou ainda.</p>') + '</div>' +
       '<div class="meet-bts"><button type="button" class="btn btn-primary meet-entrar" data-mc="entrar">Participar agora</button>' +

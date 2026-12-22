@@ -141,7 +141,7 @@
     if (ag.humano) return '<span class="' + cls + ' hum" title="Você">EU</span>';
     var h = 0; for (var i = 0; i < ag.id.length; i++) h = (h * 31 + ag.id.charCodeAt(i)) >>> 0;
     var ini = ag.nome.split(' ').filter(function (w) { return w.length > 2; }).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase();
-    return '<span class="' + cls + '" style="background:' + TONS[h % TONS.length] + '" title="' + esc(ag.nome) + '">' + esc(ini) + '</span>';
+    return '<span class="' + cls + '" data-estilo="background:' + TONS[h % TONS.length] + '" title="' + esc(ag.nome) + '">' + esc(ini) + '</span>';
   }
   function atrasado(ep) { return ep.data_prevista && ep.etapa < 9 && ep.data_prevista.slice(0, 10) < hoje(); }
   function prazoCurto(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + ' ' + ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m[2] - 1] : ''; }
@@ -207,7 +207,7 @@
     var acoes = lista.id === 'revisao' ? '<div class="tb-acoes"><button type="button" class="btn btn-primary btn-sm" data-aprovar="' + esc(ep.id) + '">Aprovar</button><button type="button" class="btn btn-secondary btn-sm" data-ajuste="' + esc(ep.id) + '">Pedir ajuste</button></div>' : '';
     return '<article class="tb-card' + (ep.travado ? ' travado' : '') + '" draggable="true" data-id="' + esc(ep.id) + '" tabindex="0" aria-label="' + esc(ep.titulo) + '">' +
       (capa && !compacto ? '<div class="tb-capa' + (fmt === 'short' ? ' vert' : '') + '"><img src="' + esc(capa) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>' : '') +
-      '<div class="tb-card-in"><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span>' +
+      '<div class="tb-card-in"><div class="tb-labels"><span class="tb-lbl" data-estilo="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span>' +
       (fmt !== 'longo' ? '<span class="tb-lbl f-' + fmt + '">' + FORMATO[fmt] + '</span>' : '') +
       '</div>' +
       '<h4>' + (ep.numero != null && fmt === 'longo' ? '<span class="tb-num">#' + ep.numero + '</span> ' : '') + esc(ep.titulo) + '</h4>' + nota +
@@ -233,7 +233,7 @@
       var total = eps.filter(function (e) { return faseDe(e) === l.id; }).length;
       var f = GRUPOS[l.grupo], novoGrupo = grupo !== l.grupo; grupo = l.grupo;
       var rec = recolhidas[l.id], cena = A.cenas ? A.cenas.html(l.id, { tam: 'g', vivo: total > 0 }) : '';
-      return '<section class="tb-list' + (rec ? ' rec' : '') + (total ? '' : ' vazia') + ' l-' + l.id + (novoGrupo ? ' fase-ini' : '') + '" data-drop="' + l.drop + '" data-fase="' + l.id + '" data-lista="' + l.id + '" style="--fase:' + f.cor + '">' +
+      return '<section class="tb-list' + (rec ? ' rec' : '') + (total ? '' : ' vazia') + ' l-' + l.id + (novoGrupo ? ' fase-ini' : '') + '" data-drop="' + l.drop + '" data-fase="' + l.id + '" data-lista="' + l.id + '" data-estilo="--fase:' + f.cor + '">' +
         (novoGrupo ? '<div class="tb-fase">' + esc(f.nome) + '</div>' : '<div class="tb-fase vazia"></div>') +
         '<div class="tb-list-in"><header class="tb-list-h">' + (rec
           ? '<button type="button" class="tb-list-t" data-recolher="' + l.id + '" title="Abrir a lista ' + esc(l.nome) + '" aria-expanded="false">' + IC.abrir + '<span>' + esc(l.nome) + '</span><span class="tb-count">' + (cards.length !== total ? cards.length + '/' : '') + total + '</span></button>'
@@ -283,13 +283,13 @@
     var mover = '<select class="select" id="tb-mover" aria-label="Mover para">' + LISTAS.map(function (l) { return '<option value="' + l.id + '"' + (l === lista ? ' selected' : '') + '>' + esc(l.nome) + '</option>'; }).join('') + '</select>';
     var desc = (ep.observacoes || []).map(function (o) { return '<p>' + esc(o) + '</p>'; }).join('') || '<p class="tb-dim">Sem descrição.</p>';
     return '<div class="tb-modal">' +
-      (capaDe(ep) ? '<div class="tb-m-capa"><span class="tb-m-capa-bg" style="background-image:url(&quot;' + esc(encodeURI(capaDe(ep)).replace(/["'()]/g, escape)) + '&quot;)"></span><img src="' + esc(capaDe(ep)) + '" alt=""></div>' : '<div class="tb-m-capa cor" style="--c:' + cor + '"></div>') +
+      (capaDe(ep) ? '<div class="tb-m-capa"><span class="tb-m-capa-bg" data-estilo="background-image:url(&quot;' + esc(encodeURI(capaDe(ep)).replace(/["'()]/g, escape)) + '&quot;)"></span><img src="' + esc(capaDe(ep)) + '" alt=""></div>' : '<div class="tb-m-capa cor" data-estilo="--c:' + cor + '"></div>') +
       '<button class="tb-x" data-fechar type="button" aria-label="Fechar">✕</button>' +
       '<div class="tb-m-head"><h2>' + esc(ep.titulo) + '</h2><p class="tb-dim">na lista <b>' + esc(lista.nome) + '</b> · ' + esc(nomeCanal(ep.canal_id)) + '</p></div>' +
       secaoVideo(ep) +
       '<div class="tb-m-grid"><div class="tb-m-main">' +
       '<div class="tb-m-meta"><div><h5>Membro</h5><div class="tb-mem">' + avatar(m, true) + '<span>' + esc(m.nome) + '</span></div></div>' +
-      '<div><h5>Etiquetas</h5><div class="tb-labels"><span class="tb-lbl" style="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span><span class="tb-lbl ' + (fmt !== 'longo' ? 'f-' + fmt : 'neutro') + '">' + FORMATO[fmt] + '</span>' + (ep.travado ? '<span class="tb-lbl" style="--c:#ef4444">Travado</span>' : '') + '</div></div>' +
+      '<div><h5>Etiquetas</h5><div class="tb-labels"><span class="tb-lbl" data-estilo="--c:' + cor + '">' + esc(CURTO[ep.canal_id] || nomeCanal(ep.canal_id)) + '</span><span class="tb-lbl ' + (fmt !== 'longo' ? 'f-' + fmt : 'neutro') + '">' + FORMATO[fmt] + '</span>' + (ep.travado ? '<span class="tb-lbl" data-estilo="--c:#ef4444">Travado</span>' : '') + '</div></div>' +
       '<div><h5>Prazo</h5><span class="tb-due' + (atrasado(ep) ? ' late' : '') + '">' + (ep.data_prevista ? esc(A.utils.fmtDate(ep.data_prevista)) + (atrasado(ep) ? ' · atrasado' : '') : 'não definido') + '</span></div>' +
       (ep.duracao_segundos ? '<div><h5>Duração</h5><span>' + esc(A.utils.fmtDuration(ep.duracao_segundos)) + '</span></div>' : '') + '</div>' +
       (ep.travado ? '<div class="tb-alerta"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>' + esc(ep.travado_motivo || 'Vídeo travado') + '</div>' : '') +
@@ -297,7 +297,7 @@
       secaoMidia(ep) + secaoAfiliado(ep) + secaoPublicacao(ep) +
       '<section class="tb-sec"><h4>' + IC.texto + 'Descrição</h4><div class="tb-desc">' + desc + (ep.autor ? '<p><b>Livro / autor:</b> ' + esc(ep.autor) + '</p>' : '') + '</div></section>' +
       (A.linha ? '<section class="tb-sec"><h4>Entregas de cada etapa</h4>' + A.linha.entregasHTML(ep) + '</section>' : '') +
-      '<section class="tb-sec"><h4>' + IC.check + 'Processo <span class="tb-dim">' + pct + '%</span></h4><div class="tb-prog"><i style="width:' + pct + '%"></i></div><ul class="tb-checklist">' + check + '</ul></section>' +
+      '<section class="tb-sec"><h4>' + IC.check + 'Processo <span class="tb-dim">' + pct + '%</span></h4><div class="tb-prog"><i data-estilo="width:' + pct + '%"></i></div><ul class="tb-checklist">' + check + '</ul></section>' +
       '<section class="tb-sec"><h4>' + IC.balao + 'Atividade</h4>' +
       '<form class="tb-coment"><textarea class="input" data-rascunho="coment:' + esc(ep.id) + '" rows="2" maxlength="2000" placeholder="Escrever um comentário…" aria-label="Comentário"></textarea><button class="btn btn-primary btn-sm" type="submit">Salvar</button></form>' +
       '<div class="tb-hist" id="tb-hist"><p class="tb-dim">Carregando histórico…</p></div></section>' +
@@ -372,7 +372,7 @@
 
     mount.innerHTML =
       '<div class="tb-top"><div class="tb-title"><h1 class="page-title">Produção</h1>' + modoHTML() +
-      '<div class="tb-flow"><span style="--c:#8b5cf6">' + IC.robo + 'Agentes produzem</span>' + IC.seta + '<span style="--c:#f5b83d">Você revisa</span>' + IC.seta + '<span style="--c:#a3e635">Publicação automática</span></div></div>' +
+      '<div class="tb-flow"><span data-estilo="--c:#8b5cf6">' + IC.robo + 'Agentes produzem</span>' + IC.seta + '<span data-estilo="--c:#f5b83d">Você revisa</span>' + IC.seta + '<span data-estilo="--c:#a3e635">Publicação automática</span></div></div>' +
       '<div class="tb-tools"><button type="button" class="tb-revbtn" data-irrev' + (nRev ? '' : ' hidden') + '>' + nRev + ' para revisar</button>' +
       '<input class="input" id="tb-busca" type="search" placeholder="Buscar cartões  ( / )" value="' + esc(filtros.busca) + '" aria-label="Buscar">' +
       '<button type="button" class="btn btn-secondary btn-sm" id="tb-compacto" aria-pressed="' + compacto + '" title="' + (compacto ? 'Mostrar as capas nos cartões' : 'Esconder as capas (cabem mais cartões na tela)') + '">Capas</button>' +
@@ -433,7 +433,7 @@
       var aj = modo === 'ajuste';
       dlg2.innerHTML = '<div class="dlg-head"><div><span class="kc-canal">Revisão humana</span><h3>' + esc(ep.titulo) + '</h3></div><button class="btn btn-ghost btn-icon" data-fechar type="button" aria-label="Fechar">✕</button></div>' +
         '<p class="secondary">' + (aj ? 'Explique o que o agente precisa corrigir. O cartão volta para Montagem com sua nota.' : 'Ao aprovar, o cartão vai para Aprovados e o agente de publicação posta sozinho.') + '</p>' +
-        '<textarea class="input" id="rev-nota" data-rascunho="rev:' + esc(ep.id) + '" rows="3" placeholder="' + (aj ? 'Ex.: áudio cortado aos 12:40; trocar a thumbnail' : 'Comentário opcional') + '" style="width:100%;margin-top:12px"></textarea>' +
+        '<textarea class="input" id="rev-nota" data-rascunho="rev:' + esc(ep.id) + '" rows="3" placeholder="' + (aj ? 'Ex.: áudio cortado aos 12:40; trocar a thumbnail' : 'Comentário opcional') + '" data-estilo="width:100%;margin-top:12px"></textarea>' +
         '<div class="dlg-acoes"><span></span><div><button class="btn btn-ghost btn-sm" data-fechar type="button">Cancelar</button> <button class="btn ' + (aj ? 'btn-secondary' : 'btn-primary') + ' btn-sm" id="rev-ok" type="button">' + (aj ? 'Pedir ajuste' : 'Aprovar vídeo') + '</button></div></div>';
       dlg2.showModal();
       dlg2.querySelectorAll('[data-fechar]').forEach(function (b) { b.onclick = function () { dlg2.close(); }; });

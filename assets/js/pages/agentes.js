@@ -142,7 +142,7 @@
 
   function avatar(p, cls) {
     var cor = COR_AREA[p.area] || '#8a93a3';
-    return '<span class="agx-av' + (cls ? ' ' + cls : '') + '" style="--c:' + cor + '" aria-hidden="true">' + esc((p.nome || '?').trim().charAt(0).toUpperCase()) + '</span>';
+    return '<span class="agx-av' + (cls ? ' ' + cls : '') + '" data-estilo="--c:' + cor + '" aria-hidden="true">' + esc((p.nome || '?').trim().charAt(0).toUpperCase()) + '</span>';
   }
   function rotinaCurta(a) {
     if (a.horario) return 'todo dia ' + esc(String(a.horario).slice(0, 5));
@@ -231,7 +231,7 @@
       html += '<div class="card"><div class="empty-state">' + ICON_SEARCH + '<h3>Nenhum agente ainda</h3><p>Conecte o Muse em Integrações e peça para ele assumir um cargo. O agente aparece aqui quando se registrar.</p><a class="btn btn-primary btn-sm mt-3" href="#/integracoes">Ir para Integrações</a></div></div>';
     } else {
       html += '<div class="agx-areas">' + m.areas.map(function (ar) {
-        return '<section class="agx-area" data-area="' + esc(ar.id) + '"><h2 class="agx-ah"><i style="background:' + ar.cor + '"></i>' + esc(ar.nome) + ' <small>' + ar.pessoas.length + '</small></h2>' +
+        return '<section class="agx-area" data-area="' + esc(ar.id) + '"><h2 class="agx-ah"><i data-estilo="background:' + ar.cor + '"></i>' + esc(ar.nome) + ' <small>' + ar.pessoas.length + '</small></h2>' +
           '<div class="agx-grid">' + ar.pessoas.map(cardHTML).join('') + '</div></section>';
       }).join('') + '</div><p class="caption agx-vazio" hidden>Nenhum agente com esse filtro.</p>';
     }

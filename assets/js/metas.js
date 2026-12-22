@@ -72,7 +72,7 @@
       mt.barras.map(function (b) {
         var tem = b.atual != null, pct = tem && b.alvo ? Math.min(100, b.atual / b.alvo * 100) : 0, falta = tem ? Math.max(0, b.alvo - b.atual) : null;
         return '<div class="meta-b"><div class="meta-l"><span>' + esc(b.rot) + '</span><b>' + (tem ? b.fmt(b.atual) : 'não disponível') + ' <small>/ ' + b.fmt(b.alvo) + '</small></b></div>' +
-          '<div class="meta-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct.toFixed(1) + '"><i style="width:' + (tem ? Math.max(pct, 0.8) : 0) + '%"></i></div>' +
+          '<div class="meta-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct.toFixed(1) + '"><i data-estilo="width:' + (tem ? Math.max(pct, 0.8) : 0) + '%"></i></div>' +
           '<div class="meta-f"><span>' + (tem ? (pct < 10 ? pct.toFixed(1).replace('.', ',') : Math.round(pct)) + '%' : '—') + '</span><span>' + (falta != null ? (mt.plano ? (falta ? 'Falta pagar ' : 'Pago ✓') + (falta ? b.fmt(falta) : '') : 'Faltam ' + b.fmt(falta)) : '') + '</span></div></div>';
       }).join('') +
       (mt.plano ? '' : '<p class="meta-p">' + (dias != null ? (dias >= 0 ? '⏳ ' + dias + ' dias · até ' + A.utils.fmtDate(mt.prazo) : '⚠️ prazo vencido em ' + A.utils.fmtDate(mt.prazo)) : 'Sem prazo definido') + '</p>') +

@@ -4,7 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const ler = (p) => fs.readFileSync(__dirname + '/../' + p, 'utf8');
 
-const vendas = ler('vendas.html');
+const vendas = ler('vendas.html') + ler('assets/js/vendas.js'); // checkout externalizado (CSP sem script inline)
 assert.ok(vendas.includes('R$ 997'), 'vendas deve mostrar a oferta R$ 997');
 assert.ok(vendas.includes("produto: 'abacaxy-997'"), 'checkout deve pedir o produto do servidor');
 assert.ok(vendas.includes('/api/checkout/infinitepay'), 'form deve postar no checkout existente');

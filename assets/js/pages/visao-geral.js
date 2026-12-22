@@ -58,7 +58,7 @@
     opts = opts || {};
     var max = Math.max.apply(null, itens.map(function (i) { return i.v; }).concat([1]));
     return '<div class="chart-wrap vd-wrap"><ul class="vd-hb">' + itens.map(function (i) {
-      return '<li tabindex="0" data-tt-data="' + esc(i.nome) + '" data-tt-valor="' + esc(i.txt || String(i.v)) + '"' + (i.fonte ? ' data-tt-fonte="' + esc(i.fonte) + '"' : '') + '><span class="vd-hb-n">' + esc(i.nome) + '</span><span class="vd-hb-t"><i style="width:' + (i.v ? Math.max(2, i.v / max * 100) : 0).toFixed(1) + '%;background:' + (i.cor || opts.cor || '#338ced') + '"></i></span><b class="num">' + (i.rot != null ? i.rot : U.fmtInt(i.v)) + '</b></li>';
+      return '<li tabindex="0" data-tt-data="' + esc(i.nome) + '" data-tt-valor="' + esc(i.txt || String(i.v)) + '"' + (i.fonte ? ' data-tt-fonte="' + esc(i.fonte) + '"' : '') + '><span class="vd-hb-n">' + esc(i.nome) + '</span><span class="vd-hb-t"><i data-estilo="width:' + (i.v ? Math.max(2, i.v / max * 100) : 0).toFixed(1) + '%;background:' + (i.cor || opts.cor || '#338ced') + '"></i></span><b class="num">' + (i.rot != null ? i.rot : U.fmtInt(i.v)) + '</b></li>';
     }).join('') + '</ul><div class="chart-tooltip" hidden></div></div>';
   }
   function dm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
@@ -73,7 +73,7 @@
   }
   function vazio(t, d) { return '<div class="vd-vazio"><b>' + esc(t) + '</b>' + (d ? '<span>' + esc(d) + '</span>' : '') + '</div>'; }
   function legenda(itens) {
-    return '<ul class="vd-leg">' + itens.map(function (i) { return '<li><i style="background:' + i.cor + '"></i>' + esc(i.nome) + (i.valor != null ? ' <b class="num">' + i.valor + '</b>' : '') + '</li>'; }).join('') + '</ul>';
+    return '<ul class="vd-leg">' + itens.map(function (i) { return '<li><i data-estilo="background:' + i.cor + '"></i>' + esc(i.nome) + (i.valor != null ? ' <b class="num">' + i.valor + '</b>' : '') + '</li>'; }).join('') + '</ul>';
   }
 
   /* Linha (uma série, um eixo) a partir dos snapshots diários. */
@@ -269,7 +269,7 @@
     var monetCorpo = '<ul class="vd-monet">' + sel.map(function (c) {
       var m = c.metricas || {}, ins = m.inscritos, pct = ins == null ? null : Math.min(100, ins / 10);
       return '<li><div class="vd-monet-top">' + logoCanal(c, 'vd-ico') + '<b>' + esc(nomeCurto(c)) + '</b><span class="num">' + (c.monetizado === true ? 'monetizado' : ins == null ? 'inscritos: não disponível' : U.fmtInt(ins) + ' / 1.000') + '</span></div>' +
-        '<div class="vd-trilho"><i style="width:' + (c.monetizado === true ? 100 : pct == null ? 0 : Math.max(1, pct)).toFixed(1) + '%;background:' + corDe(canais, c.id) + '"></i></div>' +
+        '<div class="vd-trilho"><i data-estilo="width:' + (c.monetizado === true ? 100 : pct == null ? 0 : Math.max(1, pct)).toFixed(1) + '%;background:' + corDe(canais, c.id) + '"></i></div>' +
         '<small>' + prevTxt(c) + '</small></li>';
     }).join('') + '</ul>';
 
@@ -278,7 +278,7 @@
     var maxV = top.length ? top[0].metricas.views || 1 : 1;
     var topCorpo = top.length ? '<ol class="vd-top">' + top.map(function (e) {
       var c = canais.filter(function (x) { return x.id === e.canal_id; })[0] || {};
-      return '<li><span class="vd-top-t" title="' + esc(e.titulo) + '"><i style="background:' + corDe(canais, e.canal_id) + '"></i>' + esc(e.titulo) + '</span><span class="vd-top-b"><i style="width:' + Math.max(2, e.metricas.views / maxV * 100).toFixed(1) + '%"></i></span><b class="num">' + U.fmtInt(e.metricas.views) + '</b>' + (c.nome ? '<small>' + esc(nomeCurto(c)) + '</small>' : '') + '</li>';
+      return '<li><span class="vd-top-t" title="' + esc(e.titulo) + '"><i data-estilo="background:' + corDe(canais, e.canal_id) + '"></i>' + esc(e.titulo) + '</span><span class="vd-top-b"><i data-estilo="width:' + Math.max(2, e.metricas.views / maxV * 100).toFixed(1) + '%"></i></span><b class="num">' + U.fmtInt(e.metricas.views) + '</b>' + (c.nome ? '<small>' + esc(nomeCurto(c)) + '</small>' : '') + '</li>';
     }).join('') + '</ol>' : vazio('Sem visualizações por vídeo', 'Aparecem depois da checagem diária do YouTube.');
 
     /* vendas e comissões */
@@ -345,7 +345,20 @@
     var consCorpo = '<div class="chart-wrap vd-wrap"><div class="vd-heat">' + cels + '</div><div class="chart-tooltip" hidden></div></div>' +
       '<p class="vd-nota">' + diasAtivos + ' de 84 dias com pelo menos uma publicação · <span class="vd-heat-leg">menos <i class="n0"></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> mais</span></p>';
 
-    var h = kpis +
+
+    /* outras redes: Instagram, TikTok, Facebook (snapshot redes_sociais) */
+    var redes = {};
+    sn.forEach(function (s) { (s.redes_sociais || []).forEach(function (c) { redes[c.rede + ':' + c.handle] = Object.assign({}, c, { data: s.data }); }); });
+    var redesLista = Object.keys(redes).map(function (k) { return redes[k]; }).sort(function (a, b) { return (b.seguidores || 0) - (a.seguidores || 0); });
+    var NOME_REDE = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
+    var redesCorpo = redesLista.length ? '<ul class="vd-af">' + redesLista.map(function (c) {
+      var num = c.status === 'sem_acesso' || c.seguidores == null ? 'sem acesso' : U.fmtInt(c.seguidores) + ' seguidores';
+      var extra = [c.posts != null ? U.fmtInt(c.posts) + ' posts' : null, c.views != null ? U.fmtInt(c.views) + ' views' : null, c.curtidas != null ? U.fmtInt(c.curtidas) + ' curtidas' : null].filter(Boolean).join(' · ');
+      return '<li><b>' + esc(NOME_REDE[c.rede] || c.rede) + ' ' + esc(c.handle) + '</b><span>' + esc(extra || c.fonte || '') + '</span><span class="num">' + num + '</span><span>' + esc(U.fmtDate(c.atualizado_em || c.data)) + '</span></li>';
+    }).join('') + '</ul><p class="vd-nota">Última leitura por conta · fonte registrada em cada snapshot. Sem acesso aparece sem número, nunca estimado.</p>'
+      : vazio('Outras redes ainda sem leitura', 'Instagram, TikTok e Facebook aparecem aqui depois da primeira coleta registrada.');
+
+    var h = kpis + card('', 'Outras redes', 'Instagram · TikTok · Facebook — seguidores, posts e views por conta', redesCorpo) +
       '<div class="vd-g2">' +
         card('', 'Crescimento', um ? 'Checagem diária · ' + um.nome : 'Checagem diária · soma de todos os canais', cresc, togSerie) +
         card('', 'Publicações por dia', 'Vídeos que foram ao ar', pubCorpo) +
@@ -373,7 +386,7 @@
     return '<div class="vd-filtros"><div class="vd-canais" role="group" aria-label="Filtrar por canal">' +
       '<button type="button" class="vd-cf vd-cf-todos" data-canal="todos" aria-pressed="' + (vd.canal === 'todos') + '">Todos</button>' +
       canais.map(function (c, i) {
-        return '<button type="button" class="vd-cf" data-canal="' + esc(c.id) + '" aria-pressed="' + (vd.canal === c.id) + '" title="' + esc(c.nome) + '" aria-label="' + esc(c.nome) + '" style="--c:' + COR_CANAL[i % COR_CANAL.length] + '">' + logoCanal(c, 'vd-ico') + '</button>';
+        return '<button type="button" class="vd-cf" data-canal="' + esc(c.id) + '" aria-pressed="' + (vd.canal === c.id) + '" title="' + esc(c.nome) + '" aria-label="' + esc(c.nome) + '" data-estilo="--c:' + COR_CANAL[i % COR_CANAL.length] + '">' + logoCanal(c, 'vd-ico') + '</button>';
       }).join('') + '</div>' +
       '<label class="pf' + (vd.fmt ? ' on' : '') + '"><span>Formato</span><select data-vfmt><option value="">Todos</option>' + Object.keys(FORMATOS).map(function (f) { return '<option value="' + f + '"' + (vd.fmt === f ? ' selected' : '') + '>' + FORMATOS[f] + '</option>'; }).join('') + '</select></label>' +
       '<div class="vd-seg" role="group" aria-label="Período">' + [['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['tudo', 'Tudo'], ['custom', 'Personalizado']].map(function (o) { return '<button type="button" data-dias="' + o[0] + '" aria-pressed="' + (vd.dias === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +

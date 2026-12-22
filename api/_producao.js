@@ -2,7 +2,7 @@
 // envio não listado → aprovação do cliente → agendamento → postagem (+ Reels).
 // Regras: cada etapa tem status real; erro tenta de novo sozinho UMA vez e depois fica "travado" com o motivo;
 // nada é marcado pronto sem a entrega de verdade; nada é publicado sem a aprovação do cliente.
-const { env, rpc, cifrar, decifrar } = require('./_lib');
+const { env, rpc, cifrar, decifrar, precisaRecifrar, recifrar } = require('./_lib');
 const { P, FORMATOS, blocosDoLongo, instrucaoAgente } = require('./_prompts');
 const crypto = require('crypto');
 
@@ -60,15 +60,26 @@ function jsonDe(texto) {
   if (a < 0 || b <= a) throw err('A resposta do Muse veio fora do formato esperado.');
   try { return JSON.parse(s.slice(a, b + 1)); } catch (_) { throw err('A resposta do Muse veio fora do formato esperado.'); }
 }
+// Lê o segredo de uma conexão e, na janela de rotação do SESSION_SECRET, regrava cifrado
+// com o segredo novo (melhor esforço: falhar a regrava não derruba o uso). A conta guardada
+// é preservada pela RPC quando 'conta' não vai no payload.
+async function segredoConexao(emp, tipo) {
+  const guardado = await rpc('abacaxi_cli_segredo', { p_empresa: emp, p_tipo: tipo });
+  const texto = decifrar(guardado);
+  if (texto !== null && precisaRecifrar(guardado)) {
+    try { await rpc('abacaxi_cli_conexao', { p_empresa: emp, p_payload: { tipo, status: 'conectado', segredo: recifrar(guardado) } }); } catch (_) { /* tenta de novo na próxima leitura */ }
+  }
+  return texto;
+}
 async function chaveMuse(emp) {
-  const c = decifrar(await rpc('abacaxi_cli_segredo', { p_empresa: emp, p_tipo: 'muse' }));
+  const c = await segredoConexao(emp, 'muse');
   if (!c) throw err('O Muse não está conectado. Conecte no passo 2.', true);
   return c;
 }
 
 // ---------- Google / YouTube ----------
 async function googleAcesso(emp) {
-  const sec = decifrar(await rpc('abacaxi_cli_segredo', { p_empresa: emp, p_tipo: 'youtube' }));
+  const sec = await segredoConexao(emp, 'youtube');
   if (!sec) throw err('O YouTube não está conectado. Conecte no passo 3.', true);
   const t = JSON.parse(sec);
   if (t.at && t.exp > Date.now() + 60000) return t.at;
@@ -127,7 +138,7 @@ async function shopee(cred, query) {
   return j.data || {};
 }
 async function shopeeProdutos(emp, palavra) {
-  const sec = decifrar(await rpc('abacaxi_cli_segredo', { p_empresa: emp, p_tipo: 'shopee' }));
+  const sec = await segredoConexao(emp, 'shopee');
   if (!sec) return [];
   const d = await shopee(JSON.parse(sec), '{ productOfferV2(keyword: ' + JSON.stringify(String(palavra).slice(0, 60)) + ', sortType: 5, limit: 3) { nodes { productName offerLink } } }');
   return (((d.productOfferV2 || {}).nodes) || []).filter((n) => n.offerLink).map((n) => ({ nome: String(n.productName).slice(0, 80), link: n.offerLink }));
@@ -135,7 +146,7 @@ async function shopeeProdutos(emp, palavra) {
 
 // ---------- Instagram ----------
 async function igToken(emp) {
-  const sec = decifrar(await rpc('abacaxi_cli_segredo', { p_empresa: emp, p_tipo: 'instagram' }));
+  const sec = await segredoConexao(emp, 'instagram');
   return sec ? JSON.parse(sec) : null;
 }
 async function ig(caminho, opts) {

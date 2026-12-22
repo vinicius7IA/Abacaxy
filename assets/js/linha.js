@@ -67,8 +67,8 @@
       .sort(function (a, b) { return String(b.atualizado_em || '').localeCompare(String(a.atualizado_em || '')); }).slice(0, 8);
     if (!vivos.length) return '';
     var dur = Math.max(16, vivos.length * 3.2);
-    return '<div class="lp-esteira" aria-hidden="true" style="--dur:' + dur + 's"><span class="lp-trilho"></span>' + vivos.map(function (e, i) {
-      return '<img src="' + esc(thumbDe(e)) + '" alt="" loading="lazy" style="--atraso:' + (-(dur / vivos.length) * i).toFixed(2) + 's">';
+    return '<div class="lp-esteira" aria-hidden="true" data-estilo="--dur:' + dur + 's"><span class="lp-trilho"></span>' + vivos.map(function (e, i) {
+      return '<img src="' + esc(thumbDe(e)) + '" alt="" loading="lazy" data-estilo="--atraso:' + (-(dur / vivos.length) * i).toFixed(2) + 's">';
     }).join('') + '</div>';
   }
   function html(filtro) {

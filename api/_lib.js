@@ -4,6 +4,23 @@ const crypto = require('crypto');
 
 const env = (k) => process.env[k] || '';
 
+// Rotação do SESSION_SECRET (lacuna 9): durante a janela de rotação, SESSION_SECRET é o
+// segredo NOVO e SESSION_SECRET_ANTERIOR guarda o antigo só para CONFERIR (sessão, marca
+// de senha, código por e-mail) e DECIFRAR o que já estava guardado. Assinar e cifrar usam
+// sempre o novo. Sem o anterior configurado, nada muda. Procedimento: docs/rotacao-segredos.md.
+function segredosSessao() {
+  const atual = env('SESSION_SECRET'), anterior = env('SESSION_SECRET_ANTERIOR');
+  return anterior && anterior !== atual ? [atual, anterior] : [atual];
+}
+const hmacCom = (segredo, texto) => crypto.createHmac('sha256', segredo).update(String(texto)).digest('base64url');
+function hmacConfere(texto, esperado) {
+  if (!esperado) return false;
+  return segredosSessao().some((seg) => {
+    const a = Buffer.from(hmacCom(seg, texto)), b = Buffer.from(String(esperado));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
+}
+
 function sign(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const mac = crypto.createHmac('sha256', env('SESSION_SECRET')).update(body).digest('base64url');
@@ -16,9 +33,7 @@ function verify(token, tipo) {
   if (!token || !env('SESSION_SECRET')) return null;
   const [body, mac] = String(token).split('.');
   if (!body || !mac) return null;
-  const good = crypto.createHmac('sha256', env('SESSION_SECRET')).update(body).digest('base64url');
-  const a = Buffer.from(mac), b = Buffer.from(good);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  if (!hmacConfere(body, mac)) return null;
   let data; try { data = JSON.parse(Buffer.from(body, 'base64url').toString()); } catch (_) { return null; }
   if (!data || typeof data.exp !== 'number' || data.exp <= Date.now()) return null;
   return (data.tipo || 'dono') === (tipo || 'dono') ? data : null;
@@ -49,22 +64,33 @@ const emailValido = (e) => typeof e === 'string' && e.length <= 160 && /^[^\s@]+
 
 // Segredos das conexões dos clientes (chave do Muse, tokens do Google etc.): AES-256-GCM.
 // A chave de cifra deriva do SESSION_SECRET (fica só na Vercel). O banco guarda só o texto cifrado.
-function chaveCifra() { return crypto.hkdfSync('sha256', env('SESSION_SECRET'), Buffer.from('abacaxy'), Buffer.from('conexoes-v1'), 32); }
+function chaveCifra(segredo) { return crypto.hkdfSync('sha256', segredo || env('SESSION_SECRET'), Buffer.from('abacaxy'), Buffer.from('conexoes-v1'), 32); }
 function cifrar(texto) {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', Buffer.from(chaveCifra()), iv);
   const ct = Buffer.concat([c.update(String(texto), 'utf8'), c.final()]);
   return 'v1.' + Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url');
 }
-function decifrar(guardado) {
-  if (!guardado || !String(guardado).startsWith('v1.')) return null;
+function decifrarCom(segredo, guardado) {
   try {
     const raw = Buffer.from(String(guardado).slice(3), 'base64url');
-    const d = crypto.createDecipheriv('aes-256-gcm', Buffer.from(chaveCifra()), raw.subarray(0, 12));
+    const d = crypto.createDecipheriv('aes-256-gcm', Buffer.from(chaveCifra(segredo)), raw.subarray(0, 12));
     d.setAuthTag(raw.subarray(12, 28));
     return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8');
   } catch (_) { return null; }
 }
+function decifrar(guardado) {
+  if (!guardado || !String(guardado).startsWith('v1.')) return null;
+  for (const seg of segredosSessao()) { const t = decifrarCom(seg, guardado); if (t !== null) return t; }
+  return null;
+}
+// Verdadeiro quando o texto guardado só abre com o segredo anterior: quem lê regrava com
+// recifrar() para a rotação poder terminar (o anterior só sai da Vercel depois disso).
+function precisaRecifrar(guardado) {
+  if (!guardado || !String(guardado).startsWith('v1.') || segredosSessao().length < 2) return false;
+  return decifrarCom(env('SESSION_SECRET'), guardado) === null && decifrar(guardado) !== null;
+}
+function recifrar(guardado) { const t = decifrar(guardado); return t === null ? null : cifrar(t); }
 
 // Origem do pedido para o limite de tentativas: HMAC do IP (o IP puro nunca é guardado).
 function origem(req) {
@@ -117,7 +143,27 @@ function safeEqual(a, b) {
 let leituraCache = { ate: 0, valor: null, promessa: null };
 const LEITURA_TTL_MS = 20000;
 const clonarValor = (v) => (v == null ? v : (typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v))));
-function invalidarLeitura() { leituraCache = { ate: 0, valor: null, promessa: null }; }
+function invalidarLeitura() { leituraCache = { ate: 0, valor: null, promessa: null }; parcialCache.clear(); }
+const parcialCache = new Map();
+
+// Leitura filtrada (migration 057): pede SO os datasets/secoes que a ferramenta usa, em vez da
+// leitura geral inteira (raiz do 57014 com o quadro grande). Sem a migration aplicada, o PostgREST
+// recusa a funcao (PGRST202/404) e cai para a leitura geral de antes, sem quebrar nada; o resultado
+// tem a mesma forma nos dois caminhos. Cache curto por conjunto pedido, invalidado em qualquer escrita.
+async function lerParcial(datasets, secoes) {
+  const ds = [...new Set(datasets || [])].sort(), sc = [...new Set(secoes || [])].sort();
+  const chave = ds.join(',') + '|' + sc.join(',');
+  const hit = parcialCache.get(chave);
+  if (hit && hit.valor !== null && Date.now() < hit.ate) return clonarValor(hit.valor);
+  if (hit && hit.promessa) return clonarValor(await hit.promessa);
+  const promessa = (async () => {
+    try { return await executarRpc('abacaxi_read_parcial', { p_datasets: ds, p_secoes: sc }, 0, undefined); }
+    catch (e) { if (/PGRST202|abacaxi_read_parcial|Could not find|supabase_404/.test(e.message)) return rpc('abacaxi_read', {}); throw e; }
+  })();
+  parcialCache.set(chave, { ate: 0, valor: null, promessa });
+  try { const v = await promessa; if (parcialCache.get(chave) && parcialCache.get(chave).promessa === promessa) parcialCache.set(chave, { ate: Date.now() + LEITURA_TTL_MS, valor: clonarValor(v), promessa: null }); return clonarValor(v); }
+  catch (e) { if (parcialCache.get(chave) && parcialCache.get(chave).promessa === promessa) parcialCache.delete(chave); throw e; }
+}
 
 async function rpc(fn, args) {
   if (fn === 'abacaxi_read') {
@@ -154,7 +200,7 @@ async function executarRpc(fn, args, tentativa, inicio) {
     /* Só popula o cache se esta leitura ainda é a promessa em voo: se uma escrita invalidou no meio,
        leituraCache já é outro objeto (promessa null) e o valor possivelmente velho não volta pro cache. */
     if (leituraCache.promessa) { leituraCache.ate = Date.now() + LEITURA_TTL_MS; leituraCache.valor = clonarValor(valor); }
-  } else invalidarLeitura();
+  } else if (fn !== 'abacaxi_read_parcial') invalidarLeitura();
   return valor;
 }
 
@@ -225,18 +271,20 @@ async function legadoPermitido() {
 // a conferência usa as RPCs de busca que já existem, com cache de 60 s por usuário nesta
 // instância. Token antigo sem `sh` vale até expirar (7 dias) para não deslogar ninguém no
 // deploy; banco fora do ar não derruba a sessão (mesma regra do limite de uso).
-const marcaSenha = (h) => crypto.createHmac('sha256', env('SESSION_SECRET')).update('sh:' + (h || '')).digest('base64url').slice(0, 22);
+const marcaSenha = (h) => hmacCom(env('SESSION_SECRET'), 'sh:' + (h || '')).slice(0, 22);
+const marcasSenha = (h) => segredosSessao().map((seg) => hmacCom(seg, 'sh:' + (h || '')).slice(0, 22));
+const marcaConfere = (h, marca) => !!marca && marcasSenha(h).includes(marca);
 const revogacaoCache = new Map();
 async function sessaoRevogada(s, buscar) {
   if (!s || !s.uid || !s.sh || !s.email) return false;
   const chave = (s.tipo || 'dono') + ':' + s.uid;
   const c = revogacaoCache.get(chave);
-  if (c && Date.now() < c.ate) return c.marca !== s.sh;
+  if (c && Date.now() < c.ate) return !c.marcas.includes(s.sh);
   try {
     const reg = await buscar(s.email);
-    const marca = reg ? marcaSenha(reg.senha_hash) : null;
-    revogacaoCache.set(chave, { ate: Date.now() + 60000, marca });
-    return marca !== s.sh;
+    const marcas = reg ? marcasSenha(reg.senha_hash) : [];
+    revogacaoCache.set(chave, { ate: Date.now() + 60000, marcas });
+    return !marcas.includes(s.sh);
   } catch (_) { return false; }
 }
 async function sessaoDono(req) {
@@ -262,18 +310,22 @@ async function dentroDoLimite(chave, max, janelaS) {
 // E-mail transacional (grátis): Brevo (BREVO_API_KEY, 300/dia) ou Resend (RESEND_API_KEY, 100/dia).
 // Remetente em EMAIL_REMETENTE ("Abacaxy <contato@seudominio.com>"). Sem chave configurada, devolve false.
 const emailConfigurado = () => !!((env('BREVO_API_KEY') || env('RESEND_API_KEY')) && env('EMAIL_REMETENTE'));
+// Fallback entre provedores: com as duas chaves configuradas, se o Brevo recusar/cair o Resend
+// tenta em seguida (e vice-versa na ordem Brevo -> Resend). Código de login não pode depender
+// de um provedor só. Retorna true só quando um provedor aceita; nunca lança.
 async function enviarEmail({ para, assunto, html, texto }) {
-  if (!emailConfigurado()) return false;
+  if (!emailConfigurado() || !emailValido(para || '')) return false;
   const rem = env('EMAIL_REMETENTE'), m = rem.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
   const nome = m ? m[1].replace(/^"|"$/g, '') : 'Abacaxy', email = m ? m[2] : rem.trim();
-  try {
-    const r = env('BREVO_API_KEY')
-      ? await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'Content-Type': 'application/json', accept: 'application/json', 'api-key': env('BREVO_API_KEY') },
-          body: JSON.stringify({ sender: { name: nome, email }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto }) })
-      : await fetch('https://api.resend.com/emails', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env('RESEND_API_KEY') },
-          body: JSON.stringify({ from: nome + ' <' + email + '>', to: [para], subject: assunto, html, text: texto }) });
-    return r.ok;
-  } catch (_) { return false; }
+  const provedores = [];
+  if (env('BREVO_API_KEY')) provedores.push(() => fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'Content-Type': 'application/json', accept: 'application/json', 'api-key': env('BREVO_API_KEY') },
+    body: JSON.stringify({ sender: { name: nome, email }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto }), signal: AbortSignal.timeout(10000) }));
+  if (env('RESEND_API_KEY')) provedores.push(() => fetch('https://api.resend.com/emails', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env('RESEND_API_KEY') },
+    body: JSON.stringify({ from: nome + ' <' + email + '>', to: [para], subject: assunto, html, text: texto }), signal: AbortSignal.timeout(10000) }));
+  for (const tentar of provedores) {
+    try { const r = await tentar(); if (r && r.ok) return true; } catch (_) { /* tenta o próximo provedor */ }
+  }
+  return false;
 }
 
 // Execução de agente: `resultado` é o ESTADO (check agente_execucoes_resultado_check), não o texto do que foi feito (isso vai em `resumo`).
@@ -291,4 +343,4 @@ function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, env, sign, verify, bearer, safeEqual, rpc, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, sessaoDono, sessaoCliente, marcaSenha, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura, limparRevogacao: () => revogacaoCache.clear() };
+module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, env, sign, verify, bearer, safeEqual, rpc, lerParcial, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, precisaRecifrar, recifrar, hmacConfere, marcaConfere, sessaoDono, sessaoCliente, marcaSenha, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura, limparRevogacao: () => revogacaoCache.clear() };

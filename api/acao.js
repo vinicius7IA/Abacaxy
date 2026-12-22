@@ -6,6 +6,10 @@
 const { sessaoDono, rpc, send, dentroDoLimite, origem, env, hashSenha, emailValido } = require('./_lib');
 const { despachar } = require('./_push');
 const { despacharCaxy } = require('./_caxy');
+const { montarFunil } = require('./_funil');
+const { montarReconciliacao } = require('./_reconciliacao');
+const { validarDefinicaoPlano } = require('./_plano');
+const { TEMP_DIAS, gerarSenhaTemporaria } = require('./_primeiro-acesso');
 async function processar(req, res) {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
   const sessao = await sessaoDono(req);
@@ -14,6 +18,16 @@ async function processar(req, res) {
   const ator = sessao.nome || 'Revisor humano';
   const b = req.body || {};
   try {
+    // Financeiro é só do dono: papel equipe produz/aprova, mas não lança nem remove dinheiro.
+    if ((b.acao === 'fin_lancar' || b.acao === 'fin_remover') && sessao.papel !== 'dono') return send(res, 403, { erro: 'so_o_dono' });
+    // Restrição fina do papel equipe (lacuna 5): logs de segurança/cliente, remover
+    // itens do painel (live/prompt/template/brand) e editar agente são só do dono.
+    // Equipe segue listando/salvando itens, lendo logs de produção e aprovando.
+    if (sessao.papel !== 'dono' && (
+      (b.acao === 'logs' && ['seguranca', 'cliente'].includes(b.fonte)) ||
+      (b.acao === 'itens' && b.op === 'remover') ||
+      b.acao === 'agente_editar'
+    )) return send(res, 403, { erro: 'so_o_dono' });
     if (b.acao === 'fin_lancar') return send(res, 200, await rpc('abacaxi_fin_lancar', { p_payload: { ...(b.lancamento || {}), ator, ator_tipo: 'humano' } }));
     // Itens do painel: lives, prompts/templates, brand book por canal
     if (b.acao === 'itens') {
@@ -32,15 +46,56 @@ async function processar(req, res) {
     if (/^admin_/.test(b.acao || '')) {
       if (!sessao.uid || sessao.papel !== 'dono') return send(res, 403, { erro: 'so_o_dono' });
       if (b.acao === 'admin_visao') return send(res, 200, await rpc('abacaxi_admin_visao', {}));
+      if (b.acao === 'admin_funil') {
+        const dias = [7, 30, 90].includes(Number(b.dias)) ? Number(b.dias) : null;
+        try { return send(res, 200, montarFunil(await rpc('abacaxi_admin_funil', { p_payload: { dias } }))); }
+        catch (e) {
+          if (/PGRST202|abacaxi_admin_funil|404/.test(e.message)) return send(res, 503, { erro: 'funil_sem_banco', detalhe: 'Migration 047 (métricas do funil) ainda não aplicada.' });
+          throw e;
+        }
+      }
+      if (b.acao === 'admin_reconciliacao') {
+        try { return send(res, 200, montarReconciliacao(await rpc('abacaxi_admin_reconciliacao', { p_payload: {} }))); }
+        catch (e) {
+          if (/PGRST202|abacaxi_admin_reconciliacao|404/.test(e.message)) return send(res, 503, { erro: 'reconciliacao_sem_banco', detalhe: 'Migration 051 (reconciliação) ainda não aplicada.' });
+          throw e;
+        }
+      }
+      if (b.acao === 'admin_plano') {
+        const v = validarDefinicaoPlano(b);
+        if (!v.ok) return send(res, 400, { erro: v.erro });
+        try { return send(res, 200, await rpc('abacaxi_admin_plano', { p_payload: v.payload })); }
+        catch (e) {
+          if (/PGRST202|abacaxi_admin_plano|404/.test(e.message)) return send(res, 503, { erro: 'plano_sem_banco', detalhe: 'Migration 048 (limites por plano) ainda não aplicada.' });
+          if (/empresa_nao_encontrada/.test(e.message)) return send(res, 404, { erro: 'Empresa não encontrada.' });
+          throw e;
+        }
+      }
       if (b.acao === 'admin_liberar') {
         const emails = String(b.emails || '').split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(emailValido).slice(0, 500);
         if (!emails.length) return send(res, 400, { erro: 'Nenhum e-mail válido.' });
         return send(res, 200, await rpc('abacaxi_admin_compradores', { p_payload: { op: 'liberar', emails, nome: String(b.nome || '').slice(0, 120), origem: 'manual' } }));
       }
       if (b.acao === 'admin_remover') return send(res, 200, await rpc('abacaxi_admin_compradores', { p_payload: { op: 'remover', email: String(b.email || '') } }));
+      if (b.acao === 'admin_senha_temp') {
+        // Senha temporária individual p/ comprador ainda sem conta: mostrada uma vez, só o hash vai ao banco.
+        const email = String(b.email || '').trim().toLowerCase();
+        if (!emailValido(email)) return send(res, 400, { erro: 'E-mail inválido.' });
+        const temporaria = gerarSenhaTemporaria();
+        const expira = new Date(Date.now() + TEMP_DIAS * 86400000).toISOString();
+        try { await rpc('abacaxi_admin_compradores', { p_payload: { op: 'senha_temp', email, nome: String(b.nome || '').slice(0, 120), senha_hash: hashSenha(temporaria), expira_em: expira } }); }
+        catch (e) {
+          if (/conta_ja_existe/.test(e.message || '')) return send(res, 409, { erro: 'Este e-mail já tem conta. Use redefinir senha.' });
+          if (/PGRST202|senha_temp|column|404/.test(e.message || '')) return send(res, 503, { erro: 'senha_temp_sem_banco', detalhe: 'Migration 049 (senha temporária individual) ainda não aplicada.' });
+          throw e;
+        }
+        return send(res, 200, { ok: true, email, senha_temporaria: temporaria, expira_em: expira, aviso: 'Mostre esta senha para o comprador agora: ela aparece só esta vez, vale ' + TEMP_DIAS + ' dias e ele troca no primeiro acesso.' });
+      }
       if (b.acao === 'admin_redefinir') {
-        if (!env('CLIENTE_SENHA_INICIAL')) return send(res, 503, { erro: 'Senha inicial não configurada na Vercel.' });
-        return send(res, 200, await rpc('abacaxi_admin_compradores', { p_payload: { op: 'redefinir', usuario_id: String(b.usuario_id || ''), senha_hash: hashSenha(env('CLIENTE_SENHA_INICIAL')) } }));
+        // Redefinir gera temporária individual (nunca a compartilhada do grupo), mostrada uma vez.
+        const temporaria = gerarSenhaTemporaria();
+        await rpc('abacaxi_admin_compradores', { p_payload: { op: 'redefinir', usuario_id: String(b.usuario_id || ''), senha_hash: hashSenha(temporaria) } });
+        return send(res, 200, { ok: true, senha_temporaria: temporaria, aviso: 'Mostre esta senha para o cliente agora: ela aparece só esta vez e ele troca no próximo acesso.' });
       }
       return send(res, 400, { erro: 'acao_desconhecida' });
     }
