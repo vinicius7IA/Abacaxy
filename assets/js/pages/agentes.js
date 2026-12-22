@@ -103,14 +103,17 @@
   function execsOrdenadas(ag) {
     return (ag.execucoes || []).slice().sort(function (a, b) { return (a.inicio || '') < (b.inicio || '') ? 1 : -1; });
   }
-  /* mesmo critério do Escritório: execução aberta há menos de 6 h = trabalhando */
+  /* mesmo critério do Escritório: execução aberta há menos de 2 h = trabalhando;
+     sem início válido nunca é "trabalhando" (antes NaN prendia o agente trabalhando p/ sempre) */
   function estado(ag) {
     if (ag.aguardando_contratacao) return { k: 'vaga', ex: null };
     var ex = execsOrdenadas(ag)[0];
     if (!ex) return { k: 'sem', ex: null };
     if (ex.resultado === 'em_execucao' || (!ex.fim && !ex.resultado)) {
-      var horas = (Date.now() - new Date(ex.inicio).getTime()) / 36e5;
-      return { k: horas > 6 ? 'sem' : 'trabalhando', ex: ex, semFim: horas > 6 ? Math.round(horas) : 0 };
+      var ini = ex.inicio ? new Date(ex.inicio).getTime() : NaN;
+      if (!isFinite(ini)) return { k: 'sem', ex: ex, semFim: 0 };
+      var horas = (Date.now() - ini) / 36e5;
+      return { k: horas > 2 ? 'sem' : 'trabalhando', ex: ex, semFim: horas > 2 ? Math.round(horas) : 0 };
     }
     if ((ex.resultado === 'bloqueado' || ex.resultado === 'falhou') && !ex.resolvido) return { k: 'pendencia', ex: ex };
     return { k: 'espera', ex: ex };

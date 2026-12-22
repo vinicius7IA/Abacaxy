@@ -1,7 +1,7 @@
 // POST /api/mcp — servidor MCP (Streamable HTTP, JSON-RPC 2.0) do Abacaxy.
 // O Muse conecta aqui com: URL https://<seu-dominio>/api/mcp + header Authorization: Bearer <INGEST_TOKEN>.
 // Leitura = datasets do Supabase. Escrita = eventos REAIS (execuções, snapshots, rotinas) — nunca dados inventados.
-const { env, bearer, safeEqual, rpc, lerParcial, salvarImagem, origem, dentroDoLimite, RESULTADOS_EXECUCAO, erroResultadoExecucao } = require('./_lib');
+const { env, bearer, safeEqual, rpc, lerParcial, salvarImagem, origem, dentroDoLimite, RESULTADOS_EXECUCAO, erroResultadoExecucao, comInicioExecucao } = require('./_lib');
 const { despachar } = require('./_push');
 const { despacharCaxy } = require('./_caxy');
 const { executarSync, ultimaSincronizacao } = require('./sync');
@@ -64,6 +64,21 @@ function validarRespostaProblema(a) {
 }
 
 
+// Arquivar cartão (abacaxy_arquivar_video, problema id1): duplicado/substituído (ex.:
+// compilação v1 ao lado da v2) ficava para sempre na coluna contando como trabalho.
+// Arquivar NÃO apaga: marca arquivado+motivo+quem/quando, sai de overview/fila/lista
+// (lista volta com incluir_arquivados=true), get_video segue lendo e desarquivar
+// (arquivado=false) devolve o cartão à coluna em que estava. Motivo é obrigatório.
+const cartaoAtivo = (e) => !(e && e.arquivado);
+function validarArquivar(a) {
+  const video_id = String((a && a.video_id) || '').trim();
+  if (!video_id) throw new Error('video_id obrigatório');
+  if (!String((a && a.agente_id) || '').trim()) throw new Error('agente_id obrigatório');
+  const motivo = String((a && a.motivo) || '').trim();
+  if (motivo.length < 10) throw new Error('motivo obrigatório (mín. 10 caracteres): por que arquivar/desarquivar (ex.: duplicado da v2 aprovada)');
+  return { video_id, arquivado: !(a && a.arquivado === false), motivo: motivo.slice(0, 1000), ator: String(a.agente_id).trim() };
+}
+
 // Atualização de meta do painel (abacaxy_atualizar_meta): metas vivem no dataset
 // `metas` e nenhuma ferramenta MCP editava — meta desatualizada (ex.: inscritos
 // velhos) só mudava mexendo no banco na mão. Só atualiza meta EXISTENTE (id de
@@ -115,12 +130,12 @@ const TOOLS = [
       const all = await lerParcial(['canais','metricas','episodios','metas','meta'], ['atividades']);
       const canais = (ds(all, 'canais') || {}).canais || [];
       const snaps = (ds(all, 'metricas') || {}).snapshots || [];
-      const eps = (ds(all, 'episodios') || {}).episodios || [];
+      const epsTodos = (ds(all, 'episodios') || {}).episodios || []; const eps = epsTodos.filter(cartaoAtivo);
       const etapas = {}; eps.forEach((e) => { etapas[e.etapa_label] = (etapas[e.etapa_label] || 0) + 1; });
       const porFase = {}; FASES.forEach((f) => { porFase[f] = 0; }); eps.forEach((e) => { const f = faseDe(e); if (f) porFase[f]++; });
       const videosPorCanal = {}; canais.forEach((c) => { videosPorCanal[c.id] = { total: 0, no_ar: 0, agendado: 0 }; });
       eps.forEach((e) => { const v = videosPorCanal[e.canal_id] || (videosPorCanal[e.canal_id] = { total: 0, no_ar: 0, agendado: 0 }); v.total++; const f = faseDe(e); if (f === 'no_ar') v.no_ar++; if (f === 'agendado') v.agendado++; });
-      return tx({ atualizado_em: (all.datasets.meta || {}).updated_at, ultima_sincronizacao_youtube: ultimaSincronizacao(canais), videos_por_fase: porFase, total_cartoes: eps.length,
+      return tx({ atualizado_em: (all.datasets.meta || {}).updated_at, ultima_sincronizacao_youtube: ultimaSincronizacao(canais), videos_por_fase: porFase, total_cartoes: eps.length, total_arquivados: epsTodos.length - eps.length,
         metricas_totais: { inscritos: somarCanais(canais, 'inscritos'), views_total: somarCanais(canais, 'views_total'), videos_publicos: somarCanais(canais, 'videos_publicos'), nota: 'Soma das métricas atuais de TODOS os canais do banco (dataset canais, atualizado pelo /api/sync). Canal sem métrica não entra na soma.' },
         canais: canais.map((c) => ({ id: c.id, nome: c.nome, plataforma: c.plataforma, status: c.status_label, handle: c.handle || null, channel_id: c.channel_id || null, logo_url: c.logo_url || null, banner_url: c.banner_url || null, metricas: metricasCanal(c), videos: videosPorCanal[c.id] || { total: 0, no_ar: 0, agendado: 0 }, bloqueadores: c.bloqueadores || [] })),
         redes_sociais: ultimasRedes(snaps), ultimo_snapshot: normalizarSnapshot(snaps[snaps.length - 1] || null), videos_por_etapa: etapas, metas: ((ds(all, 'metas') || {}).metas || []).map((m) => ({ id: m.id, titulo: m.titulo, atual: m.atual, alvo: m.alvo })), atividades_recentes: all.atividades.slice(0, 10) });
@@ -131,8 +146,8 @@ const TOOLS = [
     run: async () => { const r = await renovarCanais(); if (r.status >= 400) throw new Error('renovação WebSub falhou: ' + JSON.stringify(r.corpo)); return tx(r.corpo); } },
   { name: 'abacaxy_list_channels', description: 'Lista os canais com status, métricas e bloqueadores.', inputSchema: { type: 'object', properties: {} },
     run: async () => tx(((ds(await lerParcial(['canais']), 'canais')) || {}).canais || []) },
-  { name: 'abacaxy_list_videos', description: 'Lista vídeos/episódios da produção com etapa, link do vídeo para revisão (video_revisao_url), link publicado, trava e o que cada etapa já entregou (producao: pauta, roteiro, capa, thumbnail, descricao, audio, montagem). Filtro opcional por etapa (1-11, numeração antiga), fase (pauta | roteiro | capa | thumbnail | descricao | afiliado | audio | montagem | revisao | aprovado | agendado | no_ar) ou canal_id. Cada vídeo traz fase e fase_ordem (1-12), capa_url (capa do livro/produto) e thumb_url (miniatura do YouTube) separados, afiliado {url, sub_id, comissao_pct...} e agendado_para (data/hora real do agendamento). Para ver os textos completos use abacaxy_get_video. PAGINAÇÃO (opcional): limite (1-500) + deslocamento devolvem {total, limite, deslocamento, proximo_deslocamento, videos} em vez da lista inteira — use em fases grandes (ex.: montagem) e siga proximo_deslocamento até null. Sem limite/deslocamento, devolve a lista inteira como antes.', inputSchema: { type: 'object', properties: { etapa: { type: 'integer' }, fase: { type: 'string', enum: FASES }, canal_id: { type: 'string' }, limite: { type: 'integer', minimum: 1, maximum: 500 }, deslocamento: { type: 'integer', minimum: 0 } } },
-    run: async (a) => { const lista = ((((ds(await lerParcial(['episodios']), 'episodios')) || {}).episodios || []).filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.fase || faseDe(e) === a.fase) && (!a.canal_id || e.canal_id === a.canal_id)).map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, fase: faseDe(e), fase_ordem: FASES.indexOf(faseDe(e)) + 1, etapa_sub: e.etapa_sub || null, capa_url: capaUrl(e), afiliado: e.afiliado || null, travado: !!e.travado, travado_motivo: e.travado_motivo || null, video_revisao_url: e.video_revisao_url || null, url_publica: e.url_publica || null, thumb_url: e.thumb_url || null, data_prevista: e.data_prevista || null, agendado_para: e.agendado_para || null, revisao: e.revisao || null, producao: resumoProducao(e.producao), views: e.metricas && e.metricas.views }))); const pg = paginar(lista, a); return tx(pg ? { total: pg.total, limite: pg.limite, deslocamento: pg.deslocamento, proximo_deslocamento: pg.proximo_deslocamento, videos: pg.itens } : lista); } },
+  { name: 'abacaxy_list_videos', description: 'Lista vídeos/episódios da produção com etapa, link do vídeo para revisão (video_revisao_url), link publicado, trava e o que cada etapa já entregou (producao: pauta, roteiro, capa, thumbnail, descricao, audio, montagem). Filtro opcional por etapa (1-11, numeração antiga), fase (pauta | roteiro | capa | thumbnail | descricao | afiliado | audio | montagem | revisao | aprovado | agendado | no_ar) ou canal_id. Cada vídeo traz fase e fase_ordem (1-12), capa_url (capa do livro/produto) e thumb_url (miniatura do YouTube) separados, afiliado {url, sub_id, comissao_pct...} e agendado_para (data/hora real do agendamento). Para ver os textos completos use abacaxy_get_video. PAGINAÇÃO (opcional): limite (1-500) + deslocamento devolvem {total, limite, deslocamento, proximo_deslocamento, videos} em vez da lista inteira — use em fases grandes (ex.: montagem) e siga proximo_deslocamento até null. Sem limite/deslocamento, devolve a lista inteira como antes.', inputSchema: { type: 'object', properties: { etapa: { type: 'integer' }, fase: { type: 'string', enum: FASES }, canal_id: { type: 'string' }, incluir_arquivados: { type: 'boolean', description: 'true traz também cartões arquivados (padrão: fora)' }, limite: { type: 'integer', minimum: 1, maximum: 500 }, deslocamento: { type: 'integer', minimum: 0 } } },
+    run: async (a) => { const lista = ((((ds(await lerParcial(['episodios']), 'episodios')) || {}).episodios || []).filter((e) => (a.incluir_arquivados || cartaoAtivo(e)) && (a.etapa == null || e.etapa === a.etapa) && (!a.fase || faseDe(e) === a.fase) && (!a.canal_id || e.canal_id === a.canal_id)).map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, fase: faseDe(e), fase_ordem: FASES.indexOf(faseDe(e)) + 1, etapa_sub: e.etapa_sub || null, capa_url: capaUrl(e), afiliado: e.afiliado || null, travado: !!e.travado, travado_motivo: e.travado_motivo || null, arquivado: !!e.arquivado, arquivado_motivo: e.arquivado_motivo || null, video_revisao_url: e.video_revisao_url || null, url_publica: e.url_publica || null, thumb_url: e.thumb_url || null, data_prevista: e.data_prevista || null, agendado_para: e.agendado_para || null, revisao: e.revisao || null, producao: resumoProducao(e.producao), views: e.metricas && e.metricas.views }))); const pg = paginar(lista, a); return tx(pg ? { total: pg.total, limite: pg.limite, deslocamento: pg.deslocamento, proximo_deslocamento: pg.proximo_deslocamento, videos: pg.itens } : lista); } },
   { name: 'abacaxy_get_video', description: 'Tudo de um vídeo: cadastro, entregas de cada etapa (com textos completos de pauta, roteiro, descrição), links e revisão.', inputSchema: { type: 'object', required: ['video_id'], properties: { video_id: { type: 'string' } } },
     run: async (a) => {
       const e = ((((ds(await lerParcial(['episodios']), 'episodios')) || {}).episodios) || []).find((x) => x.id === a.video_id);
@@ -208,7 +223,7 @@ const TOOLS = [
     run: async () => tx(((ds(await lerParcial(['agentes']), 'agentes')) || {}).agentes || []) },
   { name: 'abacaxy_report_agent_run', description: 'Registra uma execução REAL de agente. ATENÇÃO: `resultado` é o ESTADO da execução e só aceita em_execucao | concluido | parcial | falhou | bloqueado — a frase do que foi feito vai em `resumo` (frase livre em resultado é recusada). Ao COMEÇAR uma tarefa envie resultado=em_execucao (você aparece sentado trabalhando no Escritório); ao TERMINAR envie o mesmo id com concluido, parcial, falhou ou bloqueado e o texto em resumo. Use o agente_id do abacaxy_take_role.',
     inputSchema: { type: 'object', required: ['id', 'agente_id', 'tarefa', 'resultado'], properties: { id: { type: 'string' }, agente_id: { type: 'string' }, tarefa: { type: 'string' }, inicio: { type: 'string' }, fim: { type: 'string' }, resultado: { type: 'string', enum: RESULTADOS_EXECUCAO, description: 'ESTADO da execução (não é texto livre). O que foi feito vai em resumo.' }, resumo: { type: 'string', description: 'frase do que foi feito/resultado em linguagem natural' }, erro: { type: 'string' }, registro_fonte: { type: 'string' } } },
-    run: async (a) => { const e = erroResultadoExecucao(a.resultado); if (e) throw new Error(e); return tx(await rpc('abacaxi_ingest', { p_tipo: 'agente_execucao', p_payload: a })); } },
+    run: async (a) => { const e = erroResultadoExecucao(a.resultado); if (e) throw new Error(e); return tx(await rpc('abacaxi_ingest', { p_tipo: 'agente_execucao', p_payload: comInicioExecucao(a) })); } },
   { name: 'abacaxy_report_metrics_snapshot', description: 'Registra o snapshot diário de métricas (se o dia já existe, atualiza os campos enviados; null não apaga valor existente). Campos desconhecidos = null, nunca 0.',
     inputSchema: { type: 'object', required: ['data', 'fonte'], properties: { data: { type: 'string', description: 'YYYY-MM-DD' }, fonte: { type: 'string' }, youtube: { type: 'object' }, instagram: { type: 'object' }, tiktok: { type: 'object' }, facebook: { type: 'object' }, redes_sociais: { type: 'array', description: 'contas das outras redes: {rede, handle, canal_id, seguidores, posts, views, status ok|sem_acesso, fonte}' }, shopee: { type: 'object' } } },
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'metricas_snapshot', p_payload: a })) },
@@ -225,7 +240,7 @@ const TOOLS = [
     run: async (a) => tx(await rpc('abacaxi_ingest', { p_tipo: 'rotina_execucao', p_payload: a })) },
   { name: 'abacaxy_production_queue', description: 'Fila de produção por coluna (estilo Trello). `colunas` traz as 12 etapas na ordem (pauta, roteiro, capa, thumbnail, descricao, afiliado, audio, montagem, revisao, aprovado, agendado, no_ar) com contagem e os vídeos de cada uma; Agendado mostra agendado_para (data/hora real) e No ar mostra url_publica. Os grupos antigos (pauta, producao, revisao_humana, aprovados, agendados, publicados) continuam no resultado. PAGINAÇÃO (opcional): limite_por_coluna (1-500) corta os vídeos de cada coluna/grupo nesse teto (total de cada coluna segue o número real e truncado=true marca o corte) — para a fila inteira sem corte, não passe o parâmetro; para ler uma fase grande por completo, use abacaxy_list_videos com limite/deslocamento.', inputSchema: { type: 'object', properties: { canal_id: { type: 'string' }, limite_por_coluna: { type: 'integer', minimum: 1, maximum: 500 } } },
     run: async (a) => {
-      const eps = ((ds(await lerParcial(['episodios']), 'episodios')) || {}).episodios || [];
+      const eps = (((ds(await lerParcial(['episodios']), 'episodios')) || {}).episodios || []).filter(cartaoAtivo);
       const col = (e) => e.etapa <= 1 ? 'pauta' : e.etapa <= 7 ? 'producao' : e.etapa === 8 ? 'revisao_humana' : e.etapa === 9 ? 'aprovados' : e.etapa === 10 ? 'agendados' : 'publicados';
       const out = { pauta: [], producao: [], revisao_humana: [], aprovados: [], agendados: [], publicados: [] };
       const colunas = FASES.map((f, i) => ({ fase: f, nome: FASE_NOMES[i], ordem: i + 1, total: 0, videos: [] }));
@@ -245,6 +260,15 @@ const TOOLS = [
     run: async (a) => {
       if (a.fase == null && a.etapa == null) throw new Error('informe etapa (1-11) ou fase');
       return tx(await rpc(a.fase != null ? 'abacaxi_video_fase' : 'abacaxi_video_etapa', { p_payload: { ...a, ator_tipo: 'agente' } }));
+    } },
+  { name: 'abacaxy_arquivar_video', description: 'Arquiva (ou desarquiva com arquivado=false) um cartão duplicado/substituído/cancelado, com motivo obrigatório. NÃO apaga nada: o cartão sai do quadro, da fila e das contagens, continua legível em abacaxy_get_video e em abacaxy_list_videos com incluir_arquivados=true, e desarquivar devolve à coluna em que estava. Use para duplicado de versão aprovada — nunca para esconder vídeo com problema (para isso: travado com motivo).', inputSchema: { type: 'object', required: ['video_id', 'motivo', 'agente_id'], properties: { video_id: { type: 'string' }, arquivado: { type: 'boolean', description: 'true arquiva (padrão); false desarquiva' }, motivo: { type: 'string', description: 'por que arquivar/desarquivar (mín. 10 caracteres)' }, agente_id: { type: 'string' } } },
+    run: async (a) => {
+      const v = validarArquivar(a);
+      try { return tx(await rpc('abacaxi_video_arquivar', { p_payload: v })); }
+      catch (e) {
+        if (/PGRST202|abacaxi_video_arquivar|404|Could not find/i.test(e.message)) throw new Error('arquivar ainda não está no banco: migration 058 pendente de aplicação no Supabase (passo do Vinícius); nada foi alterado');
+        throw e;
+      }
     } },
   { name: 'abacaxy_notificacoes_caxy', description: 'CANAL DE LEITURA IMEDIATA DO CAXY: decisões de revisão feitas no painel (Vinícius) ou por abacaxy_aprovar_video, uma notificação por decisão: tipo aprovacao | ajuste, com video_id, canal_id, titulo, aprovador, decidido_em, nota e agendado_para. acao=listar (padrão): devolve as pendentes (ainda não entregues) e as que o webhook falhou; incluir_enviadas=true traz também as entregues. acao=marcar_entregue com id (ou ids): marca como lida/entregue para não aparecer de novo. Chame no começo de cada execução do Caxy e ao ser acordado. A mesma decisão nunca gera duas notificações.',
     inputSchema: { type: 'object', properties: { acao: { type: 'string', enum: ['listar', 'marcar_entregue'] }, id: { type: 'string', description: 'id da notificação (marcar_entregue)' }, ids: { type: 'array', items: { type: 'string' }, description: 'vários ids (marcar_entregue)' }, incluir_enviadas: { type: 'boolean' }, limite: { type: 'integer', minimum: 1, maximum: 200 } } },
@@ -416,3 +440,5 @@ module.exports = async (req, res) => {
 module.exports.paginar = paginar;
 module.exports.validarRespostaProblema = validarRespostaProblema;
 module.exports.mesclarMeta = mesclarMeta;
+module.exports.validarArquivar = validarArquivar;
+module.exports.cartaoAtivo = cartaoAtivo;

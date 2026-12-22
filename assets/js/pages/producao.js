@@ -58,6 +58,7 @@
   }
   /* filtros de canal e formato: os mesmos no Quadro, na Linha de produção e na Agenda */
   function passaBase(ep) {
+    if (ep.arquivado) return false;
     if (filtros.canal && ep.canal_id !== filtros.canal) return false;
     if (filtros.formato && (ep.formato || 'longo') !== filtros.formato) return false;
     return true;
@@ -66,7 +67,7 @@
     var todos = (A.data.episodios && A.data.episodios.episodios) || [];
     var canais = (A.data.canais && A.data.canais.canais) || [];
     var nCanal = {}, nFmt = {};
-    todos.forEach(function (e) { nCanal[e.canal_id] = (nCanal[e.canal_id] || 0) + 1; if (!filtros.canal || e.canal_id === filtros.canal) { var f = e.formato || 'longo'; nFmt[f] = (nFmt[f] || 0) + 1; } });
+    todos.filter(function (e) { return !e.arquivado; }).forEach(function (e) { nCanal[e.canal_id] = (nCanal[e.canal_id] || 0) + 1; if (!filtros.canal || e.canal_id === filtros.canal) { var f = e.formato || 'longo'; nFmt[f] = (nFmt[f] || 0) + 1; } });
     var ativo = filtros.canal || filtros.formato;
     return '<div class="pf-bar" role="group" aria-label="Filtrar produção">' +
       '<label class="pf' + (filtros.canal ? ' on' : '') + '"><span>Canal</span><select data-pf="canal"><option value="">Todos os canais</option>' + canais.map(function (c) { return '<option value="' + esc(c.id) + '"' + (filtros.canal === c.id ? ' selected' : '') + '>' + esc(c.nome) + ' (' + (nCanal[c.id] || 0) + ')</option>'; }).join('') + '</select></label>' +

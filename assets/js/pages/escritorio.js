@@ -178,8 +178,12 @@
     var ex = (ag.execucoes || []).slice().sort(function (a, b) { return (a.inicio || '') < (b.inicio || '') ? 1 : -1; })[0];
     if (!ex) return { k: 'sem', t: 'Sem execução registrada ainda', ex: null };
     if (ex.resultado === 'em_execucao') {
-      var horas = (Date.now() - new Date(ex.inicio).getTime()) / 36e5;
-      if (horas > 6) return { k: 'sem', t: 'Sem fim registrado há ' + Math.round(horas) + ' h', ex: ex };
+      /* sem início válido não dá para afirmar que está trabalhando (antes: NaN = trabalhando p/ sempre);
+         execução aberta há mais de 2 h sem fim expira na tela — animação só com execução recente */
+      var ini = ex.inicio ? new Date(ex.inicio).getTime() : NaN;
+      if (!isFinite(ini)) return { k: 'sem', t: 'Execução aberta sem início registrado', ex: ex };
+      var horas = (Date.now() - ini) / 36e5;
+      if (horas > 2) return { k: 'sem', t: 'Sem fim registrado há ' + Math.round(horas) + ' h', ex: ex };
       return { k: 'trabalhando', t: 'Trabalhando', ex: ex };
     }
     if ((ex.resultado === 'bloqueado' || ex.resultado === 'falhou') && !ex.resolvido) return { k: 'pendencia', t: ex.resultado === 'falhou' ? 'Falhou' : 'Bloqueado', ex: ex };
@@ -417,6 +421,18 @@
     ligarAbas(params, mount);
     ligarPartes(ctx);
     ligarAoVivo(mount);
+    /* prédio sem resposta em 12 s: nunca deixar "Abrindo o escritório…" eterno (ordem 22/12) */
+    clearTimeout(MUNDO.prazoPredio);
+    MUNDO.prazoPredio = setTimeout(function () {
+      if (MUNDO.pronto || MUNDO.ctx !== ctx) return;
+      var ld = mount.querySelector('.esc-hb-load'); if (!ld) return;
+      ld.innerHTML = 'O prédio não respondeu. A equipe continua visível no organograma e nas salas abaixo.<br>' +
+        '<button type="button" class="chip-sala" data-predio-retry>Tentar abrir o prédio de novo</button> ' +
+        '<button type="button" class="chip-sala" data-predio-org>Ver o organograma</button>';
+      var br = ld.querySelector('[data-predio-retry]'), bo = ld.querySelector('[data-predio-org]');
+      if (br) br.onclick = function () { renderPredio(params, mount); };
+      if (bo) bo.onclick = function () { aba = 'organograma'; renderOrganograma(params, mount); };
+    }, 12000);
     mount.querySelectorAll('[data-cam]').forEach(function (b) {
       b.onclick = function () { var c = b.getAttribute('data-cam'); paraPredio(ctx, c === 'visao' ? { tipo: 'abx-visao' } : c === 'inicio' ? { tipo: 'abx-inicio' } : { tipo: 'abx-zoom', f: c === 'mais' ? 1.25 : 0.8 }); };
     });

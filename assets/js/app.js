@@ -710,8 +710,13 @@
       .then(function (h) { clearTimeout(t); return h && h.config && h.config.auth && h.banco === 'ok' ? h : false; })
       .catch(function () { clearTimeout(t); return false; });
   }
-  function carregarDoBackend() {
-    return fetch('/api/data', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) {
+  function carregarDoBackend(tentativa) {
+    /* timeout de 20 s + 1 retry: leitura pesada pendurada não pode travar a abertura (ordem 22/12) */
+    var ctl = ROOT.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    var op = { headers: { Authorization: 'Bearer ' + token() } };
+    if (ctl) op.signal = ctl.signal;
+    return fetch('/api/data', op).then(function (r) { clearTimeout(t);
       if (r.status === 401) { salvarToken(''); throw Object.assign(new Error('sessao'), { sessao: true }); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -721,6 +726,10 @@
       Abacaxi.conexoes = all.conexoes || {}; Abacaxi.problemas = all.problemas || [];
       Abacaxi.entregas = all.entregas || []; Abacaxi.relatoriosDaily = all.relatorios_daily || [];
       Abacaxi.origem = 'supabase';
+    }).catch(function (e) {
+      clearTimeout(t);
+      if (!tentativa && !(e && e.sessao)) return carregarDoBackend(1);
+      throw e;
     });
   }
   function api(caminho, corpo) {

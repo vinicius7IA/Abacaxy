@@ -339,8 +339,18 @@ function erroResultadoExecucao(v) {
     'coloque a frase descritiva em `resumo` e reenvie com resultado=concluido (ou parcial / falhou / bloqueado). Nada foi gravado.';
 }
 
+// Execução sem `inicio` (ou com início inválido) nunca pode nascer: no Escritório ela virava
+// "trabalhando" para sempre (NaN nunca passa do limite de expiração). Quem registra sem dizer
+// quando começou começou agora — o servidor carimba a hora do registro, sem inventar passado.
+function comInicioExecucao(payload, agoraIso) {
+  const p = { ...(payload || {}) };
+  const t = p.inicio ? new Date(p.inicio).getTime() : NaN;
+  if (!Number.isFinite(t)) p.inicio = agoraIso || new Date().toISOString();
+  return p;
+}
+
 function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, env, sign, verify, bearer, safeEqual, rpc, lerParcial, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, precisaRecifrar, recifrar, hmacConfere, marcaConfere, sessaoDono, sessaoCliente, marcaSenha, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura, limparRevogacao: () => revogacaoCache.clear() };
+module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, comInicioExecucao, env, sign, verify, bearer, safeEqual, rpc, lerParcial, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, precisaRecifrar, recifrar, hmacConfere, marcaConfere, sessaoDono, sessaoCliente, marcaSenha, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura, limparRevogacao: () => revogacaoCache.clear() };
