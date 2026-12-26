@@ -4,7 +4,7 @@
 // Cabeçalhos do POST: X-Abacaxy-Signature: sha256=<hex HMAC do corpo> · X-Abacaxy-Timestamp · X-Abacaxy-Notificacao (id) · X-Abacaxy-Evento (tipo)
 // Quem recebe confere: HMAC-SHA256(secret, corpo bruto) == assinatura (timingSafeEqual); X-Abacaxy-Timestamp (segundos) serve para descartar entregas antigas.
 const crypto = require('crypto');
-const { env, rpc } = require('./_lib');
+const { env, rpc, urlPublica } = require('./_lib');
 
 const TENTATIVAS = 3, ESPERA_MS = [0, 300, 900], TIMEOUT_MS = 4000;
 
@@ -17,6 +17,15 @@ function destino() {
   return { url: u.href, segredo };
 }
 const webhookConfigurado = () => !!destino();
+// Destino válido p/ POSTar: https público (mesmo guarda anti-SSRF do download/push) —
+// env apontando p/ rede interna/metadata não recebe POST assinado. A única exceção é
+// o http://localhost de teste, que destino() já restringe.
+async function destinoSeguro() {
+  const d = destino(); if (!d) return null;
+  const u = new URL(d.url);
+  if (u.protocol === 'http:') return d; // localhost de teste (destino já conferiu)
+  return (await urlPublica(d.url)) ? d : null;
+}
 const assinar = (segredo, corpo) => 'sha256=' + crypto.createHmac('sha256', segredo).update(corpo).digest('hex');
 
 async function postar(d, n, corpo) {
@@ -25,13 +34,14 @@ async function postar(d, n, corpo) {
     const r = await fetch(d.url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json', 'User-Agent': 'abacaxy-webhook/1', 'X-Abacaxy-Signature': assinar(d.segredo, corpo), 'X-Abacaxy-Timestamp': ts, 'X-Abacaxy-Notificacao': n.id, 'X-Abacaxy-Evento': n.tipo },
       body: corpo });
+    try { if (r.body && r.body.cancel) await r.body.cancel(); } catch (_) {} // não segura a conexão
     return { ok: r.status >= 200 && r.status < 300, http: r.status, erro: r.ok ? null : 'HTTP ' + r.status };
   } catch (e) { return { ok: false, http: null, erro: String(e && e.message || e).slice(0, 200) }; }
 }
 
 // Envia as pendentes (até 3 tentativas cada, com espera curta) e registra cada tentativa na tabela. Nunca derruba quem chamou.
 async function despacharCaxy() {
-  const d = destino();
+  const d = await destinoSeguro();
   if (!d) return { enviadas: 0, motivo: 'sem_webhook' };
   let fila; try { fila = await rpc('abacaxi_caxy_notif', { p_payload: { op: 'pegar' } }); } catch (_) { return { enviadas: 0 }; }
   let enviadas = 0;
@@ -47,4 +57,4 @@ async function despacharCaxy() {
   return { enviadas };
 }
 
-module.exports = { despacharCaxy, webhookConfigurado, assinar };
+module.exports = { despacharCaxy, webhookConfigurado, assinar, destinoSeguro };

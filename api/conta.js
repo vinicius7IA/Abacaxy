@@ -4,7 +4,7 @@
 //   e a senha única antiga deixa de valer na hora; depois, só o dono cria acessos para a equipe.
 // {acao:'trocar_senha', atual, nova}
 // {acao:'foto', foto:'data:image/jpeg;base64,...'} -> foto de perfil (até ~45 KB; vazio apaga)
-const { env, sign, send, rpc, sessaoDono, hashSenha, conferirSenha, senhaFraca, emailValido, limparLegado, marcaSenha, dentroDoLimite, origem } = require('./_lib');
+const { env, sign, send, rpc, sessaoDono, hashSenha, conferirSenha, senhaFraca, emailValido, limparLegado, marcaSenha, dentroDoLimite, origem, urlPublica } = require('./_lib');
 
 const { despachar, pushConfigurado } = require('./_push');
 const TIPOS_PUSH = ['venda', 'comissao', 'postado', 'revisao', 'novo_tema'];
@@ -24,6 +24,9 @@ module.exports = async (req, res) => {
       const sub = b.inscricao || {}, endpoint = String(sub.endpoint || b.endpoint || '');
       if (!/^https:\/\/[^\s]{10,800}$/.test(endpoint)) return send(res, 400, { erro: 'inscricao_invalida' });
       if (b.acao === 'push_inscrever') {
+        // endpoint interno nem entra no banco (o envio confere de novo em _push);
+        // ver/remover seguem aceitando o endpoint gravado, p/ limpar inscrição velha.
+        if (!(await urlPublica(endpoint))) return send(res, 400, { erro: 'inscricao_invalida' });
         const k = sub.keys || {};
         if (!/^[A-Za-z0-9_-]{80,100}$/.test(k.p256dh || '') || !/^[A-Za-z0-9_-]{16,30}$/.test(k.auth || '')) return send(res, 400, { erro: 'inscricao_invalida' });
         const tipos = (Array.isArray(b.tipos) ? b.tipos : TIPOS_PUSH).filter((t) => TIPOS_PUSH.includes(t));

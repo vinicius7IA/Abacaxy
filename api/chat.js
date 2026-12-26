@@ -7,31 +7,39 @@
 //        {t:'texto', d}  {t:'ferramenta', nome, rotulo}  {t:'descartar'}  {t:'fim', ferramentas}  {t:'erro', msg}
 // O histórico vem do banco (não do navegador). O Caxy lê os dados reais e só faz ações seguras:
 // comentar em cartão, mover vídeo entre etapas 1–8, registrar lançamento financeiro. NUNCA aprova vídeo (etapa 9 é do humano).
-const { env, verify, bearer, rpc, send, sessaoDono, dentroDoLimite, origem } = require('./_lib');
+const { env, verify, bearer, rpc, lerParcial, lerJsonLimitado, baseHttpsPublica, send, sessaoDono, dentroDoLimite, origem } = require('./_lib');
 
 // IA do Caxy: Meta Model API (compatível com o formato Messages). A chave fica SÓ na Vercel (MODEL_API_KEY).
 const MODELO = env('MODEL_NAME') || 'muse-spark-1.3';
-const BASE = (env('MODEL_BASE_URL') || 'https://api.meta.ai/v1').replace(/\/+$/, '');
+const baseIA = () => baseHttpsPublica(env('MODEL_BASE_URL'), 'https://api.meta.ai/v1'); // destino conferido: a chave nunca vai p/ http/rede interna
 const MAX_VOLTAS = 8;
+// Teto da resposta da IA em memoria: max_tokens=8000 limita o legitimo a bem
+// menos que isto; sem teto, um fluxo que nunca fecha um evento SSE (ou manda
+// texto sem parar) faz o buffer crescer ate estourar a funcao.
+const MAX_SSE_TOTAL = 4 * 1024 * 1024;
+const MAX_SSE_EVENTO = 1024 * 1024;
 const ds = (all, n) => (all.datasets && all.datasets[n] ? all.datasets[n].payload : null);
 
 class ErroIA extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
 // Uma volta da conversa com streaming (SSE): repassa o texto conforme chega e devolve a mensagem completa.
 async function voltaIA({ system, tools, messages }, aoTexto) {
-  const r = await fetch(BASE + '/messages', {
-    method: 'POST',
+  const base = await baseIA();
+  if (!base) throw new ErroIA(500, 'MODEL_BASE_URL precisa ser uma URL https pública. Confira a configuração na Vercel.');
+  const r = await fetch(base + '/messages', {
+    method: 'POST', redirect: 'manual',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'x-api-key': env('MODEL_API_KEY'), Authorization: 'Bearer ' + env('MODEL_API_KEY'), 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({ model: MODELO, max_tokens: 8000, system, tools, messages, stream: true }),
     signal: AbortSignal.timeout(110000),
   });
   if (!r.ok) {
-    let det = ''; try { const j = await r.json(); det = (j.error && j.error.message) || j.message || ''; } catch (_) {}
+    let det = ''; try { const j = await lerJsonLimitado(r, 64 * 1024, 'erro da IA'); det = (j && ((j.error && j.error.message) || j.message)) || ''; } catch (_) {}
     throw new ErroIA(r.status, det || ('HTTP ' + r.status));
   }
   const tipo = r.headers.get('content-type') || '';
   if (!/event-stream/.test(tipo)) { // servidor respondeu sem streaming
-    const msg = await r.json();
+    const msg = await lerJsonLimitado(r, 4 * 1024 * 1024, 'resposta da IA');
+    if (!msg) throw new ErroIA(502, 'resposta da IA fora do formato');
     (msg.content || []).forEach((b) => { if (b.type === 'text' && b.text) aoTexto(b.text); });
     return msg;
   }
@@ -50,14 +58,20 @@ async function voltaIA({ system, tools, messages }, aoTexto) {
     } else if (e.type === 'message_delta' && e.delta) { if (e.delta.stop_reason) msg.stop_reason = e.delta.stop_reason; }
     else if (e.type === 'error') throw new ErroIA(500, (e.error && e.error.message) || 'erro da IA');
   };
+  let recebido = 0;
   for await (const pedaco of r.body) {
+    recebido += pedaco.length;
+    if (recebido > MAX_SSE_TOTAL) throw new ErroIA(502, 'resposta da IA grande demais');
     buf += dec.decode(pedaco, { stream: true });
-    let i;
-    while ((i = buf.indexOf('\n\n')) >= 0) {
-      const bloco = buf.slice(0, i); buf = buf.slice(i + 2);
-      const dados = bloco.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('\n');
+    // Separador de evento pode vir \n\n ou \r\n\r\n conforme o provedor;
+    // aceitar so \n\n deixaria o buffer crescer sem nunca tratar evento.
+    let m;
+    while ((m = /\r?\n\r?\n/.exec(buf))) {
+      const bloco = buf.slice(0, m.index); buf = buf.slice(m.index + m[0].length);
+      const dados = bloco.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('\n');
       if (dados && dados !== '[DONE]') tratar(dados);
     }
+    if (buf.length > MAX_SSE_EVENTO) throw new ErroIA(502, 'resposta da IA grande demais');
   }
   msg.content = msg.content.filter(Boolean);
   if (msg.content.some((b) => b.type === 'tool_use' && b.input === null)) throw new ErroIA(0, 'entrada de ferramenta ilegível');
@@ -83,7 +97,7 @@ const FERRAMENTAS = [
     description: 'Resumo da operação: canais (status e bloqueadores), último snapshot de métricas, vídeos por etapa, metas e atividades recentes. Use primeiro quando a pergunta for ampla.',
     input_schema: { type: 'object', properties: {} }, validar: () => null,
     run: async () => {
-      const all = await rpc('abacaxi_read', {});
+      const all = await lerParcial(['canais', 'metricas', 'episodios', 'metas', 'meta'], ['atividades']);
       const canais = (ds(all, 'canais') || {}).canais || [];
       const snaps = (ds(all, 'metricas') || {}).snapshots || [];
       const eps = (ds(all, 'episodios') || {}).episodios || [];
@@ -94,7 +108,7 @@ const FERRAMENTAS = [
     description: 'O time da empresa agora: cada agente (nome, cargo, área), se está trabalhando (execução em_execucao nas últimas 6 h), bloqueado/falhou (precisa do Presidente) ou parado; tarefas abertas e bloqueadas; quadro de pessoas (meta de colaboradores e vagas abertas por cargo). Use na reunião e para perguntas sobre pessoas, cargos e contratação.',
     input_schema: { type: 'object', properties: {} }, validar: () => null,
     run: async () => {
-      const all = await rpc('abacaxi_read', {});
+      const all = await lerParcial(['empresa', 'agentes'], ['tarefas']);
       const emp = ds(all, 'empresa') || { cargos: [] }, ags = ((ds(all, 'agentes') || {}).agentes || []).filter((a) => !a.arquivado);
       const cargoDe = {}; (emp.cargos || []).forEach((c) => (c.agentes || []).forEach((id) => { cargoDe[id] = c; }));
       const agora = Date.now();
@@ -115,12 +129,12 @@ const FERRAMENTAS = [
     description: 'Devolve um conjunto de dados completo da plataforma: canais, episodios (fila de vídeos), metricas (snapshots diários), metas, afiliados, agentes, rotinas, integracoes.',
     input_schema: { type: 'object', properties: { conjunto: { type: 'string', enum: ['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes', 'empresa'] } }, required: ['conjunto'] },
     validar: (a) => (['canais', 'episodios', 'metricas', 'metas', 'afiliados', 'agentes', 'rotinas', 'integracoes', 'empresa'].includes(a.conjunto) ? null : 'conjunto inválido'),
-    run: async (a) => ds(await rpc('abacaxi_read', {}), a.conjunto) || 'não disponível' },
+    run: async (a) => ds(await lerParcial([a.conjunto]), a.conjunto) || 'não disponível' },
   { name: 'listar_videos', rotulo: 'Olhando a fila de produção',
     description: 'Lista os vídeos da fila de produção (resumido). Filtros opcionais: etapa (1–11), canal_id, so_travados.',
     input_schema: { type: 'object', properties: { etapa: { type: 'integer', minimum: 1, maximum: 11 }, canal_id: { type: 'string' }, so_travados: { type: 'boolean' } } },
     validar: (a) => (a.etapa != null && !(Number.isInteger(a.etapa) && a.etapa >= 1 && a.etapa <= 11) ? 'etapa deve ser 1–11' : null),
-    run: async (a) => (((ds(await rpc('abacaxi_read', {}), 'episodios')) || {}).episodios || [])
+    run: async (a) => (((ds(await lerParcial(['episodios']), 'episodios')) || {}).episodios || [])
       .filter((e) => (a.etapa == null || e.etapa === a.etapa) && (!a.canal_id || e.canal_id === a.canal_id) && (!a.so_travados || e.travado))
       .map((e) => ({ id: e.id, canal_id: e.canal_id, numero: e.numero, titulo: e.titulo, formato: e.formato || 'longo', etapa: e.etapa, etapa_label: e.etapa_label, travado: !!e.travado, travado_motivo: e.travado_motivo || null, data_prevista: e.data_prevista || null, data_publicacao: e.data_publicacao || null, url_publica: e.url_publica || null, responsavel: e.responsavel || null })) },
   { name: 'ver_historico_video', rotulo: 'Lendo o histórico do vídeo',
@@ -133,7 +147,7 @@ const FERRAMENTAS = [
     input_schema: { type: 'object', properties: { meses: { type: 'integer', minimum: 1, maximum: 36 } } },
     validar: (a) => (a.meses != null && !(Number.isInteger(a.meses) && a.meses >= 1 && a.meses <= 36) ? 'meses deve ser 1–36' : null),
     run: async (a) => {
-      const fin = (await rpc('abacaxi_read', {})).financeiro || [];
+      const fin = (await lerParcial([], ['financeiro'])).financeiro || [];
       const lim = new Date(); lim.setMonth(lim.getMonth() - (a.meses || 12) + 1); const ini = lim.toISOString().slice(0, 7);
       const mes = {}, cat = {}, canal = {}; const lista = fin.filter((f) => String(f.data).slice(0, 7) >= ini);
       lista.forEach((f) => {
@@ -277,7 +291,7 @@ async function conversar(req, res, sessao, b) {
   res.end();
 }
 
-module.exports = async (req, res) => {
+const handler = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { erro: 'metodo_nao_permitido' });
   const sessao = await sessaoDono(req);
   if (!sessao) return send(res, 401, { erro: 'nao_autenticado' });
@@ -299,3 +313,8 @@ module.exports = async (req, res) => {
     send(res, e.status || 500, { erro: String(e.message).replace(/^supabase_\d+: /, '') });
   }
 };
+
+module.exports = handler;
+module.exports.voltaIA = voltaIA;
+module.exports.MAX_SSE_TOTAL = MAX_SSE_TOTAL;
+module.exports.MAX_SSE_EVENTO = MAX_SSE_EVENTO;

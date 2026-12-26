@@ -4,7 +4,7 @@
 //   POST /api/mcp-cliente  -> MCP do agente do Muse do cliente (token próprio de cada empresa)
 // Chaves e tokens do cliente ficam cifrados no banco (AES-256-GCM) e nunca voltam para a tela.
 const crypto = require('crypto');
-const { env, sign, verify, bearer, send, rpc, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, dentroDoLimite, sessaoCliente, marcaSenha } = require('./_lib');
+const { env, sign, verify, bearer, send, rpc, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, lerJsonLimitado, dentroDoLimite, sessaoCliente, marcaSenha } = require('./_lib');
 const PR = require('./_producao');
 const { NICHOS, PUBLICOS, VOZES, ESTILOS, P } = require('./_prompts');
 const { limitesDaEmpresa, resumoPlano } = require('./_plano');
@@ -76,9 +76,9 @@ async function oauthVolta(req, res) {
   const redir = base(req) + '/api/oauth';
   try {
     if (st.prov === 'google') {
-      const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ code, client_id: env('GOOGLE_CLIENT_ID'), client_secret: env('GOOGLE_CLIENT_SECRET'), redirect_uri: redir, grant_type: 'authorization_code' }) });
-      const j = await r.json().catch(() => ({}));
+      const j = (await lerJsonLimitado(r, 64 * 1024, 'resposta do OAuth').catch(() => null)) || {};
       if (!r.ok || !j.access_token) return fim('erro=' + encodeURIComponent('O Google não confirmou a autorização. Tente de novo.'));
       const canal = await PR.ytCanal(j.access_token);
       await rpc('abacaxi_cli_conexao', { p_empresa: st.emp, p_payload: { tipo: 'youtube', status: 'conectado', conta: canal, segredo: cifrar(JSON.stringify({ rt: j.refresh_token || null, at: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 })), erro: null } });
@@ -87,11 +87,11 @@ async function oauthVolta(req, res) {
       return fim('ok=youtube');
     }
     if (st.prov === 'instagram') {
-      const r = await fetch('https://api.instagram.com/oauth/access_token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      const r = await fetch('https://api.instagram.com/oauth/access_token', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ client_id: env('META_APP_ID'), client_secret: env('META_APP_SECRET'), grant_type: 'authorization_code', redirect_uri: redir, code }) });
-      const j = await r.json().catch(() => ({}));
+      const j = (await lerJsonLimitado(r, 64 * 1024, 'resposta do OAuth').catch(() => null)) || {};
       if (!r.ok || !j.access_token) return fim('erro=' + encodeURIComponent('O Instagram não confirmou a autorização. A conta precisa ser profissional (criador ou empresa).'));
-      const longo = await fetch('https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=' + encodeURIComponent(env('META_APP_SECRET')) + '&access_token=' + encodeURIComponent(j.access_token)).then((x) => x.json()).catch(() => ({}));
+      const longo = await fetch('https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=' + encodeURIComponent(env('META_APP_SECRET')) + '&access_token=' + encodeURIComponent(j.access_token), { redirect: 'manual', signal: AbortSignal.timeout(15000) }).then((x) => lerJsonLimitado(x, 64 * 1024, 'resposta do Instagram')).then((x) => x || {}).catch(() => ({}));
       const at = longo.access_token || j.access_token;
       const eu = await PR.ig('me?fields=user_id,username,name,profile_picture_url,followers_count,media_count&access_token=' + encodeURIComponent(at));
       const conta = { username: eu.username, nome: eu.name || null, foto: eu.profile_picture_url || null, seguidores: eu.followers_count == null ? null : eu.followers_count, posts: eu.media_count == null ? null : eu.media_count };
@@ -259,7 +259,7 @@ async function acao(req, res, s, b) {
     }
     case 'desconectar': {
       if (!['muse', 'youtube', 'instagram', 'shopee'].includes(b.tipo)) return send(res, 400, { erro: 'tipo inválido' });
-      if (b.tipo === 'youtube') { try { const at = await PR.googleAcesso(emp); await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(at), { method: 'POST' }); } catch (_) {} }
+      if (b.tipo === 'youtube') { try { const at = await PR.googleAcesso(emp); await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(at), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000) }); } catch (_) {} }
       await rpc('abacaxi_cli_conexao', { p_empresa: emp, p_payload: { tipo: b.tipo, status: 'remover' } });
       await PR.evento(emp, 'conexao', b.tipo + ' desconectado');
       return send(res, 200, { ok: true });
@@ -378,7 +378,7 @@ async function acao(req, res, s, b) {
       const email = String(b.email || '').trim().toLowerCase();
       const u = emailValido(email) ? await rpc('abacaxi_cli_conta_buscar', { p_email: email }) : null;
       if (!u || u.empresa_id !== emp || !conferirSenha(String(b.senha || ''), u.senha_hash)) return send(res, 400, { erro: 'E-mail ou senha não conferem.' });
-      try { const at = await PR.googleAcesso(emp); await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(at), { method: 'POST' }); } catch (_) {}
+      try { const at = await PR.googleAcesso(emp); await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(at), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000) }); } catch (_) {}
       await rpc('abacaxi_cli_excluir', { p_empresa: emp });
       return send(res, 200, { ok: true });
     }

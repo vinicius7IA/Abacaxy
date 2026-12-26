@@ -46,5 +46,14 @@ function fakeFetch(respostas) {
   assert.strictEqual(r.saudavel, false);
   assert.strictEqual(r.alerta, 'enviado');
 
+  // banco restrito (402 egress): alerta diz a correção certa, não "verifique" genérico
+  f = fakeFetch([
+    { status: 503, corpo: { ok: false, banco: 'restrito', versao: 'abc' } },
+    { status: 200, corpo: {} },
+  ]);
+  r = await verificar({ url: 'https://x/health', webhook: 'https://hook', fetchImpl: f });
+  assert.strictEqual(r.saudavel, false);
+  assert.match(JSON.parse(f.chamadas[1].opts.body).texto, /restrito por egress.*upgrade.*spend cap/);
+
   console.log('monitorar-saude.test.js OK');
 })().catch((e) => { console.error(e); process.exit(1); });

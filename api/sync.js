@@ -3,7 +3,7 @@
 // Quem pode chamar: o painel (token de sessão), um agente (INGEST_TOKEN), o cron diário da Vercel
 // (CRON_SECRET) ou a ferramenta MCP abacaxy_sync_youtube (cron do Muse a cada 5 min).
 // Trava no servidor: no máximo 1 leitura do YouTube a cada 15 min (forcar=1 ignora, só painel/agente/MCP).
-const { env, verify, sessaoDono, bearer, safeEqual, rpc, send } = require('./_lib');
+const { env, verify, sessaoDono, bearer, safeEqual, rpc, lerParcial, send } = require('./_lib');
 const { despachar } = require('./_push');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
@@ -18,13 +18,70 @@ async function autorizado(req) {
   return null;
 }
 
-async function baixar(url) {
+// Uma repetição só em falha passageira (429/5xx/rede/timeout): o feed do YouTube devolve
+// 503 esporádico por canal (ex.: Professor 23/12 01:40) e sem repetir o canal fica sem
+// métrica nova até o próximo ciclo. Erro definitivo (4xx) não repete.
+// Teto do texto baixado (feed RSS e pagina do canal tem poucos MB): sem teto,
+// r.text() carrega a resposta inteira na memoria da funcao antes de qualquer
+// recusa. Content-length acima do teto recusa sem baixar; em fluxo corta ao
+// passar do teto mesmo sem content-length (ou mentindo). 413 nao repete.
+const LIMITE_TEXTO = 8 * 1024 * 1024;
+async function lerTextoLimitado(r) {
+  const declarado = Number(r.headers && r.headers.get && r.headers.get('content-length'));
+  if (Number.isFinite(declarado) && declarado > LIMITE_TEXTO) throw Object.assign(new Error('resposta do YouTube grande demais'), { status: 413 });
+  if (!r.body || typeof r.body.getReader !== 'function') {
+    const t = await r.text();
+    if (Buffer.byteLength(t) > LIMITE_TEXTO) throw Object.assign(new Error('resposta do YouTube grande demais'), { status: 413 });
+    return t;
+  }
+  const leitor = r.body.getReader(); const partes = []; let total = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    total += value.length;
+    if (total > LIMITE_TEXTO) { try { await leitor.cancel(); } catch (_) {} throw Object.assign(new Error('resposta do YouTube grande demais'), { status: 413 }); }
+    partes.push(Buffer.from(value));
+  }
+  return Buffer.concat(partes).toString('utf8');
+}
+
+// Destino do sync conferido: so https em youtube.com (ou subdominio), sem
+// credencial na URL. Antes o fetch seguia qualquer redirect sozinho
+// p/ fora do YouTube, inclusive rede interna, se a resposta viesse errada.
+function destinoSync(url) {
+  try {
+    const u = new URL(String(url || ''));
+    if (u.protocol !== 'https:' || u.username || u.password) return null;
+    if (u.hostname !== 'youtube.com' && !u.hostname.endsWith('.youtube.com')) return null;
+    return u.href;
+  } catch (_) { return null; }
+}
+
+async function baixar(url, tentativa) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 12000);
   try {
-    const r = await fetch(url, { headers: HEADERS, signal: ctl.signal, redirect: 'follow' });
-    if (!r.ok) throw new Error('YouTube respondeu ' + r.status);
-    return await r.text();
+    let alvo = destinoSync(url);
+    if (!alvo) throw Object.assign(new Error('destino do sync fora do YouTube'), { status: 400 });
+    let r = null;
+    for (let salto = 0; salto <= 3; salto++) {
+      r = await fetch(alvo, { headers: HEADERS, signal: ctl.signal, redirect: 'manual' });
+      if (r.status < 300 || r.status >= 400) break;
+      const loc = r.headers && r.headers.get && r.headers.get('location');
+      if (r.body && r.body.cancel) { try { await r.body.cancel(); } catch (_) {} }
+      const proximo = loc && destinoSync(new URL(loc, alvo).href);
+      if (!proximo || salto === 3) throw Object.assign(new Error('redirect do YouTube p/ destino nao conferido'), { status: 400 });
+      alvo = proximo;
+    }
+    if (!r.ok) throw Object.assign(new Error('YouTube respondeu ' + r.status), { status: r.status });
+    return await lerTextoLimitado(r);
+  } catch (e) {
+    const passageiro = !e.status || e.status === 429 || e.status >= 500;
+    if (!tentativa && passageiro) {
+      await new Promise((ok) => setTimeout(ok, 700));
+      return baixar(url, 1);
+    }
+    throw e;
   } finally { clearTimeout(timer); }
 }
 
@@ -71,14 +128,18 @@ function deveSincronizar(canais, agoraMs, forcar) {
 async function executarSync(quem, opcoes) {
   const forcar = !!(opcoes && opcoes.forcar);
   try {
-    const tudo = await rpc('abacaxi_read', {});
-    const ds = tudo.datasets || {};
-    const canais = ((ds.canais && ds.canais.payload && ds.canais.payload.canais) || []).filter((c) => c.channel_id);
+    // Leitura leve: o sync roda a cada 5 min, mas só sincroniza a cada 15 — checar o
+    // carimbo não pode custar a leitura geral inteira (raiz do 57014). Só o dataset
+    // canais p/ decidir; episodios (o pesado) só quando vai sincronizar de verdade.
+    // Sem a migration 057, lerParcial cai p/ a leitura geral, como antes.
+    const dsCanais = (await lerParcial(['canais'])).datasets || {};
+    const canais = ((dsCanais.canais && dsCanais.canais.payload && dsCanais.canais.payload.canais) || []).filter((c) => c.channel_id);
     if (!deveSincronizar(canais, Date.now(), forcar)) {
       const ult = ultimaSincronizacao(canais);
       return { status: 200, corpo: { ok: true, pulado: true, motivo: 'sincronizado há menos de 15 min', ultima_sincronizacao: ult,
         proxima_em: new Date(Date.parse(ult) + INTERVALO_MIN_MS).toISOString() } };
     }
+    const ds = (await lerParcial(['episodios'])).datasets || {};
     const eps = (ds.episodios && ds.episodios.payload && ds.episodios.payload.episodios) || [];
     const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bahia' });
 
@@ -159,6 +220,10 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.executarSync = executarSync;
+module.exports.baixar = baixar;
+module.exports.destinoSync = destinoSync;
+module.exports.lerTextoLimitado = lerTextoLimitado;
+module.exports.LIMITE_TEXTO = LIMITE_TEXTO;
 module.exports.deveSincronizar = deveSincronizar;
 module.exports.ultimaSincronizacao = ultimaSincronizacao;
 module.exports.INTERVALO_MIN_MS = INTERVALO_MIN_MS;

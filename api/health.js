@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
   const cfg = { supabase: !!env('SUPABASE_URL') && !!env('SUPABASE_ANON_KEY') && !!env('ABACAXI_API_KEY'), auth: !!env('SESSION_SECRET'), ingest: !!env('INGEST_TOKEN') };
   let banco = 'nao_configurado';
   if (cfg.supabase) {
-    try { const { rpc } = require('./_lib'); await rpc('abacaxi_versao', {}); banco = 'ok'; /* consulta leve: só confere que o banco responde */ } catch (e) { banco = 'erro'; }
+    try { const { rpc } = require('./_lib'); await rpc('abacaxi_versao', {}); banco = 'ok'; /* consulta leve: só confere que o banco responde */ } catch (e) { banco = /supabase_402|exceed_egress_quota/.test(String((e && e.message) || e)) ? 'restrito' : 'erro'; }
   }
   // 503 quando o banco não responde: monitor de uptime alerta pelo status, não pelo corpo.
   send(res, banco === 'ok' ? 200 : 503, { ok: banco === 'ok', config: cfg, banco, versao, hora: new Date().toISOString() });

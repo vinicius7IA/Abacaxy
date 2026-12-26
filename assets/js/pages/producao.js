@@ -181,7 +181,7 @@
     if (ep.observacoes && ep.observacoes.length) badges += '<span class="tb-bdg" title="Tem descrição">' + IC.texto + '</span>';
     badges += '<span class="tb-bdg' + (passos === 12 ? ' done' : '') + '" title="Processo: etapa ' + passos + ' de 12">' + IC.check + passos + '/12</span>';
     if (ep.comentarios_n) badges += '<span class="tb-bdg" title="Comentários">' + IC.balao + ep.comentarios_n + '</span>';
-    if (ep.capa_url) badges += '<span class="tb-bdg" title="Capa do livro/produto registrada (separada da thumbnail)">capa</span>';
+    if (capaLivroDe(ep)) badges += '<span class="tb-bdg" title="Capa do livro/produto registrada (separada da thumbnail)">capa</span>';
     if (ep.afiliado && ep.afiliado.url) badges += '<span class="tb-bdg ok" title="Link de afiliado' + (ep.afiliado.comissao_pct != null ? ' · comissão ' + ep.afiliado.comissao_pct + '%' : '') + '">' + IC.afiliado + (ep.afiliado.comissao_pct != null ? ep.afiliado.comissao_pct + '%' : '') + '</span>';
     if (ep.etapa_sub) badges += '<span class="tb-bdg" title="Subestado">' + esc(ep.etapa_sub) + '</span>';
     if (ep.url_publica) badges += '<span class="tb-bdg" title="No ar">' + IC.link + '</span>';
@@ -247,8 +247,11 @@
 
   /* ---------------------------------------------------------------- vídeo para revisão (player que toca no iPhone) */
   /* Thumb real: a enviada pelo agente; se não houver, a do próprio YouTube (vídeo publicado ou de revisão). Nunca inventada. */
+  /* Capa do livro/produto: campo de topo ou a entrega da etapa capa (cartões antigos só têm a entrega). */
+  function capaLivroDe(ep) { return ep.capa_url || (ep.producao && ep.producao.capa && ep.producao.capa.url) || ''; }
+  function thumbDe(ep) { return ep.thumb_url || (ep.producao && ep.producao.thumbnail && ep.producao.thumbnail.url) || ''; }
   function capaDe(ep) {
-    if (ep.thumb_url) return ep.thumb_url;
+    if (thumbDe(ep)) return thumbDe(ep);
     var id = ytId(ep.url_publica) || ytId(ep.video_revisao_url);
     return id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : '';
   }
@@ -314,7 +317,7 @@
   /* capa do livro/produto e thumbnail (miniatura do YouTube) são coisas diferentes: campos, entregas e status separados */
   function stat(ep, k) { var it = (ep.producao || {})[k]; return it ? (it.status === 'pronto' ? 'pronta' : 'em andamento') : 'sem entrega'; }
   function secaoMidia(ep) {
-    var capa = ep.capa_url, thumb = ep.thumb_url || (ytId(ep.url_publica) || ytId(ep.video_revisao_url) ? capaDe(ep) : '');
+    var capa = capaLivroDe(ep), thumb = thumbDe(ep) || (ytId(ep.url_publica) || ytId(ep.video_revisao_url) ? capaDe(ep) : '');
     function bloco(titulo, url, k, vazio) {
       return '<div class="tb-midia"><h5>' + titulo + '</h5>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener"><img src="' + esc(url) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>' : '<div class="tb-midia-vazio">' + vazio + '</div>') + '<small>' + stat(ep, k) + '</small></div>';
     }

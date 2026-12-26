@@ -10,7 +10,7 @@
 async function verificar({ url, webhook, fetchImpl = fetch, timeoutMs = 15000 }) {
   let status = 0, corpo = null, erro = null;
   try {
-    const r = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+    const r = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
     status = r.status;
     corpo = await r.json().catch(() => null);
   } catch (e) { erro = String((e && e.message) || e); }
@@ -19,10 +19,12 @@ async function verificar({ url, webhook, fetchImpl = fetch, timeoutMs = 15000 })
   if (!saudavel && webhook) {
     const texto = `Abacaxy fora do ar: ${url} respondeu ${status || 'sem resposta'}` +
       (resultado.banco ? ` (banco: ${resultado.banco})` : '') +
-      (erro ? ` (${erro})` : '') + '. Verifique a Vercel e o Supabase.';
+      (erro ? ` (${erro})` : '') + (resultado.banco === 'restrito'
+        ? '. Supabase restrito por egress (402): destravar exige upgrade do plano ou remover o spend cap no Supabase.'
+        : '. Verifique a Vercel e o Supabase.');
     try {
       const r = await fetchImpl(webhook, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ texto, health: resultado }),
         signal: AbortSignal.timeout(timeoutMs),
       });

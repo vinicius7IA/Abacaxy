@@ -2,7 +2,7 @@
 // envio não listado → aprovação do cliente → agendamento → postagem (+ Reels).
 // Regras: cada etapa tem status real; erro tenta de novo sozinho UMA vez e depois fica "travado" com o motivo;
 // nada é marcado pronto sem a entrega de verdade; nada é publicado sem a aprovação do cliente.
-const { env, rpc, cifrar, decifrar, precisaRecifrar, recifrar } = require('./_lib');
+const { env, rpc, cifrar, decifrar, precisaRecifrar, recifrar, lerImagem, baixarPublico, lerJsonLimitado, baseHttpsPublica } = require('./_lib');
 const { P, FORMATOS, blocosDoLongo, instrucaoAgente } = require('./_prompts');
 const crypto = require('crypto');
 
@@ -24,6 +24,19 @@ const FEITO = ['pronto', 'pulado'];
 const agora = () => new Date().toISOString();
 const err = (msg, definitivo) => Object.assign(new Error(msg), { simples: msg, definitivo: !!definitivo });
 
+// O PUT do upload resumível vai p/ a URL do header Location da resposta do
+// Google. Sem conferir, um Location adulterado/anômalo mandava o arquivo do
+// cliente p/ qualquer destino (inclusive rede interna). Só https em
+// googleapis.com (o host real do upload) recebe o vídeo.
+function urlUploadYouTube(bruta) {
+  try {
+    const u = new URL(String(bruta || ''));
+    if (u.protocol !== 'https:' || u.username || u.password) return null;
+    if (u.hostname !== 'googleapis.com' && !u.hostname.endsWith('.googleapis.com')) return null;
+    return u.toString();
+  } catch (_) { return null; }
+}
+
 function novasEtapas() { return ETAPAS.map((e) => ({ id: e.id, nome: e.nome, quem: e.quem, status: 'na_fila', tentativas: 0, erro: null, inicio: null, fim: null })); }
 function proximaStatus(id) { const d = ETAPAS.find((e) => e.id === id); return d && d.quem === 'agente' ? 'aguardando_agente' : d && d.quem === 'cliente' ? 'aguardando_aprovacao' : 'na_fila'; }
 const pendente = (v) => (v.etapas || []).find((e) => !FEITO.includes(e.status));
@@ -35,13 +48,15 @@ function ajustesDe(v, etapa) {
 const comAjuste = (prompt, v, etapa) => ({ ...prompt, user: prompt.user + ajustesDe(v, etapa) });
 
 // ---------- Muse do cliente ----------
-const MUSE_BASE = () => env('MODEL_BASE_URL') || 'https://api.meta.ai/v1';
+const MUSE_BASE = () => baseHttpsPublica(env('MODEL_BASE_URL'), 'https://api.meta.ai/v1'); // destino conferido: a chave do cliente nunca vai p/ http/rede interna
 const MUSE_MODELO = () => env('MODEL_NAME') || 'muse-spark-1.3';
 async function chamarMuse(chave, { system, user, messages, max_tokens }, timeoutMs) {
   let r;
   try {
-    r = await fetch(MUSE_BASE() + '/messages', {
-      method: 'POST', signal: AbortSignal.timeout(timeoutMs || 95000),
+    const base = await MUSE_BASE();
+    if (!base) throw err('A configuração da IA está incorreta (MODEL_BASE_URL precisa ser https público). Avise o suporte.', true);
+    r = await fetch(base + '/messages', {
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(timeoutMs || 95000),
       headers: { 'Content-Type': 'application/json', 'x-api-key': chave, Authorization: 'Bearer ' + chave, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: MUSE_MODELO(), max_tokens: max_tokens || 1500, system, messages: messages || [{ role: 'user', content: user }] }),
     });
@@ -49,7 +64,7 @@ async function chamarMuse(chave, { system, user, messages, max_tokens }, timeout
   if (r.status === 401 || r.status === 403) throw err('O Muse recusou a chave conectada. Conecte o Muse de novo no passo 2.', true);
   if (r.status === 429) throw err('O Muse pediu uma pausa (limite de uso da sua conta). Tento de novo em instantes.');
   if (!r.ok) throw err('O Muse respondeu com erro (' + r.status + ').');
-  const j = await r.json().catch(() => null);
+  const j = await lerJsonLimitado(r, 2 * 1024 * 1024, 'resposta do Muse').catch(() => null);
   const texto = j && Array.isArray(j.content) ? j.content.filter((c) => c.type === 'text').map((c) => c.text).join('') : '';
   if (!texto.trim()) throw err('O Muse respondeu vazio.');
   return texto.trim();
@@ -84,9 +99,9 @@ async function googleAcesso(emp) {
   const t = JSON.parse(sec);
   if (t.at && t.exp > Date.now() + 60000) return t.at;
   if (!t.rt) throw err('A conexão com o YouTube expirou. Conecte de novo no passo 3.', true);
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: env('GOOGLE_CLIENT_ID'), client_secret: env('GOOGLE_CLIENT_SECRET'), refresh_token: t.rt, grant_type: 'refresh_token' }) });
-  const j = await r.json().catch(() => ({}));
+  const j = (await lerJsonLimitado(r, 64 * 1024, 'resposta do Google').catch(() => null)) || {};
   if (!r.ok || !j.access_token) {
     if (j.error === 'invalid_grant') { await rpc('abacaxi_cli_conexao', { p_empresa: emp, p_payload: { tipo: 'youtube', status: 'erro', erro: 'A autorização do YouTube foi revogada ou expirou. Conecte de novo.' } }); throw err('A autorização do YouTube foi revogada ou expirou. Conecte de novo no passo 3.', true); }
     throw err('O Google não renovou o acesso ao YouTube agora.');
@@ -95,8 +110,8 @@ async function googleAcesso(emp) {
   return j.access_token;
 }
 async function yt(token, caminho, opts) {
-  const r = await fetch('https://www.googleapis.com/youtube/v3/' + caminho, { ...(opts || {}), headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...((opts || {}).headers || {}) }, signal: AbortSignal.timeout(30000) });
-  const j = await r.json().catch(() => ({}));
+  const r = await fetch('https://www.googleapis.com/youtube/v3/' + caminho, { ...(opts || {}), redirect: 'manual', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...((opts || {}).headers || {}) }, signal: AbortSignal.timeout(30000) });
+  const j = (await lerJsonLimitado(r, 2 * 1024 * 1024, 'resposta do YouTube').catch(() => null)) || {};
   if (!r.ok) {
     const motivo = ((j.error || {}).errors || [{}])[0].reason || '';
     if (motivo === 'quotaExceeded') throw err('O limite diário da API do YouTube acabou. Tento de novo amanhã.');
@@ -129,10 +144,10 @@ async function shopee(cred, query) {
   const assinatura = crypto.createHash('sha256').update(cred.app_id + ts + payload + cred.secret).digest('hex');
   let r;
   try {
-    r = await fetch('https://open-api.affiliate.shopee.com.br/graphql', { method: 'POST', signal: AbortSignal.timeout(20000),
+    r = await fetch('https://open-api.affiliate.shopee.com.br/graphql', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(20000),
       headers: { 'Content-Type': 'application/json', Authorization: 'SHA256 Credential=' + cred.app_id + ', Timestamp=' + ts + ', Signature=' + assinatura }, body: payload });
   } catch (_) { throw err('Não consegui falar com a Shopee agora.'); }
-  const j = await r.json().catch(() => ({}));
+  const j = (await lerJsonLimitado(r, 1024 * 1024, 'resposta da Shopee').catch(() => null)) || {};
   if (j.errors && j.errors.length) throw err('A Shopee recusou: ' + String(j.errors[0].message || 'erro').slice(0, 140), true);
   if (!r.ok) throw err('A Shopee respondeu com erro (' + r.status + ').');
   return j.data || {};
@@ -150,8 +165,8 @@ async function igToken(emp) {
   return sec ? JSON.parse(sec) : null;
 }
 async function ig(caminho, opts) {
-  const r = await fetch('https://graph.instagram.com/v21.0/' + caminho, { ...(opts || {}), signal: AbortSignal.timeout(30000) });
-  const j = await r.json().catch(() => ({}));
+  const r = await fetch('https://graph.instagram.com/v21.0/' + caminho, { ...(opts || {}), redirect: 'manual', signal: AbortSignal.timeout(30000) });
+  const j = (await lerJsonLimitado(r, 1024 * 1024, 'resposta do Instagram').catch(() => null)) || {};
   if (!r.ok || j.error) throw err('O Instagram recusou: ' + String((j.error || {}).message || r.status).slice(0, 140));
   return j;
 }
@@ -204,9 +219,9 @@ async function rodar(emp, estado, v, et) {
     const aplicarThumb = async (videoId) => {
       if (!(s.thumbnail || {}).url) return null;
       try {
-        const img = await fetch(s.thumbnail.url, { signal: AbortSignal.timeout(15000) });
-        const buf = Buffer.from(await img.arrayBuffer());
-        const t = await fetch('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=' + videoId, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': img.headers.get('content-type') || 'image/png' }, body: buf });
+        // lerImagem: só https público (anti-SSRF), teto de 10 MB antes da memória e mime pelos bytes.
+        const { buf, mime } = await lerImagem({ image_url: s.thumbnail.url });
+        const t = await fetch('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=' + videoId, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(30000), headers: { Authorization: 'Bearer ' + token, 'Content-Type': mime }, body: buf });
         return t.ok ? 'aplicada' : (t.status === 403 ? 'O YouTube só aceita thumbnail personalizada em canal verificado por telefone. Verifique o canal e aplique a thumbnail.' : 'O YouTube recusou a thumbnail (' + t.status + ').');
       } catch (_) { return 'Não consegui aplicar a thumbnail.'; }
     };
@@ -217,19 +232,21 @@ async function rodar(emp, estado, v, et) {
       const thumb = await aplicarThumb(ant.video_id);
       return { saida: { youtube: { ...ant, thumbnail: thumb, atualizado_em: agora() } } };
     }
-    const arq = await fetch(s.video.url, { signal: AbortSignal.timeout(20000) }).catch(() => null);
+    const arq = await baixarPublico(s.video.url, 20000).catch(() => null); // https público, redirect conferido (anti-SSRF)
     if (!arq || !arq.ok || !arq.body) throw err('Não consegui baixar o vídeo entregue pelo agente (link fora do ar ou privado).');
     const tam = arq.headers.get('content-length');
     const meta = { snippet, status: { privacyStatus: 'unlisted', selfDeclaredMadeForKids: infantil, containsSyntheticMedia: true } };
-    const ini = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', { method: 'POST',
+    const ini = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(20000),
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': arq.headers.get('content-type') || 'video/mp4', ...(tam ? { 'X-Upload-Content-Length': tam } : {}) }, body: JSON.stringify(meta) });
-    if (!ini.ok || !ini.headers.get('location')) throw err('O YouTube não abriu o envio (' + ini.status + ').');
+    const destinoUpload = ini.ok ? urlUploadYouTube(ini.headers.get('location')) : null;
+    if (ini.body) { try { await ini.body.cancel(); } catch (_) {} }
+    if (!destinoUpload) throw err('O YouTube não abriu o envio (' + ini.status + ').');
     let up;
     try {
-      up = await fetch(ini.headers.get('location'), { method: 'PUT', duplex: 'half', body: arq.body, signal: AbortSignal.timeout(100000),
+      up = await fetch(destinoUpload, { method: 'PUT', duplex: 'half', body: arq.body, redirect: 'manual', signal: AbortSignal.timeout(100000),
         headers: { 'Content-Type': arq.headers.get('content-type') || 'video/mp4', ...(tam ? { 'Content-Length': tam } : {}) } });
     } catch (e) { throw err(e.name === 'TimeoutError' ? 'O envio ao YouTube passou do tempo (arquivo grande demais para mandar de uma vez).' : 'O envio ao YouTube caiu no meio.'); }
-    const j = await up.json().catch(() => ({}));
+    const j = (await lerJsonLimitado(up, 1024 * 1024, 'resposta do YouTube').catch(() => null)) || {};
     if (!up.ok || !j.id) throw err('O YouTube não aceitou o arquivo (' + up.status + ').');
     const thumb = await aplicarThumb(j.id);
     return { saida: { youtube: { video_id: j.id, url: 'https://youtu.be/' + j.id, privacidade: 'não listado', enviado_em: agora(), thumbnail: thumb, arquivo: s.video.url, ...(ant && ant.video_id ? { versao_anterior: ant.url } : {}) } } };
@@ -393,4 +410,4 @@ async function agenteEtapa(emp, a, acao) {
   return { ok: true, travado: tent > 1, dica: tent > 1 ? 'A etapa ficou travada; o cliente vê o motivo.' : 'Tente de novo uma vez.' };
 }
 
-module.exports = { ETAPAS, FEITO, viaMuse, novasEtapas, pendente, chamarMuse, jsonDe, chaveMuse, googleAcesso, ytCanal, ytTitulos, shopee, ig, avancar, gravar, evento, tarefasDoAgente, agenteEtapa, err };
+module.exports = { urlUploadYouTube, ETAPAS, FEITO, viaMuse, novasEtapas, pendente, chamarMuse, jsonDe, chaveMuse, googleAcesso, ytCanal, ytTitulos, shopee, ig, avancar, gravar, evento, tarefasDoAgente, agenteEtapa, err };

@@ -4,7 +4,7 @@
 //   GET|POST /api/webhooks/youtube/renovar  (Bearer INGEST_TOKEN ou CRON_SECRET) reassina TODOS os canais do banco no hub (Vercel Cron, a cada 3 dias)
 // Regras de negócio vivem no banco (abacaxi_evento / abacaxi_websub): aplicam tudo-ou-nada, em transação.
 const crypto = require('crypto');
-const { env, bearer, safeEqual, rpc, send, origem, dentroDoLimite } = require('./_lib');
+const { env, bearer, safeEqual, rpc, lerParcial, send, origem, dentroDoLimite } = require('./_lib');
 const { despachar } = require('./_push');
 const { despacharCaxy } = require('./_caxy');
 const pagamento = require('./_pagamento');
@@ -20,7 +20,7 @@ const CANAIS_RESERVA = {
 };
 async function canaisDoBanco() {
   try {
-    const tudo = await rpc('abacaxi_read', {});
+    const tudo = await lerParcial(['canais']);
     const lista = (((tudo.datasets || {}).canais || {}).payload || {}).canais || [];
     const mapa = {};
     lista.forEach((c) => { if (c && c.id && c.channel_id) mapa[c.id] = c.channel_id; });
@@ -112,7 +112,7 @@ async function renovarCanais() {
       'hub.callback': callback, 'hub.verify': 'async', 'hub.lease_seconds': '432000' });
     if (env('YOUTUBE_WEBSUB_SECRET')) f.set('hub.secret', env('YOUTUBE_WEBSUB_SECRET'));
     try {
-      const r = await fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: f, signal: AbortSignal.timeout(15000) });
+      const r = await fetch(HUB, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: f, signal: AbortSignal.timeout(15000) });
       return { canal: id, status: r.status, ok: r.status === 202 || r.status === 204 };
     } catch (e) { return { canal: id, ok: false, erro: String(e.message) }; }
   }));

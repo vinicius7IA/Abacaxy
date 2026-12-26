@@ -2,7 +2,7 @@
 // Padrões: RFC 8291 (conteúdo cifrado aes128gcm) + RFC 8292 (VAPID, assinatura ES256).
 // Chaves só na Vercel: VAPID_PUBLIC_KEY (pública, vai para o navegador) e VAPID_PRIVATE_KEY (secreta).
 const crypto = require('crypto');
-const { env, rpc } = require('./_lib');
+const { env, rpc, urlPublica } = require('./_lib');
 
 const b64u = (b) => Buffer.from(b).toString('base64url');
 const de64 = (s) => Buffer.from(String(s || ''), 'base64url');
@@ -41,11 +41,13 @@ function cifrar(insc, texto) {
 }
 
 async function enviarUm(insc, msg) {
-  let url; try { url = new URL(insc.endpoint); } catch (_) { return 'invalido'; }
-  if (url.protocol !== 'https:') return 'invalido';
+  // O endpoint vem da inscrição do navegador (dado de cliente): só https PÚBLICO,
+  // senão vira SSRF — o servidor POSTando na rede interna a cada aviso. Sem seguir
+  // redirect pelo mesmo motivo (serviço de push legítimo não redireciona).
+  if (!(await urlPublica(insc && insc.endpoint))) return 'invalido';
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
   try {
-    const r = await fetch(insc.endpoint, { method: 'POST', signal: ctl.signal,
+    const r = await fetch(insc.endpoint, { method: 'POST', redirect: 'manual', signal: ctl.signal,
       headers: { Authorization: vapid(insc.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' },
       body: cifrar(insc, JSON.stringify(msg)) });
     if (r.status === 404 || r.status === 410) return 'expirou';

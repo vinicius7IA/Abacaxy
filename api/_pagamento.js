@@ -7,7 +7,7 @@
 //   POST /api/checkout/infinitepay   {produto, nome, email, whatsapp?} -> {order_nsu, checkout_url}
 //   POST /api/webhooks/infinitepay   webhook da InfinitePay -> grava evento, confirma e libera (idempotente)
 const crypto = require('crypto');
-const { env, rpc, send, emailValido, enviarEmail } = require('./_lib');
+const { env, rpc, send, emailValido, enviarEmail, lerTextoLimitado } = require('./_lib');
 
 const API = 'https://api.checkout.infinitepay.io';
 // Preço no servidor (centavos). Mudar oferta = mudar aqui + página de vendas, nunca aceitar valor do cliente.
@@ -70,12 +70,16 @@ function statusDoEvento(tipo) {
 
 async function chamarInfinitePay(caminho, corpo) {
   const r = await fetch(API + caminho, {
-    method: 'POST',
+    method: 'POST', redirect: 'manual',
     headers: { 'Content-Type': 'application/json', 'X-Api-Key': env('INFINITEPAY_API_KEY') },
     body: JSON.stringify(corpo),
     signal: AbortSignal.timeout(15000),
   });
-  const texto = await r.text();
+  // Resposta da InfinitePay e JSON pequeno (link/payment_check): teto de 1 MB
+  // antes de carregar na memoria; gigante vira 502 nosso, nunca libera acesso.
+  let texto;
+  try { texto = await lerTextoLimitado(r, 1024 * 1024, 'resposta da InfinitePay'); }
+  catch (e) { if (e.status === 413) throw Object.assign(new Error('infinitepay_resposta_grande'), { status: 502 }); throw e; }
   let dados = null; try { dados = JSON.parse(texto); } catch (_) {}
   if (!r.ok) throw Object.assign(new Error('infinitepay_' + r.status), { status: 502 });
   return dados || {};
@@ -150,4 +154,4 @@ async function webhook(req, res) {
   }
 }
 
-module.exports = { PRODUTOS, ativo, montarLink, decidirLiberacao, montarBoasVindas, statusDoEvento, novoOrderNsu, checkout, webhook };
+module.exports = { chamarInfinitePay, PRODUTOS, ativo, montarLink, decidirLiberacao, montarBoasVindas, statusDoEvento, novoOrderNsu, checkout, webhook };

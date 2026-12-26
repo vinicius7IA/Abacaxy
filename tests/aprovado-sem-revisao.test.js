@@ -37,6 +37,6 @@ assert.ok(mig.includes('insert into public.atividades'));
 // MCP: descrição do move ensina os dois caminhos.
 const mcp = fs.readFileSync(path.join(__dirname, '..', 'api/mcp.js'), 'utf8');
 assert.ok(mcp.includes('aprovado SEM revisão registrada volta para revisao'));
-assert.ok(mcp.includes('trocar a url_publica de vídeo já no_ar'));
+assert.ok(mcp.includes('url_publica e/ou video_revisao_url de vídeo já no_ar'));
 
 console.log('aprovado-sem-revisao OK');

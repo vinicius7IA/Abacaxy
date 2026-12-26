@@ -29,6 +29,10 @@ const cfgOk = { SUPABASE_URL: 'x', SUPABASE_ANON_KEY: 'x', ABACAXI_API_KEY: 'x',
   await carregar({ envs: cfgOk, rpc: async () => { throw new Error('fora'); } })({ url: '/api/health' }, r);
   assert.strictEqual(r.statusCode, 503); assert.strictEqual(r.body.ok, false); assert.strictEqual(r.body.banco, 'erro');
 
+  r = res(); // 402 de egress é 'restrito', não erro genérico: a correção é outra (upgrade/spend cap)
+  await carregar({ envs: cfgOk, rpc: async () => { throw new Error('supabase_402 exceed_egress_quota'); } })({ url: '/api/health' }, r);
+  assert.strictEqual(r.statusCode, 503); assert.strictEqual(r.body.banco, 'restrito');
+
   r = res();
   await carregar({ envs: {}, rpc: async () => ({}) })({ url: '/api/health' }, r);
   assert.strictEqual(r.statusCode, 503); assert.strictEqual(r.body.banco, 'nao_configurado');

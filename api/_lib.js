@@ -103,12 +103,32 @@ const dns = require('dns').promises;
 const net = require('net');
 function ipInterno(ip) {
   if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+    const [a, b, c] = ip.split('.').map(Number);
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)) ||
+      (a === 192 && b === 0 && c === 2) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113) || a >= 224;
   }
-  const x = ip.toLowerCase();
-  if (x.startsWith('::ffff:')) return ipInterno(x.slice(7));
-  return x === '::1' || x === '::' || x.startsWith('fc') || x.startsWith('fd') || x.startsWith('fe80');
+  // IPv6 por grupos, não por prefixo de texto: a URL normaliza ::ffff:127.0.0.1
+  // para ::ffff:7f00:1 (hex), e a checagem antiga tratava isso como público —
+  // SSRF p/ loopback/rede interna disfarçado de IPv6 mapeado. Idem link-local
+  // fe80::/10 (fe80–febf, não só fe80) e multicast ff00::/8.
+  let x = String(ip).toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+  const v4 = x.match(/(\d+\.\d+\.\d+\.\d+)$/);
+  if (v4) { // cauda IPv4 embutida (::ffff:127.0.0.1, 64:ff9b::10.0.0.1): vira 2 grupos hex
+    const [a, b, c, d] = v4[1].split('.').map(Number);
+    x = x.slice(0, v4.index) + ((a << 8) | b).toString(16) + ':' + ((c << 8) | d).toString(16);
+  }
+  const [esq, dir] = x.split('::');
+  const gEsq = esq ? esq.split(':').filter(Boolean) : [], gDir = dir ? dir.split(':').filter(Boolean) : [];
+  if (x.includes('::') ? gEsq.length + gDir.length > 8 : gEsq.length !== 8) return true; // malformado: não é público
+  const g = [...gEsq, ...Array(8 - gEsq.length - gDir.length).fill('0'), ...gDir].map((h) => parseInt(h, 16));
+  if (g.some((n) => !Number.isFinite(n) || n < 0 || n > 0xffff)) return true;
+  const embutido = [g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255].join('.');
+  if (g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff) return ipInterno(embutido); // mapeado ::ffff:a.b.c.d
+  if (g.slice(0, 6).every((n) => n === 0)) return true; // ::, ::1 e compatível ::a.b.c.d
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((n) => n === 0)) return ipInterno(embutido); // NAT64 64:ff9b::/96
+  return (g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xff00) === 0xff00 ||
+    (g[0] === 0x2001 && g[1] === 0x0db8); // ULA fc00::/7, link-local fe80::/10, multicast, documentação
 }
 async function urlPublica(u) {
   let url; try { url = new URL(u); } catch (_) { return false; }
@@ -117,6 +137,28 @@ async function urlPublica(u) {
   if (/^(localhost|.*\.local|.*\.internal)$/i.test(host)) return false;
   if (net.isIP(host)) return !ipInterno(host);
   try { const ips = await dns.lookup(host, { all: true }); return ips.length > 0 && ips.every((r) => !ipInterno(r.address)); } catch (_) { return false; }
+}
+
+// Base de API vinda de env (ex.: MODEL_BASE_URL) recebe chave/segredo em header:
+// env errada/adulterada apontando p/ http, rede interna ou host com credencial
+// vazaria a chave (do dono no chat, do cliente na producao). So https, sem
+// credencial/query/fragmento, host nao-local e IP literal nao-interno, barra
+// final normalizada. Sem DNS de proposito: quem define a env e o dono, e um
+// soluco de DNS nao pode derrubar o chat (o fetch resolve o nome ele mesmo).
+const basePublicaCache = new Map();
+async function baseHttpsPublica(valor, padrao) {
+  const bruto = String(valor || padrao || '').trim().replace(/\/+$/, '');
+  if (!bruto) return null;
+  if (basePublicaCache.has(bruto)) return basePublicaCache.get(bruto);
+  let ok = false;
+  try {
+    const u = new URL(bruto), host = u.hostname.replace(/^\[|\]$/g, '');
+    ok = u.protocol === 'https:' && !u.username && !u.password && !u.search && !u.hash &&
+      !/^(localhost|.*\.local|.*\.internal)$/i.test(host) && !(net.isIP(host) && ipInterno(host));
+  } catch (_) { ok = false; }
+  const base = ok ? bruto : null;
+  basePublicaCache.set(bruto, base);
+  return base;
 }
 
 function bearer(req) {
@@ -177,30 +219,93 @@ async function rpc(fn, args) {
   return executarRpc(fn, args, 0, undefined);
 }
 
+// Leitura pura: RPC que so le (idempotente). So ela repete em erro transitorio de borda
+// (521/502/503/504) e falha de rede, e so escrita invalida o cache de leitura — antes,
+// QUALQUER rpc fora de read/parcial invalidava, inclusive historico/logs/inbox e o
+// abacaxi_mcp_log que roda em toda chamada MCP: o cache de 20 s morria na hora e a
+// leitura pesada voltava ao banco a cada rajada (raiz do 57014 sob carga).
+const LEITURAS_PURAS = new Set([
+  'abacaxi_read', 'abacaxi_read_parcial', 'abacaxi_versao', 'abacaxi_logs',
+  'abacaxi_video_historico', 'abacaxi_entrega_texto', 'abacaxi_agente_conversa',
+  'abacaxi_reunioes_ativas', 'abacaxi_reuniao_historico', 'abacaxi_chat_mensagens',
+  'abacaxi_chat_conversas', 'abacaxi_admin_visao', 'abacaxi_admin_funil',
+  'abacaxi_admin_reconciliacao', 'abacaxi_cli_estado', 'abacaxi_cli_conta_buscar',
+  'abacaxi_cli_cadastro_status', 'abacaxi_cli_por_mcp', 'abacaxi_cli_segredo',
+  'abacaxi_cli_senha_temp_buscar', 'abacaxi_inbox',
+]);
+// RPCs com op: so as ops de leitura sao puras; as demais escrevem e invalidam.
+const OPS_LEITURA = {
+  abacaxi_painel_usuario: ['contar', 'perfil', 'listar', 'buscar'],
+  abacaxi_caxy_notif: ['listar'],
+  abacaxi_push: ['ver'],
+  abacaxi_passkey: ['buscar', 'listar'],
+  abacaxi_totp: ['buscar'],
+  abacaxi_itens: ['listar'],
+};
+// Escrita que nao muda dataset/secao lida pelo painel/MCP: nao invalida o cache
+// (mas tambem nao repete em 521/rede — repetir duplicaria log/contador).
+const SEM_INVALIDAR = new Set(['abacaxi_mcp_log', 'abacaxi_limite', 'abacaxi_login_limite']);
+function ehLeituraPura(fn, args) {
+  if (LEITURAS_PURAS.has(fn)) return true;
+  const ops = OPS_LEITURA[fn];
+  if (ops) return ops.includes(args && args.p_payload && args.p_payload.op);
+  if (fn === 'abacaxi_reuniao') return !!(args && args.p_payload && args.p_payload.acao === 'ver');
+  return false;
+}
+
+// Disjuntor do 402 (projeto restrito por egress, visto em 24/12): com o Supabase
+// restrito, TODA chamada falha igual — sem disjuntor, cada agente/polling bate no
+// banco de novo a cada poucos segundos. Apos um 402, falha rapido por 60 s sem
+// fetch (mesma mensagem supabase_402); passado o prazo, a proxima chamada testa
+// de verdade (se o dono destravou, volta sozinho em no maximo 60 s).
+let supabaseRestritoAte = 0;
 async function executarRpc(fn, args, tentativa, inicio) {
-  const url = env('SUPABASE_URL');
+  // SUPABASE_URL recebe anon (header) + ABACAXI_API_KEY (corpo): mesmo guarda da
+  // MODEL_BASE_URL — env p/ http/rede interna/credencial nao recebe segredo nenhum.
+  const url = await baseHttpsPublica(env('SUPABASE_URL'));
   if (!url) throw Object.assign(new Error('supabase_nao_configurado'), { status: 503 });
+  if (Date.now() < supabaseRestritoAte) throw Object.assign(new Error('supabase_402: projeto restrito (egress) — disjuntor aberto, sem bater no banco por 60 s'), { status: 502 });
   inicio = inicio || Date.now();
-  const r = await fetch(url + '/rest/v1/rpc/' + fn, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: env('SUPABASE_ANON_KEY'), Authorization: 'Bearer ' + env('SUPABASE_ANON_KEY') },
-    body: JSON.stringify({ p_key: env('ABACAXI_API_KEY'), ...args }),
-  });
-  const text = await r.text();
-  /* tempo esgotado (57014): o banco desfaz tudo, então tentar de novo é seguro. Até 3 tentativas no total, com pausa aleatória
-     (evita que vários pedidos que falharam juntos voltem juntos) e janela de 24 s — compatível com o statement_timeout de 8s
-     do banco e com o maxDuration 60 das funções de leitura (a janela antiga de 5,5 s nunca deixava o retry disparar). */
-  if (!r.ok && (tentativa || 0) < 2 && /57014|statement timeout/.test(text) && Date.now() - inicio < 24000) {
+  const leitura = ehLeituraPura(fn, args);
+  const repetir = async () => {
     await new Promise((ok) => setTimeout(ok, 300 + Math.floor(Math.random() * 700)));
     return executarRpc(fn, args, (tentativa || 0) + 1, inicio);
+  };
+  let r;
+  try {
+    // Timeout por tentativa: sem ele, uma conexao travada segura a funcao ate o
+    // maxDuration e a janela de retry de 24 s nunca chega a valer. 20 s > statement_timeout
+    // de 8 s do banco; TimeoutError cai no mesmo caminho de falha de rede abaixo
+    // (leitura repete, escrita nao repete porque pode ter aplicado).
+    r = await fetch(url + '/rest/v1/rpc/' + fn, {
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(20000),
+      headers: { 'Content-Type': 'application/json', apikey: env('SUPABASE_ANON_KEY'), Authorization: 'Bearer ' + env('SUPABASE_ANON_KEY') },
+      body: JSON.stringify({ p_key: env('ABACAXI_API_KEY'), ...args }),
+    });
+  } catch (e) {
+    /* Falha de rede: em leitura (idempotente) repetir é seguro. Em escrita NÃO repete:
+       não dá para saber se o banco aplicou antes de a conexão cair. */
+    if (leitura && (tentativa || 0) < 2 && Date.now() - inicio < 24000) return repetir();
+    throw e;
   }
+  if (r.status === 402) supabaseRestritoAte = Date.now() + 60000;
+  // Teto na resposta do RPC (leitura geral legitima tem poucos MB): sem teto,
+  // resposta anomala gigante carrega inteira na memoria antes de qualquer recusa.
+  const text = await lerTextoLimitado(r, 32 * 1024 * 1024, 'resposta do Supabase');
+  /* tempo esgotado (57014): o banco desfaz tudo, então tentar de novo é seguro. Até 3 tentativas no total, com pausa aleatória
+     (evita que vários pedidos que falharam juntos voltem juntos) e janela de 24 s — compatível com o statement_timeout de 8s
+     do banco e com o maxDuration 60 das funções de leitura (a janela antiga de 5,5 s nunca deixava o retry disparar).
+     Erro transitório de borda do Supabase (521/502/503/504, visto em 23/12): só leitura repete, pelo mesmo
+     motivo da rede — escrita com 5xx pode ter aplicado, e repetir duplicaria o efeito. */
+  if (!r.ok && (tentativa || 0) < 2 && Date.now() - inicio < 24000 &&
+      (/57014|statement timeout/.test(text) || (leitura && [502, 503, 504, 521].includes(r.status)))) return repetir();
   if (!r.ok) throw Object.assign(new Error('supabase_' + r.status + ': ' + text.slice(0, 200)), { status: 502 });
   const valor = text ? JSON.parse(text) : null;
   if (fn === 'abacaxi_read') {
     /* Só popula o cache se esta leitura ainda é a promessa em voo: se uma escrita invalidou no meio,
        leituraCache já é outro objeto (promessa null) e o valor possivelmente velho não volta pro cache. */
     if (leituraCache.promessa) { leituraCache.ate = Date.now() + LEITURA_TTL_MS; leituraCache.valor = clonarValor(valor); }
-  } else if (fn !== 'abacaxi_read_parcial') invalidarLeitura();
+  } else if (!leitura && !SEM_INVALIDAR.has(fn)) invalidarLeitura();
   return valor;
 }
 
@@ -215,19 +320,44 @@ function mimeDosBytes(b) {
   if (b.slice(0, 3).toString() === 'GIF') return 'image/gif';
   return null;
 }
+// Baixa só de link https público, seguindo até 3 redirecionamentos e conferindo CADA destino:
+// sem isso, URL entregue por agente/cliente vira SSRF (servidor buscando rede interna) —
+// o fetch comum segue redirect p/ dentro sem conferir.
+async function baixarPublico(u, timeoutMs) {
+  let alvo = String(u);
+  for (let saltos = 0; ; saltos++) {
+    if (!(await urlPublica(alvo))) throw Object.assign(new Error('link precisa ser https público'), { status: 400 });
+    const r = await fetch(alvo, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs || 20000) });
+    if (r.status >= 300 && r.status < 400 && r.headers.get('location') && saltos < 3) { alvo = new URL(r.headers.get('location'), alvo).href; continue; }
+    return r;
+  }
+}
 async function lerImagem({ image_base64, image_url }) {
   let buf;
-  if (image_base64) buf = Buffer.from(String(image_base64).replace(/^data:[^,]+,/, ''), 'base64');
-  else if (image_url) {
-    let alvo = String(image_url), r;
-    for (let saltos = 0; ; saltos++) { // segue até 3 redirecionamentos, conferindo cada destino
-      if (!(await urlPublica(alvo))) throw Object.assign(new Error('image_url precisa ser um link https público'), { status: 400 });
-      r = await fetch(alvo, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
-      if (r.status >= 300 && r.status < 400 && r.headers.get('location') && saltos < 3) { alvo = new URL(r.headers.get('location'), alvo).href; continue; }
-      break;
-    }
+  if (image_base64) {
+    const b64 = String(image_base64).replace(/^data:[^,]+,/, '');
+    // Teto ANTES de decodificar: base64 gigante não pode virar buffer gigante na memória
+    // (o limite de 10 MB só era conferido depois de decodificar/baixar tudo).
+    if (b64.length > Math.ceil(MAX_IMG / 3) * 4 + 4) throw Object.assign(new Error('imagem maior que 10 MB'), { status: 413 });
+    buf = Buffer.from(b64, 'base64');
+  } else if (image_url) {
+    const r = await baixarPublico(image_url, 20000).catch((e) => { throw Object.assign(new Error(e.status === 400 ? 'image_url precisa ser um link https público' : 'não consegui baixar a imagem'), { status: e.status || 400 }); });
     if (!r.ok) throw Object.assign(new Error('não consegui baixar a imagem (HTTP ' + r.status + ')'), { status: 400 });
-    buf = Buffer.from(await r.arrayBuffer());
+    const declarado = Number(r.headers && r.headers.get && r.headers.get('content-length'));
+    if (declarado > MAX_IMG) throw Object.assign(new Error('imagem maior que 10 MB'), { status: 413 });
+    // Lê em fluxo e corta ao passar do teto: content-length pode mentir ou nem vir,
+    // e arrayBuffer() carregaria o arquivo inteiro (sem limite) na memória da função.
+    if (r.body && typeof r.body.getReader === 'function') {
+      const leitor = r.body.getReader(), partes = []; let total = 0;
+      for (;;) {
+        const { done, value } = await leitor.read();
+        if (done) break;
+        total += value.length;
+        if (total > MAX_IMG) { try { await leitor.cancel(); } catch (_) {} throw Object.assign(new Error('imagem maior que 10 MB'), { status: 413 }); }
+        partes.push(Buffer.from(value));
+      }
+      buf = Buffer.concat(partes);
+    } else buf = Buffer.from(await r.arrayBuffer());
   } else throw Object.assign(new Error('envie image_base64 ou image_url'), { status: 400 });
   if (buf.length > MAX_IMG) throw Object.assign(new Error('imagem maior que 10 MB'), { status: 413 });
   const mime = mimeDosBytes(buf);
@@ -241,14 +371,15 @@ async function salvarImagem(args, ator) {
   if (!alvo) throw Object.assign(new Error('informe canal_id ou video_id'), { status: 400 });
   if (!/^[a-z0-9-]{2,80}$/.test(alvo.id)) throw Object.assign(new Error('id inválido'), { status: 400 });
   if (!alvo.ok.includes(campo)) throw Object.assign(new Error('campo deve ser: ' + alvo.ok.join(' | ')), { status: 400 });
+  const base = await baseHttpsPublica(env('SUPABASE_URL')); // Storage recebe x-abacaxy-key: mesmo guarda do RPC
+  if (!base) throw Object.assign(new Error('supabase_nao_configurado'), { status: 503 });
   const { buf, mime } = await lerImagem(args);
   const caminho = alvo.tipo + '/' + alvo.id + '/' + campo.replace('_url', '') + '-' + Date.now() + '.' + MIMES[mime];
-  const base = env('SUPABASE_URL');
   const r = await fetch(base + '/storage/v1/object/abacaxy-midia/' + caminho, {
-    method: 'POST', body: buf,
+    method: 'POST', redirect: 'manual', body: buf, signal: AbortSignal.timeout(30000),
     headers: { 'Content-Type': mime, apikey: env('SUPABASE_ANON_KEY'), Authorization: 'Bearer ' + env('SUPABASE_ANON_KEY'), 'x-abacaxy-key': env('ABACAXI_API_KEY'), 'cache-control': '31536000' },
   });
-  if (!r.ok) throw Object.assign(new Error('falha ao gravar no Storage: ' + (await r.text()).slice(0, 160)), { status: 502 });
+  if (!r.ok) { const det = await lerTextoLimitado(r, 64 * 1024, 'resposta do Storage').catch(() => ''); throw Object.assign(new Error('falha ao gravar no Storage: ' + det.slice(0, 160)), { status: 502 }); }
   const url = base + '/storage/v1/object/public/abacaxy-midia/' + caminho;
   const registro = alvo.tipo === 'canais'
     ? await rpc('abacaxi_update_canal', { p_payload: { id: alvo.id, [campo]: url, ator } })
@@ -318,9 +449,9 @@ async function enviarEmail({ para, assunto, html, texto }) {
   const rem = env('EMAIL_REMETENTE'), m = rem.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
   const nome = m ? m[1].replace(/^"|"$/g, '') : 'Abacaxy', email = m ? m[2] : rem.trim();
   const provedores = [];
-  if (env('BREVO_API_KEY')) provedores.push(() => fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'Content-Type': 'application/json', accept: 'application/json', 'api-key': env('BREVO_API_KEY') },
+  if (env('BREVO_API_KEY')) provedores.push(() => fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/json', accept: 'application/json', 'api-key': env('BREVO_API_KEY') },
     body: JSON.stringify({ sender: { name: nome, email }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto }), signal: AbortSignal.timeout(10000) }));
-  if (env('RESEND_API_KEY')) provedores.push(() => fetch('https://api.resend.com/emails', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env('RESEND_API_KEY') },
+  if (env('RESEND_API_KEY')) provedores.push(() => fetch('https://api.resend.com/emails', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env('RESEND_API_KEY') },
     body: JSON.stringify({ from: nome + ' <' + email + '>', to: [para], subject: assunto, html, text: texto }), signal: AbortSignal.timeout(10000) }));
   for (const tentar of provedores) {
     try { const r = await tentar(); if (r && r.ok) return true; } catch (_) { /* tenta o próximo provedor */ }
@@ -349,8 +480,40 @@ function comInicioExecucao(payload, agoraIso) {
   return p;
 }
 
+// Texto de resposta externa com teto de memoria: content-length acima do teto
+// recusa sem baixar; em fluxo corta ao passar do teto mesmo sem content-length
+// (ou mentindo). r.text() direto carregaria a resposta inteira antes de recusar.
+async function lerTextoLimitado(r, limite, rotulo) {
+  const teto = limite || 1024 * 1024;
+  const grande = () => Object.assign(new Error((rotulo || 'resposta externa') + ' grande demais'), { status: 413 });
+  const declarado = Number(r.headers && r.headers.get && r.headers.get('content-length'));
+  if (Number.isFinite(declarado) && declarado > teto) throw grande();
+  if (!r.body || typeof r.body.getReader !== 'function') {
+    const t = await r.text();
+    if (Buffer.byteLength(t) > teto) throw grande();
+    return t;
+  }
+  const leitor = r.body.getReader(); const partes = []; let total = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    total += value.length;
+    if (total > teto) { try { await leitor.cancel(); } catch (_) {} throw grande(); }
+    partes.push(Buffer.from(value));
+  }
+  return Buffer.concat(partes).toString('utf8');
+}
+
+// JSON de resposta externa com o mesmo teto: grande demais LANCA 413 (nunca
+// vira objeto vazio silencioso); JSON invalido devolve null, como o
+// r.json().catch(() => null) que isto substitui.
+async function lerJsonLimitado(r, limite, rotulo) {
+  const t = await lerTextoLimitado(r, limite, rotulo);
+  try { return t ? JSON.parse(t) : null; } catch (_) { return null; }
+}
+
 function send(res, status, body) {
   res.status(status).setHeader('Cache-Control', 'no-store').json(body);
 }
 
-module.exports = { RESULTADOS_EXECUCAO, erroResultadoExecucao, comInicioExecucao, env, sign, verify, bearer, safeEqual, rpc, lerParcial, send, salvarImagem, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, precisaRecifrar, recifrar, hmacConfere, marcaConfere, sessaoDono, sessaoCliente, marcaSenha, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura, limparRevogacao: () => revogacaoCache.clear() };
+module.exports = { ehLeituraPura, RESULTADOS_EXECUCAO, erroResultadoExecucao, comInicioExecucao, env, sign, verify, bearer, safeEqual, rpc, lerParcial, lerTextoLimitado, lerJsonLimitado, send, salvarImagem, lerImagem, baixarPublico, urlPublica, baseHttpsPublica, origem, hashSenha, conferirSenha, senhaFraca, emailValido, cifrar, decifrar, precisaRecifrar, recifrar, hmacConfere, marcaConfere, sessaoDono, sessaoCliente, marcaSenha, legadoPermitido, dentroDoLimite, emailConfigurado, enviarEmail, limparLegado: () => { legado = { ate: 0, ok: true }; }, invalidarLeituraCache: invalidarLeitura, limparRevogacao: () => revogacaoCache.clear(), limparDisjuntorSupabase: () => { supabaseRestritoAte = 0; } };
